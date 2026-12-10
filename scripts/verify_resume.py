@@ -1,0 +1,322 @@
+import argparse
+import json
+import math
+import os
+import re
+import sys
+import unicodedata
+import fitz  # PyMuPDF
+
+# Chinese inflation phrases (checked with context exclusions)
+CN_INFLATION_WORDS = [
+    ("精通", None),
+    ("主导", None),
+    ("全栈", "安全栈"),
+    ("架构师", None),
+    ("技术专家", None),
+    ("从0到1搭建", None),
+    ("百万级", None),
+    ("千万级", None),
+    ("亿级", None),
+]
+# English boundary-checked inflation tokens (avoids HTTP500 -> P50 false positive!)
+EN_INFLATION_REGEX = [
+    ("P50", r"(?<![a-z0-9])p50(?![a-z0-9])"),
+    ("P95", r"(?<![a-z0-9])p95(?![a-z0-9])"),
+    ("P99", r"(?<![a-z0-9])p99(?![a-z0-9])"),
+]
+
+FORBIDDEN_BOSS_WORDS = ["定制简历", "针对贵司定制"]
+VALID_ASK_STAGES = {"业务/技术面", "HR面/谈薪环节"}
+
+UNIT_MAP = {
+    "秒": "s",
+    "毫秒": "ms",
+    "小时": "h",
+    "分钟": "min",
+    "万": "w",
+    "千": "k",
+}
+
+
+def setup_utf8_console():
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+
+def safe_dict(v) -> dict:
+    return v if isinstance(v, dict) else {}
+
+
+def safe_list(v) -> list:
+    return v if isinstance(v, list) else []
+
+
+def safe_str(v) -> str:
+    return "" if v is None else str(v).strip()
+
+
+def read_text_multi(path: str) -> str:
+    for enc in ("utf-8-sig", "utf-8", "utf-16", "gb18030", "gbk"):
+        try:
+            with open(path, "r", encoding=enc) as f:
+                return f.read()
+        except UnicodeDecodeError:
+            continue
+    raise RuntimeError(f"无法读取文本文件编码: {path}")
+
+
+def norm(text: str) -> str:
+    s = unicodedata.normalize("NFKC", str(text or "")).lower()
+    return re.sub(r"\s+", "", s)
+
+
+def extract_years(text: str) -> set:
+    # Strip phone numbers first so 13820241999 doesn't leak 2024/1999
+    cleaned = re.sub(r"1[3-9]\d[\-\s]?\d{4}[\-\s]?\d{4}", "", unicodedata.normalize("NFKC", str(text or "")))
+    return set(re.findall(r"(?<!\d)(?:19|20)\d{2}(?!\d)", cleaned))
+
+
+def normalize_unit_token(tok: str) -> str:
+    t = re.sub(r"\s+", "", unicodedata.normalize("NFKC", tok)).lower()
+    for zh, en in UNIT_MAP.items():
+        if t.endswith(zh):
+            return t[:-len(zh)] + en
+    return t
+
+
+def extract_quant_numbers(text: str) -> set:
+    cleaned = unicodedata.normalize("NFKC", str(text or ""))
+    cleaned = re.sub(r"\[待补充[:：][^\]]+\]", "", cleaned)
+    cleaned = re.sub(r"1[3-9]\d[\-\s]?\d{4}[\-\s]?\d{4}", "", cleaned)
+    cleaned = re.sub(r"(?<!\d)(?:19|20)\d{2}(?:[\.\-/年]\d{1,2})?", "", cleaned)
+    # Suffix-unit numbers (e.g., 62%, 1.8秒, 1.8s, 300条, 1.5小时)
+    suffix = re.findall(
+        r"\d+(?:\.\d+)?\s*(?:%|倍|万|亿|千|百|小时|分钟|毫秒|秒|ms|min|s|h|天|个|次|条|题|份|套|家|人|k|K|w|W)",
+        cleaned,
+    )
+    # Prefix-label metrics (e.g., QPS 5000, SLA 99.95%, 并发 2000)
+    prefix = re.findall(
+        r"(?:qps|tps|dau|mau|rt|sla|并发)\s*[:：]?\s*\d+(?:\.\d+)?%?",
+        cleaned,
+        flags=re.IGNORECASE,
+    )
+    out = {normalize_unit_token(m) for m in suffix}
+    out |= {re.sub(r"\s+", "", m).lower() for m in prefix}
+    # Normalize 条/题 equivalence (300条 <-> 300题)
+    expanded = set()
+    for x in out:
+        if x.endswith("题"):
+            expanded.add(x[:-1] + "条")
+        else:
+            expanded.add(x)
+    return expanded
+
+
+def verify(pdf_path: str, json_path: str, raw_path: str = None, report_path: str = None, preview_png: str = None, draft_mode: bool = False) -> int:
+    errors = []
+    warnings = []
+
+    if not os.path.isfile(pdf_path):
+        print(f"[FAIL] PDF 不存在: {pdf_path}")
+        return 1
+    if not os.path.isfile(json_path):
+        print(f"[FAIL] tailored_resume.json 不存在: {json_path}")
+        return 1
+
+    try:
+        with fitz.open(pdf_path) as doc:
+            page_count = len(doc)
+            full_text = "\n".join(p.get_text("text") for p in doc).strip()
+            if preview_png and page_count >= 1:
+                os.makedirs(os.path.dirname(os.path.abspath(preview_png)), exist_ok=True)
+                doc[0].get_pixmap(dpi=180).save(preview_png)
+    except Exception as e:
+        print(f"[FAIL] 无法打开或解析 PDF: {e}")
+        return 1
+
+    # 1. Strict 1-page check
+    if page_count != 1:
+        errors.append(f"PDF 页数为 {page_count} 页（要求严格 1 页 A4！）")
+
+    # 2. ATS selectability check
+    cjk_chars = len(re.findall(r"[\u4e00-\u9fff]", full_text))
+    if len(full_text) < 200 or cjk_chars < 30:
+        errors.append(f"ATS 文本提取异常（总字数={len(full_text)}, 中文字数={cjk_chars}）")
+
+    # 3. Artifact leak check
+    for bad in ("**", "[object Object]"):
+        if bad in full_text:
+            errors.append(f"PDF 中存在未渲染残留符号: {bad}")
+    if re.search(r"(?:^|[:：]\s*)(?:None|undefined)\b", full_text, re.MULTILINE):
+        errors.append("PDF 中检测到疑似程序空值泄露 (None / undefined)")
+
+    # 4. Draft placeholder guard
+    todos = re.findall(r"(?:\[待补充[:：][^\]]+\]|待补充|TODO|XX%)", full_text)
+    if todos:
+        msg = f"正式投递 PDF 中包含未清理占位符 {todos}，严禁直接投递！（仅草稿预览请传 --draft）"
+        if draft_mode:
+            warnings.append(msg)
+        else:
+            errors.append(msg)
+
+    # 5. Deep Zero-Hallucination & Anti-Inflation Gate
+    try:
+        with open(json_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if not isinstance(data, dict):
+            errors.append("tailored_resume.json 根节点不是 JSON 对象")
+            data = {}
+    except Exception as e:
+        errors.append(f"tailored_resume.json 解析失败: {e}")
+        data = {}
+
+    if not raw_path or not os.path.isfile(raw_path):
+        warnings.append("未提供原始简历 (--raw)，已跳过零编造与防拔高校验！")
+    else:
+        raw_txt = read_text_multi(raw_path)
+        raw_n = norm(raw_txt)
+        raw_n_lower = unicodedata.normalize("NFKC", raw_txt).lower()
+        tailored_n = norm(full_text)
+        tailored_lower = unicodedata.normalize("NFKC", full_text).lower()
+        raw_years = extract_years(raw_txt)
+        raw_quants = extract_quant_numbers(raw_txt)
+
+        for exp in safe_list(data.get("experience")):
+            exp = safe_dict(exp)
+            comp = safe_str(exp.get("company"))
+            if comp and norm(comp) not in raw_n:
+                errors.append(f"零编造拦截：公司名 '{comp}' 未出现在原始简历中！")
+            for y in extract_years(safe_str(exp.get("period"))):
+                if y not in raw_years:
+                    errors.append(f"零编造拦截：工作时间年份 '{y}' 未出现在原始简历中！")
+
+        for edu in safe_list(data.get("education")):
+            edu = safe_dict(edu)
+            sch = safe_str(edu.get("school"))
+            deg = safe_str(edu.get("degree"))
+            if sch and norm(sch) not in raw_n:
+                errors.append(f"零编造拦截：学校名 '{sch}' 未出现在原始简历中！")
+            if deg and norm(deg) not in raw_n:
+                errors.append(f"零编造拦截：学历 '{deg}' 未出现在原始简历中！")
+            for y in extract_years(safe_str(edu.get("period"))):
+                if y not in raw_years:
+                    errors.append(f"零编造拦截：教育时间年份 '{y}' 未出现在原始简历中！")
+
+        # Chinese anti-inflation check (with safe exclusions like 安全栈)
+        for w, excl in CN_INFLATION_WORDS:
+            wn = norm(w)
+            t_check = tailored_n.replace(norm(excl), "") if excl else tailored_n
+            if wn in t_check and wn not in raw_n:
+                errors.append(f"防隐性拔高拦截：原简历未出现 '{w}'，定制简历擅自拔高使用了该词！")
+
+        # English boundary-checked anti-inflation (HTTP500 will NOT trigger P50!)
+        for label, pat in EN_INFLATION_REGEX:
+            if re.search(pat, tailored_lower) and not re.search(pat, raw_n_lower):
+                errors.append(f"防隐性拔高拦截：原简历未出现 '{label}'，定制简历擅自拔高使用了该词！")
+
+        # Normalized quant metric diff
+        new_quants = sorted(q for q in extract_quant_numbers(full_text) if q not in raw_quants)
+        if new_quants:
+            errors.append(f"量化数据一致性拦截：以下量化指标未在原简历中出现（严禁捏造，如为真实数据请先写入原简历）: {new_quants}")
+
+        # Tech-stack hallucination check (English tech tokens in skills / tech_stack)
+        tech_blob = " ".join(
+            safe_str(safe_dict(s).get("items")) for s in safe_list(data.get("skills"))
+        ) + " " + " ".join(
+            safe_str(safe_dict(p).get("tech_stack")) for p in safe_list(data.get("projects"))
+        )
+        tech_tokens = set(re.findall(r"\b[A-Za-z][A-Za-z0-9+#.\-]{1,20}\b", tech_blob))
+        ignore_en = {"ai", "api", "rag", "eval", "pdf", "word", "sql", "agent", "prompt", "llm", "cet-6", "code", "review"}
+        new_tech = sorted(t for t in tech_tokens if t.lower() not in ignore_en and norm(t) not in raw_n)
+        if new_tech:
+            warnings.append(f"技能/技术栈中出现原简历未直接提及的英文词（请人工确认未虚构技术栈）: {new_tech}")
+
+    # 6. Report quality & arithmetic gate
+    if report_path and os.path.isfile(report_path):
+        try:
+            with open(report_path, "r", encoding="utf-8") as f:
+                rep = json.load(f)
+            if not isinstance(rep, dict):
+                errors.append("report_data.json 根节点不是 JSON 对象")
+                rep = {}
+        except Exception as e:
+            errors.append(f"report_data.json 解析失败: {e}")
+            rep = {}
+
+        # Weighted score arithmetic verification
+        dims = safe_list(rep.get("dimensions"))
+        w_sum, sc_sum = 0.0, 0.0
+        for d in dims:
+            d = safe_dict(d)
+            wm = re.search(r"\d+(?:\.\d+)?", safe_str(d.get("weight")))
+            sm = re.search(r"\d+(?:\.\d+)?", safe_str(d.get("score")))
+            if wm and sm:
+                w = float(wm.group(0))
+                w_sum += w
+                sc_sum += w * float(sm.group(0))
+        if w_sum > 0:
+            calc = round(sc_sum / w_sum, 1)
+            given = float(rep.get("overall_score") or 0)
+            if abs(calc - given) > 0.11:
+                errors.append(f"五维加权总分算术不一致：按权重计算应为 {calc:.1f}，但 overall_score 填了 {given:.1f}")
+
+        # Red-flag ask_stage enum check
+        for rf in safe_list(rep.get("red_flags")):
+            rf = safe_dict(rf)
+            stage = safe_str(rf.get("ask_stage"))
+            if stage and stage not in VALID_ASK_STAGES:
+                errors.append(f"暗坑 ask_stage='{stage}' 不在合法枚举 {sorted(VALID_ASK_STAGES)} 内")
+
+        # BOSS messages & extra_scripts check
+        for bm in safe_list(rep.get("boss_messages")):
+            bm = safe_dict(bm)
+            msg_txt = safe_str(bm.get("message"))
+            if len(msg_txt) > 120:
+                errors.append(f"BOSS直聘话术「{bm.get('style')}」长达 {len(msg_txt)} 字，违反 <=120 字红线！")
+            for fw in FORBIDDEN_BOSS_WORDS:
+                if fw in msg_txt:
+                    errors.append(f"BOSS直聘话术包含穿帮词 '{fw}'！")
+            if re.search(r"(?:XX|待补充)", msg_txt):
+                errors.append(f"BOSS直聘话术包含未替换占位符: {msg_txt}")
+
+        for ex in safe_list(rep.get("extra_scripts")):
+            ex = safe_dict(ex)
+            msg_txt = safe_str(ex.get("message"))
+            if re.search(r"(?:XX|待补充)", msg_txt):
+                errors.append(f"进阶话术「{ex.get('scene')}」包含未替换占位符（易导致复制误发社死），请改为自然表达或引导公式！")
+
+    print(f"=== RESUME VERIFICATION: {os.path.basename(pdf_path)} ===")
+    print(f"Pages: {page_count} | Extractable chars: {len(full_text)} (CJK: {cjk_chars})")
+    if preview_png:
+        print(f"Preview PNG: {preview_png}")
+    for w in warnings:
+        print(f"[WARN] {w}")
+    for e in errors:
+        print(f"[FAIL] {e}")
+
+    if errors:
+        return 1
+    print("[PASS] 单页控制、ATS可读性、零编造、防拔高、算分与话术规范全部验收通过！")
+    return 0
+
+
+def main():
+    setup_utf8_console()
+    ap = argparse.ArgumentParser(description="校验定制简历 PDF 与诊断报告的完整性、单页性与零编造红线")
+    ap.add_argument("--pdf", required=True)
+    ap.add_argument("--json", required=True)
+    ap.add_argument("--raw", default=None)
+    ap.add_argument("--report", default=None)
+    ap.add_argument("--preview", default=None)
+    ap.add_argument("--draft", action="store_true", help="草稿预览模式（允许 [待补充] 占位符）")
+    args = ap.parse_args()
+    sys.exit(verify(args.pdf, args.json, args.raw, args.report, args.preview, args.draft))
+
+
+if __name__ == "__main__":
+    main()

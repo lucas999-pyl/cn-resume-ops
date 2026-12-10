@@ -1,0 +1,20 @@
+# User private resumes & job outputs (NEVER commit personal data!)
+output/
+*.debug.html
+
+# Generated benchmark artifacts (keep scripts only)
+benchmark/c0*/
+benchmark/*.docx
+benchmark/*.pdf
+benchmark/*.txt
+benchmark/*.jpg
+benchmark/*.csv
+benchmark/benchmark_results.json
+
+# Python & OS
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+Thumbs.db

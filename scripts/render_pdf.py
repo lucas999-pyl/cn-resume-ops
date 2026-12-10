@@ -1,0 +1,639 @@
+import argparse
+import base64
+import html
+import json
+import os
+import re
+import shutil
+import sys
+from playwright.sync_api import sync_playwright
+
+THEMES = {
+    "classic": {
+        "primary": "#111827",
+        "accent": "#1F2937",
+        "muted": "#4B5563",
+        "rule": "#111827",
+        "tag_bg": "#F3F4F6",
+        "tag_fg": "#111827",
+    },
+    "tech": {
+        "primary": "#0F172A",
+        "accent": "#1D4ED8",
+        "muted": "#475569",
+        "rule": "#1D4ED8",
+        "tag_bg": "#EFF6FF",
+        "tag_fg": "#1E40AF",
+    },
+    "minimal": {
+        "primary": "#18181B",
+        "accent": "#0F766E",
+        "muted": "#52525B",
+        "rule": "#0F766E",
+        "tag_bg": "#F0FDFA",
+        "tag_fg": "#115E59",
+    },
+}
+
+ALLOWED_PHOTO_EXT = {".jpg", ".jpeg", ".png", ".webp"}
+MAX_PHOTO_BYTES = 5 * 1024 * 1024
+
+
+def setup_utf8_console():
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+
+def safe_str(val, sep=" · ") -> str:
+    if val is None:
+        return ""
+    if isinstance(val, list):
+        return sep.join(str(x).strip() for x in val if x is not None and str(x).strip())
+    return str(val).strip()
+
+
+def safe_list(val) -> list:
+    if val is None:
+        return []
+    if isinstance(val, list):
+        return val
+    return [val]
+
+
+def load_safe_photo_data_uri(photo_path: str) -> str:
+    """Safely load a local raster ID photo (JPG/PNG/WebP <= 5MB) as a base64 data URI."""
+    p = safe_str(photo_path)
+    if not p:
+        return ""
+    if re.match(r"^(?:https?|file|data):", p, re.IGNORECASE):
+        print("[WARN] 出于安全与离线可靠性考虑，证件照仅支持本地图片路径，已忽略远程/协议路径。", file=sys.stderr)
+        return ""
+    if not os.path.isfile(p):
+        print(f"[WARN] 未找到证件照文件，已自动降级为无照片模式: {p}", file=sys.stderr)
+        return ""
+    ext = os.path.splitext(p)[1].lower()
+    if ext not in ALLOWED_PHOTO_EXT:
+        print(f"[WARN] 证件照仅支持 JPG/PNG/WebP（不支持 {ext}），已忽略。", file=sys.stderr)
+        return ""
+    if os.path.getsize(p) > MAX_PHOTO_BYTES:
+        print("[WARN] 证件照超过 5MB 上限，已忽略。", file=sys.stderr)
+        return ""
+    with open(p, "rb") as f:
+        raw = f.read()
+    # Validate magic bytes
+    if raw.startswith(b"\xff\xd8\xff"):
+        mime = "image/jpeg"
+    elif raw.startswith(b"\x89PNG\r\n\x1a\n"):
+        mime = "image/png"
+    elif raw[:4] == b"RIFF" and raw[8:12] == b"WEBP":
+        mime = "image/webp"
+    else:
+        print("[WARN] 证件照文件头校验失败（非有效 JPG/PNG/WebP），已忽略。", file=sys.stderr)
+        return ""
+    b64 = base64.b64encode(raw).decode("ascii")
+    return f"data:{mime};base64,{b64}"
+
+
+def find_browser_executable():
+    candidates = [
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+        "/usr/bin/google-chrome",
+        "/usr/bin/chromium",
+        "/usr/bin/chromium-browser",
+    ]
+    for c in candidates:
+        if os.path.exists(c):
+            return c
+    for cmd in ("google-chrome", "chromium", "chromium-browser", "msedge", "chrome"):
+        found = shutil.which(cmd)
+        if found:
+            return found
+    return None
+
+
+def fmt_inline(text) -> str:
+    raw = safe_str(text)
+    if not raw:
+        return ""
+    safe = html.escape(raw)
+    safe = re.sub(r"\*\*([^\n*]+?)\*\*", r"<strong>\1</strong>", safe)
+    safe = re.sub(r"(\[待补充[:：][^\]]+\])", r'<span class="todo-slot">\1</span>', safe)
+    return safe
+
+
+def anonymize_data(data: dict) -> dict:
+    """Deeply mask sensitive info across ALL fields + strip ID photo."""
+    d = json.loads(json.dumps(data, ensure_ascii=False))
+    basic = d.get("basic") if isinstance(d.get("basic"), dict) else {}
+
+    replacements = []
+    real_name = safe_str(basic.get("name"))
+    masked_name = (real_name[0] + "同学") if real_name else "候选人"
+    if real_name:
+        replacements.append((real_name, masked_name))
+
+    for idx, exp in enumerate(safe_list(d.get("experience")), 1):
+        if isinstance(exp, dict):
+            comp = safe_str(exp.get("company"))
+            if comp:
+                alias = f"某科技公司 {chr(64 + idx)}"
+                replacements.append((comp, alias))
+                short = re.sub(r"[（(][^）)]+[）)]|科技有限公司|股份有限公司|有限公司", "", comp).strip()
+                if len(short) >= 2:
+                    replacements.append((short, alias))
+
+    for edu in safe_list(d.get("education")):
+        if isinstance(edu, dict):
+            sch = safe_str(edu.get("school"))
+            if sch:
+                replacements.append((sch, "某重点本科高校"))
+
+    # Sort longest-first to avoid partial replacement artifacts
+    replacements.sort(key=lambda x: len(x[0]), reverse=True)
+
+    def scrub_str(s: str) -> str:
+        for old, new in replacements:
+            if old:
+                s = s.replace(old, new)
+        s = re.sub(r"1[3-9]\d[\-\s]?\d{4}[\-\s]?\d{4}", "138-****-0000", s)
+        s = re.sub(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}", "candidate@example.com", s)
+        s = re.sub(r"github\.com/[A-Za-z0-9_\-]+", "github.com/anonymous", s, flags=re.IGNORECASE)
+        return s
+
+    def walk(node):
+        if isinstance(node, str):
+            return scrub_str(node)
+        if isinstance(node, list):
+            return [walk(x) for x in node]
+        if isinstance(node, dict):
+            return {k: walk(v) for k, v in node.items()}
+        return node
+
+    d = walk(d)
+    if isinstance(d.get("basic"), dict):
+        d["basic"]["name"] = masked_name
+        d["basic"].pop("photo", None)  # Never leak personal photo in anonymized mode!
+    return d
+
+
+def build_resume_html(data: dict, photo_uri: str = "") -> str:
+    theme_name = safe_str(data.get("theme") or "tech").lower()
+    t = THEMES.get(theme_name, THEMES["tech"])
+    basic = data.get("basic") if isinstance(data.get("basic"), dict) else {}
+    candidate_type = safe_str(data.get("candidate_type") or "experienced").lower()
+    is_campus = candidate_type == "campus"
+
+    # Clean 2-line semantic header (ZERO trailing | or orphan links!)
+    row1_parts = [
+        html.escape(safe_str(basic.get(k)))
+        for k in ("years_of_exp", "education_brief", "age", "city", "status", "expected_salary", "political_status")
+        if safe_str(basic.get(k))
+    ]
+    row2_parts = [
+        html.escape(safe_str(basic.get(k)))
+        for k in ("phone", "email")
+        if safe_str(basic.get(k))
+    ]
+    for lnk in safe_list(basic.get("links")):
+        val = safe_str(lnk)
+        if val:
+            row2_parts.append(html.escape(val))
+
+    row1_html = ' <span class="sep">·</span> '.join(row1_parts)
+    row2_html = ' <span class="sep">·</span> '.join(row2_parts)
+    target_role = safe_str(basic.get("target_role"))
+    target_html = f'<div class="target-role">求职意向：{html.escape(target_role)}</div>' if target_role else ""
+    photo_html = f'<img class="avatar" src="{photo_uri}" alt="证件照" />' if photo_uri else ""
+
+    def render_summary():
+        s = safe_str(data.get("summary"))
+        if not s:
+            return ""
+        return f"""
+        <section class="sec">
+          <h2 class="sec-title">核心优势</h2>
+          <p class="summary">{fmt_inline(s)}</p>
+        </section>"""
+
+    def render_education():
+        edus = [e for e in safe_list(data.get("education")) if isinstance(e, dict)]
+        if not edus:
+            return ""
+        edu_html = []
+        for edu in edus:
+            honors_str = safe_str(edu.get("honors"))
+            honors = f'<div class="edu-honors">{fmt_inline(honors_str)}</div>' if honors_str else ""
+            meta = " · ".join(x for x in [safe_str(edu.get("major")), safe_str(edu.get("degree"))] if x)
+            meta_html = f'<span class="role-sep">·</span><span class="item-role">{html.escape(meta)}</span>' if meta else ""
+            edu_html.append(f"""
+            <div class="item edu-item">
+              <div class="item-head">
+                <div class="item-left">
+                  <span class="item-org">{html.escape(safe_str(edu.get('school')))}</span>
+                  {meta_html}
+                </div>
+                <div class="item-date">{html.escape(safe_str(edu.get('period')))}</div>
+              </div>
+              {honors}
+            </div>""")
+        return f"""
+        <section class="sec">
+          <h2 class="sec-title">教育背景</h2>
+          {''.join(edu_html)}
+        </section>"""
+
+    def render_experience():
+        exps = [e for e in safe_list(data.get("experience")) if isinstance(e, dict)]
+        if not exps:
+            return ""
+        title = "实习经历" if is_campus else "工作经历"
+        items_html = []
+        for exp in exps:
+            bullets = "".join(f"<li>{fmt_inline(b)}</li>" for b in safe_list(exp.get("bullets")) if safe_str(b))
+            loc_str = safe_str(exp.get("location"))
+            loc = f" · {html.escape(loc_str)}" if loc_str else ""
+            role_str = safe_str(exp.get("role"))
+            role_html = f'<span class="role-sep">·</span><span class="item-role">{html.escape(role_str)}</span>' if role_str else ""
+            items_html.append(f"""
+            <div class="item">
+              <div class="item-head">
+                <div class="item-left">
+                  <span class="item-org">{html.escape(safe_str(exp.get('company')))}</span>
+                  {role_html}
+                </div>
+                <div class="item-date">{html.escape(safe_str(exp.get('period')))}{loc}</div>
+              </div>
+              <ul class="bullets">{bullets}</ul>
+            </div>""")
+        return f"""
+        <section class="sec">
+          <h2 class="sec-title">{title}</h2>
+          {''.join(items_html)}
+        </section>"""
+
+    def render_projects():
+        prjs = [p for p in safe_list(data.get("projects")) if isinstance(p, dict)]
+        if not prjs:
+            return ""
+        proj_html = []
+        for prj in prjs:
+            bullets = "".join(f"<li>{fmt_inline(b)}</li>" for b in safe_list(prj.get("bullets")) if safe_str(b))
+            stack_str = safe_str(prj.get("tech_stack"))
+            stack = f'<span class="stack-pill">{html.escape(stack_str)}</span>' if stack_str else ""
+            role_str = safe_str(prj.get("role"))
+            role_html = f'<span class="role-sep">·</span><span class="item-role">{html.escape(role_str)}</span>' if role_str else ""
+            proj_html.append(f"""
+            <div class="item">
+              <div class="item-head">
+                <div class="item-left">
+                  <span class="item-org">{html.escape(safe_str(prj.get('name')))}</span>
+                  {role_html}
+                  {stack}
+                </div>
+                <div class="item-date">{html.escape(safe_str(prj.get('period')))}</div>
+              </div>
+              <ul class="bullets">{bullets}</ul>
+            </div>""")
+        return f"""
+        <section class="sec">
+          <h2 class="sec-title">核心项目</h2>
+          {''.join(proj_html)}
+        </section>"""
+
+    def render_skills():
+        sks = safe_list(data.get("skills"))
+        if not sks:
+            return ""
+        sk_rows = []
+        for sk in sks:
+            if isinstance(sk, dict):
+                cat = safe_str(sk.get("category"))
+                val = safe_str(sk.get("items"), sep="、")
+                if cat and val:
+                    sk_rows.append(
+                        f'<div class="skill-row"><span class="skill-cat">{html.escape(cat)}：</span>'
+                        f'<span class="skill-val">{fmt_inline(val)}</span></div>'
+                    )
+                elif val:
+                    sk_rows.append(f'<div class="skill-row"><span class="skill-val">{fmt_inline(val)}</span></div>')
+            else:
+                val = safe_str(sk)
+                if val:
+                    sk_rows.append(f'<div class="skill-row"><span class="skill-val">{fmt_inline(val)}</span></div>')
+        return f"""
+        <section class="sec">
+          <h2 class="sec-title">专业技能</h2>
+          <div class="skills-box">{''.join(sk_rows)}</div>
+        </section>"""
+
+    order = (
+        [render_education, render_summary, render_experience, render_projects, render_skills]
+        if is_campus
+        else [render_summary, render_experience, render_projects, render_skills, render_education]
+    )
+    sections_html = "".join(fn() for fn in order)
+
+    return f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>{html.escape(safe_str(basic.get('name')) or '简历')} - {html.escape(target_role)}</title>
+<style>
+  @page {{ size: A4 portrait; margin: 0; }}
+  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  :root {{
+    --primary: {t['primary']};
+    --accent: {t['accent']};
+    --muted: {t['muted']};
+    --rule: {t['rule']};
+    --tag-bg: {t['tag_bg']};
+    --tag-fg: {t['tag_fg']};
+    --base-fs: 10.2pt;
+    --line-h: 1.52;
+    --sec-gap: 13px;
+    --item-gap: 9px;
+    --pad-v: 14mm;
+    --pad-h: 15mm;
+  }}
+  html, body {{
+    width: 210mm;
+    background: #FFFFFF;
+    color: var(--primary);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Microsoft YaHei UI", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "WenQuanYi Micro Hei", -apple-system, sans-serif;
+    font-size: var(--base-fs);
+    line-height: var(--line-h);
+    font-variant-numeric: tabular-nums;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }}
+  .page {{
+    width: 210mm;
+    padding: var(--pad-v) var(--pad-h);
+  }}
+  .header {{
+    border-bottom: 2px solid var(--rule);
+    padding-bottom: 10px;
+    margin-bottom: var(--sec-gap);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }}
+  .header-main {{ flex: 1; min-width: 0; }}
+  .header-top {{
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }}
+  .name {{
+    font-size: 20pt;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: var(--primary);
+    line-height: 1.15;
+  }}
+  .target-role {{
+    font-size: 11.2pt;
+    font-weight: 700;
+    color: var(--accent);
+  }}
+  .contact-line {{
+    margin-top: 4.5px;
+    font-size: 9.1pt;
+    color: var(--muted);
+    line-height: 1.38;
+    overflow-wrap: anywhere;
+  }}
+  .contact-line.facts {{
+    color: #334155;
+    font-weight: 500;
+  }}
+  .sep {{ margin: 0 5px; color: #CBD5E1; font-weight: 400; }}
+  .header.has-photo .header-top {{
+    justify-content: flex-start;
+    gap: 14px;
+  }}
+  .header.has-photo {{
+    align-items: flex-end;
+  }}
+  .avatar {{
+    width: 24mm;
+    height: 32mm;
+    object-fit: cover;
+    border-radius: 4px;
+    border: 1px solid #E2E8F0;
+    flex-shrink: 0;
+  }}
+  .sec {{ margin-bottom: var(--sec-gap); }}
+  .sec:last-child {{ margin-bottom: 0; }}
+  .sec-title {{
+    font-size: 10.9pt;
+    font-weight: 800;
+    color: var(--accent);
+    border-bottom: 1px solid #E2E8F0;
+    padding-bottom: 3px;
+    margin-bottom: 7px;
+    letter-spacing: 0.6px;
+  }}
+  .summary {{ color: #1F2937; text-align: justify; overflow-wrap: anywhere; }}
+  .item {{ margin-bottom: var(--item-gap); }}
+  .item:last-child {{ margin-bottom: 0; }}
+  .item-head {{
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 3.5px;
+  }}
+  .item-left {{
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 5px;
+  }}
+  .item-org {{ font-weight: 700; font-size: 10.3pt; color: var(--primary); }}
+  .role-sep {{ color: #94A3B8; font-weight: 400; margin: 0 1px; }}
+  .item-role {{ font-weight: 600; color: #334155; font-size: 9.7pt; }}
+  .stack-pill {{
+    font-size: 8.3pt;
+    font-weight: 600;
+    background: var(--tag-bg);
+    color: var(--tag-fg);
+    padding: 1px 6px;
+    border-radius: 3px;
+    margin-left: 4px;
+  }}
+  .item-date {{ font-size: 9.1pt; color: var(--muted); white-space: nowrap; flex-shrink: 0; }}
+  .bullets {{ padding-left: 16px; }}
+  .bullets li {{
+    margin-bottom: 3px;
+    color: #1F2937;
+    text-align: justify;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }}
+  .bullets li:last-child {{ margin-bottom: 0; }}
+  strong {{ font-weight: 700; color: var(--primary); }}
+  .todo-slot {{
+    background: #FEF3C7; color: #B45309; padding: 0 3px; border-radius: 2px; font-weight: 700;
+  }}
+  .skills-box {{ display: flex; flex-direction: column; gap: 3.5px; }}
+  .skill-cat {{ font-weight: 700; color: var(--primary); }}
+  .skill-val {{ color: #1F2937; overflow-wrap: anywhere; }}
+  .edu-honors {{ font-size: 9.3pt; color: var(--muted); margin-top: 2px; }}
+</style>
+</head>
+<body>
+  <div class="page" id="resumePage">
+    <header class="header{' has-photo' if photo_uri else ''}">
+      <div class="header-main">
+        <div class="header-top">
+          <div class="name">{html.escape(safe_str(basic.get('name')))}</div>
+          {target_html}
+        </div>
+        {f'<div class="contact-line facts">{row1_html}</div>' if row1_html else ''}
+        {f'<div class="contact-line">{row2_html}</div>' if row2_html else ''}
+      </div>
+      {photo_html}
+    </header>
+    {sections_html}
+  </div>
+</body>
+</html>"""
+
+
+def render_pdf(json_path: str, out_pdf: str, theme_override: str = None, photo_override: str = None, anonymize: bool = False, strict_one_page: bool = True, debug_html: bool = False):
+    with open(json_path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    if not isinstance(data, dict):
+        raise ValueError("tailored_resume.json 根节点必须是 JSON 对象")
+    if theme_override:
+        data["theme"] = theme_override
+    if photo_override:
+        if not isinstance(data.get("basic"), dict):
+            data["basic"] = {}
+        data["basic"]["photo"] = photo_override
+
+    if anonymize:
+        data = anonymize_data(data)
+
+    photo_uri = ""
+    if not anonymize and isinstance(data.get("basic"), dict):
+        photo_uri = load_safe_photo_data_uri(data["basic"].get("photo"))
+
+    os.makedirs(os.path.dirname(os.path.abspath(out_pdf)), exist_ok=True)
+    html_str = build_resume_html(data, photo_uri=photo_uri)
+
+    exe = find_browser_executable()
+    launch_kwargs = {"headless": True}
+    if exe:
+        launch_kwargs["executable_path"] = exe
+    if hasattr(os, "geteuid") and os.geteuid() == 0:
+        launch_kwargs["args"] = ["--no-sandbox"]
+
+    A4_MAX_PX = 1110
+
+    try:
+        with sync_playwright() as p:
+            browser = p.chromium.launch(**launch_kwargs)
+            try:
+                page = browser.new_page(viewport={"width": 794, "height": 1123})
+                page.emulate_media(media="print")
+                page.set_content(html_str, wait_until="load")
+
+                # Bidirectional auto-fit: handles BOTH concise (campus/2yr) AND dense (6yr+) resumes gracefully
+                presets = [
+                    (10.8, 1.66, 22, 14.0, 18, 16),
+                    (10.6, 1.60, 18, 12.0, 16, 15.5),
+                    (10.4, 1.55, 15, 10.0, 15, 15),
+                    (10.2, 1.51, 13, 9.0,  14, 15),
+                    (9.9,  1.46, 11, 7.5,  12.5, 15),
+                    (9.6,  1.41, 10, 6.5,  11.5, 14.5),
+                    (9.3,  1.37, 8.5, 5.5, 10.5, 14),
+                    (9.0,  1.33, 7.5, 4.5, 9.5, 13.5),
+                    (8.7,  1.29, 6.5, 4.0, 8.5, 13),
+                ]
+                used = presets[3]
+                final_h = 0
+                for idx, (fs, lh, sg, ig, pv, ph) in enumerate(presets):
+                    page.evaluate(
+                        """([fs, lh, sg, ig, pv, ph]) => {
+                            const r = document.documentElement.style;
+                            r.setProperty('--base-fs', fs + 'pt');
+                            r.setProperty('--line-h', String(lh));
+                            r.setProperty('--sec-gap', sg + 'px');
+                            r.setProperty('--item-gap', ig + 'px');
+                            r.setProperty('--pad-v', pv + 'mm');
+                            r.setProperty('--pad-h', ph + 'mm');
+                        }""",
+                        [fs, lh, sg, ig, pv, ph],
+                    )
+                    final_h = page.evaluate("() => document.getElementById('resumePage').scrollHeight")
+                    used = (fs, lh, sg, ig, pv, ph)
+                    # Spacious presets only accepted if they comfortably stay <= 1060px; standard presets <= A4_MAX_PX
+                    if idx < 2 and final_h <= 1045:
+                        break
+                    if idx >= 2 and final_h <= A4_MAX_PX:
+                        break
+
+                if debug_html:
+                    dbg_path = os.path.splitext(out_pdf)[0] + ".debug.html"
+                    with open(dbg_path, "w", encoding="utf-8") as f:
+                        f.write(page.content())
+
+                page.pdf(
+                    path=out_pdf,
+                    format="A4",
+                    print_background=True,
+                    margin={"top": "0mm", "right": "0mm", "bottom": "0mm", "left": "0mm"},
+                    prefer_css_page_size=True,
+                )
+            finally:
+                browser.close()
+    except Exception as e:
+        raise RuntimeError(
+            f"PDF 渲染失败: {e}\n提示：若本机未检测到 Chrome/Edge，请运行 `playwright install chromium`；若目标 PDF 正在被阅读器打开，请先关闭后重试。"
+        )
+
+    print(
+        f"OK: rendered {out_pdf} (height={final_h}px/{A4_MAX_PX}px, font={used[0]}pt, theme={data.get('theme', 'tech')}, photo={bool(photo_uri)}, anonymize={anonymize})"
+    )
+    if final_h > A4_MAX_PX:
+        print(
+            f"[FAIL] 内容高度 {final_h}px 仍超出单页 A4 ({A4_MAX_PX}px)，请精简 bullets 字数后重渲！",
+            file=sys.stderr,
+        )
+        if strict_one_page:
+            sys.exit(2)
+
+
+def main():
+    setup_utf8_console()
+    ap = argparse.ArgumentParser(description="将 tailored_resume.json 渲染为单页 A4 中文 ATS 简历 PDF")
+    ap.add_argument("json_path", help="tailored_resume.json 路径")
+    ap.add_argument("--out", required=True, help="输出 PDF 路径")
+    ap.add_argument("--theme", choices=["classic", "tech", "minimal"], default=None)
+    ap.add_argument("--photo", default=None, help="可选一寸证件照本地路径（JPG/PNG/WebP <=5MB）")
+    ap.add_argument("--anonymize", action="store_true", help="输出脱敏分享版（全局打码并隐藏证件照）")
+    ap.add_argument("--allow-overflow", action="store_true", help="允许超页时不返回非0退出码")
+    ap.add_argument("--debug-html", action="store_true", help="额外输出调试用 .debug.html 文件")
+    args = ap.parse_args()
+    render_pdf(
+        args.json_path, args.out, args.theme, args.photo, args.anonymize,
+        strict_one_page=not args.allow_overflow, debug_html=args.debug_html
+    )
+
+
+if __name__ == "__main__":
+    main()
