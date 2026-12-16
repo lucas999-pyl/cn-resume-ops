@@ -1,0 +1,277 @@
+/**
+ * Server-side 7-Point Anti-Hallucination & JD Quote Gate
+ * Exact JS mirror of scripts/verify_resume.py (including same-dimension derived-ratio allowance).
+ */
+
+const CN_INFLATION = [
+  ["精通", null],
+  ["主导", null],
+  ["全栈", "安全栈"],
+  ["架构师", null],
+  ["技术专家", null],
+  ["从0到1搭建", null],
+  ["百万级", null],
+  ["千万级", null],
+  ["亿级", null],
+];
+
+const EN_INFLATION = [
+  ["P50", /(^|[^a-z0-9])p50([^a-z0-9]|$)/i],
+  ["P95", /(^|[^a-z0-9])p95([^a-z0-9]|$)/i],
+  ["P99", /(^|[^a-z0-9])p99([^a-z0-9]|$)/i],
+];
+
+const UNIT_MAP = { 秒: "s", 毫秒: "ms", 小时: "h", 分钟: "min", 万: "w", 千: "k" };
+const UNIT_DIM = {
+  亿: ["scale", 1e8],
+  万: ["scale", 1e4],
+  w: ["scale", 1e4],
+  千: ["scale", 1e3],
+  k: ["scale", 1e3],
+  百: ["scale", 1e2],
+  小时: ["time", 3600],
+  h: ["time", 3600],
+  分钟: ["time", 60],
+  min: ["time", 60],
+  秒: ["time", 1],
+  s: ["time", 1],
+  毫秒: ["time", 1e-3],
+  ms: ["time", 1e-3],
+  天: ["day", 1],
+  个: ["item", 1],
+  次: ["times", 1],
+  条: ["entry", 1],
+  题: ["entry", 1],
+  份: ["copy", 1],
+  套: ["set", 1],
+  家: ["org", 1],
+  人: ["person", 1],
+  "%": ["pct", 1],
+};
+
+function safeStr(v) {
+  if (v == null) return "";
+  if (Array.isArray(v)) return v.map((x) => String(x ?? "").trim()).filter(Boolean).join(" ");
+  return String(v).trim();
+}
+
+function normText(s) {
+  return String(s || "").normalize("NFKC").toLowerCase().replace(/\s+/g, "");
+}
+
+function normJd(s) {
+  return String(s || "")
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[\s，,。\.；;：:！!？?（）()【】\[\]「」"'、·\-—/]+/g, "");
+}
+
+function extractYears(s) {
+  const c = String(s || "").normalize("NFKC").replace(/1[3-9]\d[-\s]?\d{4}[-\s]?\d{4}/g, "");
+  const matches = c.match(/(?:^|[^\d])((?:19|20)\d{2})(?=[^\d]|$)/g) || [];
+  return new Set(matches.map((x) => x.replace(/\D/g, "")));
+}
+
+function normUnitTok(tok) {
+  const t = tok.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
+  for (const [zh, en] of Object.entries(UNIT_MAP)) {
+    if (t.endsWith(zh)) return t.slice(0, -zh.length) + en;
+  }
+  return t.endsWith("题") ? t.slice(0, -1) + "条" : t;
+}
+
+function extractQuantTokens(s) {
+  const c = String(s || "")
+    .normalize("NFKC")
+    .replace(/\[待补充[:：][^\]]+\]/g, "")
+    .replace(/1[3-9]\d[-\s]?\d{4}[-\s]?\d{4}/g, "")
+    .replace(/(?:19|20)\d{2}(?:[.\-/年]\d{1,2})?/g, "");
+  const out = new Set();
+  const suf = c.match(/\d+(?:\.\d+)?\s*(?:%|倍|万|亿|千|百|小时|分钟|毫秒|秒|ms|min|s|h|天|个|次|条|题|份|套|家|人|k|K|w|W)/g) || [];
+  for (const m of suf) out.add(normUnitTok(m));
+  const pre = c.match(/(?:qps|tps|dau|mau|rt|sla|并发)\s*[:：]?\s*\d+(?:\.\d+)?%?/gi) || [];
+  for (const m of pre) out.add(m.replace(/\s+/g, "").toLowerCase());
+  return out;
+}
+
+function extractDimVals(s) {
+  const c = String(s || "")
+    .normalize("NFKC")
+    .replace(/\[待补充[:：][^\]]+\]/g, "")
+    .replace(/1[3-9]\d[-\s]?\d{4}[-\s]?\d{4}/g, "")
+    .replace(/(?:19|20)\d{2}(?:[.\-/年]\d{1,2})?/g, "");
+  const byDim = {};
+  const re = /(\d+(?:\.\d+)?)\s*(%|亿|万|千|百|小时|分钟|毫秒|秒|ms|min|s|h|天|个|次|条|题|份|套|家|人|k|K|w|W)/g;
+  let m;
+  while ((m = re.exec(c)) !== null) {
+    const num = parseFloat(m[1]);
+    const u = m[2].toLowerCase();
+    if (UNIT_DIM[u] && num > 0) {
+      const [dim, mult] = UNIT_DIM[u];
+      (byDim[dim] = byDim[dim] || []).push(num * mult);
+    }
+  }
+  return byDim;
+}
+
+function isDerivedQuant(tok, rawDimVals) {
+  const m = tok.match(/^(\d+(?:\.\d+)?)(%|倍)$/);
+  if (!m) return false;
+  const val = parseFloat(m[1]);
+  const kind = m[2];
+  for (const vals of Object.values(rawDimVals)) {
+    const uniq = Array.from(new Set(vals));
+    if (uniq.length < 2) continue;
+    for (let i = 0; i < uniq.length; i++) {
+      for (let j = 0; j < uniq.length; j++) {
+        if (i === j || uniq[i] <= 0) continue;
+        const a = uniq[i];
+        const b = uniq[j];
+        const cands = kind === "%" ? [(b / a) * 100, (Math.abs(b - a) / a) * 100] : [b / a];
+        const tol = kind === "%" ? Math.max(1.0, Math.abs(val) * 0.015) : Math.max(0.08, Math.abs(val) * 0.02);
+        if (cands.some((c) => Math.abs(c - val) <= tol)) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function flattenResumeText(r) {
+  if (!r) return "";
+  const parts = [];
+  const walk = (x) => {
+    if (typeof x === "string") parts.push(x);
+    else if (Array.isArray(x)) x.forEach(walk);
+    else if (x && typeof x === "object") {
+      for (const [k, v] of Object.entries(x)) {
+        if (k !== "photo") walk(v);
+      }
+    }
+  };
+  walk(r);
+  return parts.join("\n");
+}
+
+export function calibrateReportScore(report) {
+  if (!report || !Array.isArray(report.dimensions)) return;
+  let wSum = 0;
+  let scSum = 0;
+  for (const d of report.dimensions) {
+    const wm = String(d?.weight || "").match(/\d+(?:\.\d+)?/);
+    const sm = String(d?.score ?? "").match(/\d+(?:\.\d+)?/);
+    if (wm && sm) {
+      const w = parseFloat(wm[0]);
+      wSum += w;
+      scSum += w * Math.max(0, Math.min(5, parseFloat(sm[0])));
+    }
+  }
+  if (wSum > 0) {
+    report.overall_score = Math.round((scSum / wSum) * 10) / 10;
+  }
+}
+
+export function verifyBundle(resume, report, rawResume, targetJd) {
+  const errors = [];
+  const infos = [];
+  const fullText = flattenResumeText(resume);
+
+  // 1. Draft placeholder guard
+  const todos = fullText.match(/(?:\[待补充[:：][^\]]+\]|待补充|TODO|XX%)/g);
+  if (todos && todos.length) {
+    errors.push(`正式简历正文残留占位符 ${JSON.stringify(todos)}，必须改为自然诚实的定性表述。`);
+  }
+
+  // 2. Zero-hallucination & anti-inflation vs raw resume
+  const rawN = normText(rawResume);
+  const rawLower = String(rawResume || "").normalize("NFKC").toLowerCase();
+  const tailN = normText(fullText);
+  const tailLower = fullText.normalize("NFKC").toLowerCase();
+  const rawYears = extractYears(rawResume);
+  const rawQuants = extractQuantTokens(rawResume);
+  const rawDims = extractDimVals(rawResume);
+
+  for (const e of resume?.experience || []) {
+    const comp = safeStr(e?.company);
+    if (comp && !rawN.includes(normText(comp))) {
+      errors.push(`零编造拦截：公司名「${comp}」未出现在原始简历中。`);
+    }
+    for (const y of extractYears(e?.period)) {
+      if (!rawYears.has(y)) errors.push(`零编造拦截：工作年份「${y}」未出现在原始简历中。`);
+    }
+  }
+
+  for (const e of resume?.education || []) {
+    const sch = safeStr(e?.school);
+    const deg = safeStr(e?.degree);
+    if (sch && !rawN.includes(normText(sch))) {
+      errors.push(`零编造拦截：学校名「${sch}」未出现在原始简历中。`);
+    }
+    if (deg && !rawN.includes(normText(deg))) {
+      errors.push(`零编造拦截：学历「${deg}」未出现在原始简历中。`);
+    }
+    for (const y of extractYears(e?.period)) {
+      if (!rawYears.has(y)) errors.push(`零编造拦截：教育年份「${y}」未出现在原始简历中。`);
+    }
+  }
+
+  for (const [w, excl] of CN_INFLATION) {
+    const wn = normText(w);
+    const checkT = excl ? tailN.split(normText(excl)).join("") : tailN;
+    if (checkT.includes(wn) && !rawN.includes(wn)) {
+      errors.push(`防隐性拔高拦截：原简历未出现「${w}」，禁止擅自拔高。`);
+    }
+  }
+
+  for (const [lbl, re] of EN_INFLATION) {
+    if (re.test(tailLower) && !re.test(rawLower)) {
+      errors.push(`防隐性拔高拦截：原简历未出现「${lbl}」，禁止偷改指标口径。`);
+    }
+  }
+
+  const derivedOk = [];
+  const trulyNew = [];
+  for (const q of Array.from(extractQuantTokens(fullText)).sort()) {
+    if (!rawQuants.has(q)) {
+      if (isDerivedQuant(q, rawDims)) derivedOk.push(q);
+      else trulyNew.push(q);
+    }
+  }
+  if (derivedOk.length) infos.push(`同量纲换算指标已放行：${derivedOk.join("、")}`);
+  if (trulyNew.length) {
+    errors.push(`量化数据一致性拦截：以下量化指标未在原简历中出现，严禁捏造：${JSON.stringify(trulyNew)}`);
+  }
+
+  // 3. Report & JD quote gate
+  if (report) {
+    const jdNorm = normJd(targetJd);
+    for (const rf of report.red_flags || []) {
+      const st = safeStr(rf?.ask_stage);
+      if (st && st !== "业务/技术面" && st !== "HR面/谈薪环节") {
+        errors.push(`暗坑 ask_stage="${st}" 不合法，只能填 "业务/技术面" 或 "HR面/谈薪环节"。`);
+      }
+      const q = safeStr(rf?.quote);
+      const qn = normJd(q);
+      if (qn && jdNorm && !jdNorm.includes(qn)) {
+        const frags = qn.split(/\.{2,}|…+/).filter((x) => x.length >= 4);
+        if (!frags.length || !frags.every((f) => jdNorm.includes(f))) {
+          errors.push(`JD 暗坑防脑补拦截：引文「${q}」未出现在目标 JD 原文中，请直接逐字摘录或删除该条。`);
+        }
+      }
+    }
+    for (const bm of report.boss_messages || []) {
+      const t = safeStr(bm?.message);
+      if (t.length > 120) errors.push(`BOSS 话术「${bm.style}」达 ${t.length} 字，必须压缩至 ≤120 字。`);
+      if (/定制简历|针对贵司定制/.test(t)) errors.push(`BOSS 话术包含穿帮词（定制简历），请删除。`);
+      if (/XX|待补充/.test(t)) errors.push(`BOSS 话术包含未替换占位符（XX/待补充）。`);
+    }
+    for (const om of report.outreach_messages || []) {
+      const t = safeStr(om?.message);
+      const ch = safeStr(om?.channel);
+      if (/boss/i.test(ch) && t.length > 120) errors.push(`多渠道话术(${ch})超 120 字红线。`);
+      if (/定制简历|针对贵司定制/.test(t)) errors.push(`多渠道话术(${ch})包含穿帮词。`);
+      if (/XX|待补充/.test(t)) errors.push(`多渠道话术(${ch})包含占位符。`);
+    }
+  }
+
+  return { passed: errors.length === 0, errors, infos };
+}

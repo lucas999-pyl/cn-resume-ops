@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "public": true,
+  "outputDirectory": "public",
+  "functions": {
+    "api/analyze.js": {
+      "maxDuration": 60
+    },
+    "api/quota.js": {
+      "maxDuration": 15
+    }
+  }
+}

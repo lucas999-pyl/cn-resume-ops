@@ -1,0 +1,7 @@
+{
+  "name": "cn-resume-ops-web",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Zero-install public web app for CN-Resume-Ops powered by Alibaba Cloud Bailian + Upstash Redis daily quota",
+  "type": "module"
+}

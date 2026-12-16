@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CN-Resume-Ops 在线免费体验 · AI 靶向简历诊断、JD 排雷与 ATS PDF</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, sans-serif;
+    background: #F1F5F9; color: #0F172A; min-height: 100vh; display: flex; flex-direction: column;
+  }
+  .topbar {
+    background: #0F172A; color: #F8FAFC; padding: 12px 22px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 16px; }
+  .badge-free {
+    font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+    background: rgba(16,185,129,0.2); border: 1px solid rgba(52,211,153,0.45); color: #6EE7B7;
+  }
+  .top-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .quota-pill {
+    font-size: 12.5px; font-weight: 700; padding: 5px 12px; border-radius: 999px;
+    background: rgba(37,99,235,0.24); border: 1px solid rgba(96,165,250,0.45); color: #DBEAFE;
+  }
+  .quota-pill.exhausted { background: rgba(239,68,68,0.22); border-color: rgba(248,113,113,0.45); color: #FECACA; }
+  .top-link {
+    color: #CBD5E1; text-decoration: none; font-size: 12.5px; font-weight: 700;
+    padding: 5px 11px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.18);
+  }
+  .top-link:hover { color: #FFF; background: rgba(255,255,255,0.12); }
+
+  .container { max-width: 1140px; width: 100%; margin: 22px auto 64px; padding: 0 18px; flex: 1; }
+  .hero-strip {
+    background: linear-gradient(135deg, #0F172A 0%, #1E3A5F 100%);
+    color: #F8FAFC; border-radius: 16px; padding: 22px 26px; margin-bottom: 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+  }
+  .hero-strip h1 { font-size: 22px; font-weight: 900; margin-bottom: 6px; }
+  .hero-strip p { font-size: 13.8px; color: #CBD5E1; max-width: 720px; line-height: 1.55; }
+  .hero-cta {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+  }
+  .btn {
+    border: 1px solid #CBD5E1; background: #FFF; color: #0F172A; padding: 8px 15px; border-radius: 9px;
+    font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn:hover { background: #F8FAFC; border-color: #94A3B8; }
+  .btn.primary {
+    background: linear-gradient(135deg, #2563EB, #1D4ED8); border: none; color: #FFF;
+    padding: 12px 28px; font-size: 15px; border-radius: 12px; box-shadow: 0 10px 24px rgba(37,99,235,0.28);
+  }
+  .btn.primary:hover { filter: brightness(1.07); }
+  .btn.primary:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn.green { background: #059669; border-color: #059669; color: #FFF; }
+  .btn.green:hover { background: #047857; }
+  .btn.dark { background: #0F172A; border-color: #0F172A; color: #FFF; }
+  .btn.dark:hover { background: #1E293B; }
+
+  .card {
+    background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 14px; padding: 18px 20px;
+    box-shadow: 0 4px 16px rgba(15,23,42,0.04); margin-bottom: 16px;
+  }
+  .card h2 {
+    font-size: 14.5px; font-weight: 800; color: #0F172A; margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .pack-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .pack-pill {
+    border: 1.5px solid #CBD5E1; background: #F8FAFC; color: #334155; padding: 7px 14px;
+    border-radius: 999px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.14s;
+  }
+  .pack-pill:hover { border-color: #2563EB; color: #1D4ED8; }
+  .pack-pill.active { background: #0F172A; color: #FFFFFF; border-color: #0F172A; }
+
+  .opts-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: 13px; color: #334155; font-weight: 600; }
+  select {
+    border: 1px solid #CBD5E1; border-radius: 8px; padding: 6px 10px; font-size: 13px;
+    font-family: inherit; color: #0F172A; background: #FFF;
+  }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 880px) { .grid2 { grid-template-columns: 1fr; } }
+
+  .dropzone {
+    border: 1.5px dashed #93C5FD; background: #EFF6FF; border-radius: 10px; padding: 10px 14px;
+    margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    font-size: 12.5px; color: #1E40AF; font-weight: 700;
+  }
+  textarea {
+    width: 100%; min-height: 230px; border: 1px solid #CBD5E1; border-radius: 10px; padding: 11px 12px;
+    font-size: 13.2px; line-height: 1.6; font-family: inherit; color: #0F172A; resize: vertical;
+  }
+  textarea:focus { outline: none; border-color: #2563EB; box-shadow: 0 0 0 2px rgba(37,99,235,0.14); }
+  .char-hint { font-size: 11.5px; color: #64748B; font-weight: 600; }
+
+  .action-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+    background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 14px; padding: 16px 20px;
+  }
+  .privacy-note { font-size: 12.5px; color: #475569; line-height: 1.5; }
+
+  /* Loading panel */
+  .loading-card {
+    display: none; background: #FFFFFF; border: 1px solid #BFDBFE; border-radius: 16px;
+    padding: 36px 24px; text-align: center; margin-bottom: 18px;
+  }
+  .loading-card.active { display: block; }
+  .spinner {
+    width: 42px; height: 42px; border: 4px solid #E2E8F0; border-top-color: #2563EB;
+    border-radius: 50%; margin: 0 auto 14px; animation: spin 0.85s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .load-steps { max-width: 460px; margin: 14px auto 0; text-align: left; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; color: #475569; }
+  .load-step.done { color: #059669; font-weight: 700; }
+  .load-step.cur { color: #1D4ED8; font-weight: 800; }
+
+  /* Result Workspace */
+  .result-section { display: none; }
+  .result-section.active { display: block; }
+  .trust-bar {
+    border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; font-size: 13.5px; font-weight: 700;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .trust-bar.pass { background: #ECFDF5; border: 1px solid #86EFAC; color: #065F46; }
+  .trust-bar.warn { background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E; }
+
+  .res-tabs { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tab-group { display: flex; gap: 8px; flex-wrap: wrap; }
+  .rtab {
+    border: 1.5px solid #CBD5E1; background: #FFF; color: #334155; padding: 9px 18px;
+    border-radius: 10px; font-size: 14px; font-weight: 800; cursor: pointer;
+  }
+  .rtab.active { background: #0F172A; color: #FFF; border-color: #0F172A; }
+  .rpanel { display: none; }
+  .rpanel.active { display: block; }
+
+  iframe#reportFrame {
+    width: 100%; min-height: 1220px; border: 1px solid #CBD5E1; border-radius: 14px; background: #F8FAFC;
+  }
+  .pdf-stage {
+    background: #1E293B; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 12px;
+  }
+  .pdf-controls {
+    width: 100%; max-width: 794px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    color: #E2E8F0; font-size: 12.5px;
+  }
+  .sheet-wrap {
+    width: 794px; background: #FFF; border-radius: 5px; overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.45); transform-origin: top center;
+  }
+  iframe#pdfFrame { width: 794px; height: 1123px; border: none; display: block; background: #FFF; }
+
+  /* Promo / Conversion footer card */
+  .promo-card {
+    background: linear-gradient(135deg, #0F172A, #1E293B); color: #F8FAFC;
+    border-radius: 16px; padding: 20px 24px; margin-top: 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+  }
+  .promo-card h3 { font-size: 16px; font-weight: 900; margin-bottom: 5px; }
+  .promo-card p { font-size: 13px; color: #CBD5E1; line-height: 1.55; max-width: 650px; }
+  .cmd-chip {
+    display: inline-flex; align-items: center; gap: 8px; background: rgba(2,6,23,0.75);
+    border: 1px solid rgba(56,189,248,0.4); border-radius: 9px; padding: 7px 12px;
+    font-family: Consolas, Menlo, monospace; font-size: 12.5px; color: #38BDF8;
+  }
+
+  /* Quota Exhausted / BYOK Modal */
+  .modal-bg {
+    display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.68);
+    z-index: 1000; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-bg.active { display: flex; }
+  .modal {
+    background: #FFF; border-radius: 16px; max-width: 540px; width: 100%; padding: 24px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.35);
+  }
+  .modal h3 { font-size: 18px; font-weight: 900; color: #0F172A; margin-bottom: 8px; }
+  .modal p { font-size: 13.5px; color: #475569; line-height: 1.6; margin-bottom: 14px; }
+  .modal-box { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; font-size: 13px; }
+  .modal input { width: 100%; border: 1px solid #CBD5E1; border-radius: 8px; padding: 8px 10px; margin-top: 6px; font-size: 13px; }
+
+  .toast {
+    position: fixed; bottom: 22px; right: 22px; background: #0F172A; color: #F8FAFC;
+    padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 700;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.35); opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 1100;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>CN-Resume-Ops</span>
+      <span class="badge-free">免费公益体验版</span>
+    </div>
+    <div class="top-right">
+      <span class="quota-pill" id="quotaBadge">正在获取今日免费额度...</span>
+      <a class="top-link" href="https://lucas999-pyl.github.io/cn-resume-ops/" target="_blank" rel="noopener">5 大行业实测案例</a>
+      <a class="top-link" href="https://github.com/Lucas999-Pyl/cn-resume-ops" target="_blank" rel="noopener">GitHub 开源 Skill</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero-strip">
+      <div>
+        <h1>传旧简历 + 贴目标 JD ⟶ 15 秒出排雷诊断、靶向 PDF 与面试拷打题</h1>
+        <p>由开源项目 <strong>CN-Resume-Ops</strong> 驱动（阿里云百炼公益额度支持，<strong>每人每天免费 5 次 · 全站每日 500 次</strong>）。严守 7 项代码级零编造门禁，绝不瞎编数字、不吹牛、不脑补假 JD 暗坑。</p>
+      </div>
+      <div class="hero-cta">
+        <button class="btn green" onclick="fillQuickSample()">填一份样例试试看</button>
+      </div>
+    </section>
+
+    <!-- INPUT VIEW -->
+    <div id="inputSection">
+      <div class="card">
+        <h2>1. 选择目标岗位所属行业（按需匹配国内招聘口径与排雷雷达）</h2>
+        <div class="pack-row" id="packRow">
+          <button class="pack-pill active" data-pack="internet_tech" onclick="selectPack(this)">互联网研发 / AI / 产品</button>
+          <button class="pack-pill" data-pack="ops_design_media" onclick="selectPack(this)">运营 / 新媒体 / 设计</button>
+          <button class="pack-pill" data-pack="sales_bd" onclick="selectPack(this)">销售 / 政企大客户 KA</button>
+          <button class="pack-pill" data-pack="finance_legal_eng" onclick="selectPack(this)">财务 / 审计 / 法务 / 工程</button>
+          <button class="pack-pill" data-pack="soe_bank_academic" onclick="selectPack(this)">国企 / 银行 / 医疗 / 科研</button>
+        </div>
+        <div class="opts-row">
+          <label>求职阶段：
+            <select id="optCtype">
+              <option value="experienced">社招（工作经历与业绩优先）</option>
+              <option value="campus">校招 / 应届生（教育背景置顶）</option>
+            </select>
+          </label>
+          <label>简历页数：
+            <select id="optPages">
+              <option value="1">严格 1 页 A4（校招 / 5年以内推荐）</option>
+              <option value="2">允许 2 页 A4（资深管理 / 医疗 / 科研）</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <h2>
+            <span>2. 上传或粘贴你的旧简历</span>
+            <span class="char-hint" id="resumeCount">0 字</span>
+          </h2>
+          <div class="dropzone" id="resumeDropzone" ondragover="event.preventDefault();this.style.borderColor='#2563EB';" ondragleave="this.style.borderColor='#93C5FD';" ondrop="handleResumeDrop(event)">
+            <span id="fileStatus">支持直接拖入或选择 .pdf / .docx / .txt / .md（本地解析不留存文件）</span>
+            <label class="btn" style="padding:5px 11px;font-size:12px;cursor:pointer;">
+              选择简历文件
+              <input type="file" id="resumeFile" accept=".pdf,.docx,.txt,.md,.markdown" style="display:none;" onchange="handleResumeFile(this)" />
+            </label>
+          </div>
+          <textarea id="rawResume" placeholder="也可以直接从 Word / PDF 复制你的简历全文粘贴到这里..." oninput="updateCounts()"></textarea>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>3. 粘贴目标岗位 JD 原文</span>
+            <span class="char-hint" id="jdCount">0 字</span>
+          </h2>
+          <div class="dropzone" style="background:#F0FDF4;border-color:#86EFAC;color:#166534;">
+            <span>直接从 BOSS直聘 / 拉勾 / 官网复制完整岗位职责、薪资结构与任职要求</span>
+          </div>
+          <textarea id="targetJd" placeholder="粘贴目标岗位 JD 原文（系统会逐字核验抓出的暗坑是否真出自此处，绝不乱编）..." oninput="updateCounts()"></textarea>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <div class="privacy-note">
+          🔒 <strong>隐私承诺</strong>：本站不设数据库，不存储你的简历原文或 PDF，仅将文本一次性转发大模型分析后即丢弃。<br/>
+          💡 想要 100% 离线本地运行且无限次免费？直接安装开源 Skill：<code>npx skills add Lucas999-Pyl/cn-resume-ops -g -y</code>
+        </div>
+        <button class="btn primary" id="runBtn" onclick="startAnalysis(false)">🚀 免费开始诊断、排雷与简历重构</button>
+      </div>
+    </div>
+
+    <!-- LOADING STATE -->
+    <div class="loading-card" id="loadingCard">
+      <div class="spinner"></div>
+      <h2 style="font-size:18px;font-weight:900;color:#0F172A;">正在深度诊断你的简历与目标 JD（约 10–20 秒）</h2>
+      <p style="font-size:13px;color:#64748B;margin-top:4px;">请勿关闭页面，后台会自动执行防幻觉质检，若发现 AI 偷编数据会自动触发重写自修</p>
+      <div class="load-steps">
+        <div class="load-step cur" id="ls1">① 按所选行业规则包进行五维打分与国内 JD 暗坑扫描...</div>
+        <div class="load-step" id="ls2">② 运行 7 项代码级零编造与 JD 引文防脑补门禁...</div>
+        <div class="load-step" id="ls3">③ 渲染《求职作战看板》与可打印 ATS 中文 PDF...</div>
+      </div>
+    </div>
+
+    <!-- RESULT VIEW -->
+    <section class="result-section" id="resultSection">
+      <div class="trust-bar pass" id="trustBar">
+        <span id="trustText">✓ 已通过 7 项代码级零编造与 JD 原文核验门禁</span>
+        <button class="btn" onclick="backToInput()">← 修改简历 / 换一个岗位再测</button>
+      </div>
+
+      <div class="res-tabs">
+        <div class="tab-group">
+          <button class="rtab active" id="rtab-report" onclick="switchResTab('report')">📊 《求职作战看板》（五维雷达 / JD暗坑 / 话术 / 面试题）</button>
+          <button class="rtab" id="rtab-pdf" onclick="switchResTab('pdf')">📄 靶向定制 ATS PDF（4套皮肤 / 一键脱敏 / 导 PDF）</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn dark" id="btnPrintRep" onclick="printReport()">打印 / 导出背题看板</button>
+          <button class="btn primary" id="btnPrintPdf" style="display:none;padding:8px 16px;font-size:13px;" onclick="printPdf(false)">导出高清 ATS PDF</button>
+          <button class="btn green" id="btnPrintAnon" style="display:none;" onclick="printPdf(true)">导出脱敏分享 PDF</button>
+        </div>
+      </div>
+
+      <div class="rpanel active" id="panel-report">
+        <iframe id="reportFrame" title="求职作战看板"></iframe>
+      </div>
+
+      <div class="rpanel" id="panel-pdf">
+        <div class="pdf-stage">
+          <div class="pdf-controls">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <select id="pdfTheme" style="background:#0F172A;color:#F8FAFC;border-color:rgba(255,255,255,0.25);" onchange="renderPdfPreview()">
+                <option value="tech">皮肤：tech 深海蓝（研发/AI）</option>
+                <option value="classic">皮肤：classic 商务黑灰（通用/学术）</option>
+                <option value="minimal">皮肤：minimal 雅致青灰（运营/设计）</option>
+                <option value="formal">皮肤：formal 经典表格（国企/银行）</option>
+              </select>
+              <select id="pdfAnon" style="background:#0F172A;color:#F8FAFC;border-color:rgba(255,255,255,0.25);" onchange="renderPdfPreview()">
+                <option value="0">正式投递版</option>
+                <option value="1">一键脱敏求助版</option>
+              </select>
+              <label class="btn" style="padding:5px 10px;font-size:12px;cursor:pointer;">
+                上传一寸证件照 <input type="file" accept=".jpg,.jpeg,.png,.webp" style="display:none;" onchange="handlePhoto(this)" />
+              </label>
+              <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="exportResumeJson()">下载 JSON</button>
+            </div>
+            <span id="pdfFitBadge" style="font-weight:700;color:#6EE7B7;">正在自适应排版...</span>
+          </div>
+          <div style="width:100%;max-width:794px;background:rgba(37,99,235,0.2);border:1px solid rgba(96,165,250,0.35);color:#DBEAFE;padding:8px 12px;border-radius:9px;font-size:12px;">
+            💡 点右上角「导出高清 ATS PDF」→ 目标打印机选<strong>「另存为 PDF」</strong>→ 勾选<strong>「背景图形」</strong>（单页模式边距选「无」），文字 100% 可选中。
+          </div>
+          <div class="sheet-wrap" id="sheetWrap">
+            <iframe id="pdfFrame" title="定制简历预览"></iframe>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CREATOR PROMO & OPEN-SOURCE SKILL CTA -->
+    <section class="promo-card">
+      <div>
+        <h3 id="promoTitle">觉得好用？点个 Star 支持开源项目，本地安装可无限次免费跑！</h3>
+        <p id="promoDesc">本公益页由作者自费阿里云百炼额度提供（每人每天 5 次 / 全站每日 500 次，北京时间 0 点重置）。如果你常用 Claude Code / Cursor / Antigravity / Codex，一条命令即可在本地无限次使用，还支持扫描件 PDF 与自动记求职台账。</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
+        <div class="cmd-chip">
+          <span>npx skills add Lucas999-Pyl/cn-resume-ops -g -y</span>
+          <button class="btn" style="padding:3px 9px;font-size:11.5px;" onclick="copyCmd()">复制</button>
+        </div>
+        <a class="btn green" style="text-decoration:none;font-size:12.5px;" href="https://github.com/Lucas999-Pyl/cn-resume-ops" target="_blank" rel="noopener">⭐ 前往 GitHub 仓库 / 查看教程</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- QUOTA EXHAUSTED / BYOK MODAL -->
+  <div class="modal-bg" id="quotaModal">
+    <div class="modal">
+      <h3 id="modalTitle">今日免费体验额度已用完</h3>
+      <p id="modalMsg">你今天的 5 次免费公益额度已使用完毕，将在北京时间明日 00:00 自动重置。</p>
+      <div class="modal-box">
+        <strong>方式 1（推荐 · 永久免费无限用）：</strong>安装开源 AI Agent Skill 到你的本地工具（Claude Code / Cursor / Antigravity），支持扫描件与本地求职台账：
+        <div style="margin-top:6px;font-family:Consolas,monospace;font-size:12px;background:#0F172A;color:#38BDF8;padding:7px 10px;border-radius:7px;">npx skills add Lucas999-Pyl/cn-resume-ops -g -y</div>
+      </div>
+      <div class="modal-box">
+        <strong>方式 2（立即可继续）：</strong>填入你自己的阿里云百炼 API Key（仅单次转发，服务器绝不保存）：
+        <input type="password" id="byokKey" placeholder="粘贴你的 sk-... 百炼 API Key" />
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn" onclick="closeModal()">明天再来</button>
+        <button class="btn primary" style="padding:8px 16px;font-size:13px;" onclick="runWithByok()">使用我的 Key 继续本次分析</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+// ==================== Creator Promo Config (1-place customization) ====================
+const CREATOR_CONFIG = {
+  promoTitle: "觉得好用？点个 Star 支持开源，或关注作者获取更多硬核 AI 求职工具！",
+  promoDesc: "本免费体验页由作者个人阿里云百炼额度赞助（每人每天免费 5 次、全站每日 500 次，北京时间 0 点重置）。如果你常用 Claude Code / Cursor / Antigravity / Codex，本地安装开源 Skill 即可无限次离线运行。"
+};
+
+let SELECTED_PACK = "internet_tech";
+let LAST_RESUME = null;
+let LAST_REPORT = null;
+let PHOTO_URI = "";
+let QUOTA_STATE = null;
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("show"), 2600);
+}
+function escHtml(s) { return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function safeStr(v, sep = " · ") {
+  if (v == null) return "";
+  if (Array.isArray(v)) return v.map(x => String(x == null ? "" : x).trim()).filter(Boolean).join(sep);
+  return String(v).trim();
+}
+function fmtInline(text) { return escHtml(safeStr(text)).replace(/\*\*([^\n*]+?)\*\*/g, "<strong>$1</strong>"); }
+
+function selectPack(btn) {
+  document.querySelectorAll(".pack-pill").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  SELECTED_PACK = btn.dataset.pack;
+}
+function updateCounts() {
+  document.getElementById("resumeCount").textContent = `${document.getElementById("rawResume").value.trim().length} 字`;
+  document.getElementById("jdCount").textContent = `${document.getElementById("targetJd").value.trim().length} 字`;
+}
+
+async function fetchQuota() {
+  try {
+    const res = await fetch("/api/quota", { cache: "no-store" });
+    const data = await res.json();
+    if (data.ok && data.quota) {
+      updateQuotaBadge(data.quota);
+    } else {
+      document.getElementById("quotaBadge").textContent = "每人每天免费 5 次 · 全站每日 500 次";
+    }
+  } catch {
+    document.getElementById("quotaBadge").textContent = "每人每天免费 5 次（待部署后端）";
+  }
+}
+
+function updateQuotaBadge(q) {
+  QUOTA_STATE = q;
+  const el = document.getElementById("quotaBadge");
+  const exhausted = q.ip_remaining <= 0 || q.global_remaining <= 0;
+  el.className = "quota-pill" + (exhausted ? " exhausted" : "");
+  if (q.global_remaining <= 0) {
+    el.textContent = `今日全站 ${q.global_limit} 次免费额度已领完（明日0点重置）`;
+  } else {
+    el.textContent = `今日剩余免费：${q.ip_remaining} / ${q.ip_limit} 次 · 全站余 ${q.global_remaining}/${q.global_limit}`;
+  }
+}
+
+/* ==================== Client-side PDF / DOCX Text Extraction (lazy CDN load) ==================== */
+function loadScriptOnce(src) {
+  return new Promise((resolve, reject) => {
+    if (document.querySelector(`script[src="${src}"]`)) return resolve();
+    const s = document.createElement("script");
+    s.src = src; s.onload = resolve; s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
+
+async function handleResumeDrop(ev) {
+  ev.preventDefault();
+  document.getElementById("resumeDropzone").style.borderColor = "#93C5FD";
+  const f = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+  if (f) await handleResumeFile({ files: [f], value: "" });
+}
+
+async function handleResumeFile(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const st = document.getElementById("fileStatus");
+  const ext = f.name.split(".").pop().toLowerCase();
+  st.textContent = `正在本机解析 ${f.name}...`;
+  try {
+    if (ext === "txt" || ext === "md" || ext === "markdown") {
+      const txt = await f.text();
+      document.getElementById("rawResume").value = txt;
+      st.textContent = `✓ 已提取 ${f.name}（${txt.length} 字）`;
+    } else if (ext === "docx") {
+      await loadScriptOnce("https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js");
+      const buf = await f.arrayBuffer();
+      const res = await window.mammoth.extractRawText({ arrayBuffer: buf });
+      document.getElementById("rawResume").value = (res.value || "").trim();
+      st.textContent = `✓ 已本机解析 DOCX：${f.name}（${(res.value || "").trim().length} 字）`;
+    } else if (ext === "pdf") {
+      await loadScriptOnce("https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js");
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+      const buf = await f.arrayBuffer();
+      const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
+      const pages = [];
+      for (let i = 1; i <= Math.min(pdf.numPages, 6); i++) {
+        const pg = await pdf.getPage(i);
+        const tc = await pg.getTextContent();
+        pages.push(tc.items.map(it => it.str).join(" "));
+      }
+      const txt = pages.join("\n\n").trim();
+      if (txt.length < 30) {
+        st.textContent = "⚠ 检测到该 PDF 可能是纯图片扫描件，请先复制文字粘贴（或使用本地开源 Skill 自动视觉识别）";
+        toast("该 PDF 无可选中文字（疑似扫描件），请直接粘贴简历文字");
+      } else {
+        document.getElementById("rawResume").value = txt;
+        st.textContent = `✓ 已本机解析 PDF：${f.name}（${pdf.numPages} 页，${txt.length} 字）`;
+      }
+    }
+    updateCounts();
+  } catch (e) {
+    st.textContent = `解析失败，请直接复制粘贴简历文字（${e.message || e}）`;
+  }
+  input.value = "";
+}
+
+function fillQuickSample() {
+  document.getElementById("rawResume").value = `陈远航
+手机：138-0013-8000 | 邮箱：chenyh.dev@example.com | 杭州 | 3年经验 | 在职·1个月内到岗
+教育背景：2018.09 - 2022.06 杭州电子科技大学 计算机科学与技术 统招本科（校级二等奖学金）
+工作经历：
+2023.04 - 至今 云帆数据科技有限公司 Python 后端与 AI 应用开发工程师（杭州）
+1. 负责企业客服知识库问答与合同初审系统的后端接口和大模型链路开发，日均承载 4000 次业务查询。
+2. 协同产品与测试完成 18 个内部业务工具的 Function Calling 接入和上线运维。
+3. 优化知识库文档解析与混合检索（BM25 + 向量召回 + Rerank），将 300 条高频评测集回答准确率从 62% 提升至 81%，端到端平均响应耗时从 3.6 秒压缩至 1.8 秒。
+2022.07 - 2023.03 星河互联软件有限公司 Python 开发工程师（杭州）
+1. 参与电商订单与报表后台开发，使用 FastAPI、PostgreSQL、Redis 完成查询接口重构，接口耗时下降约 45%。
+技能：熟悉 Python、FastAPI、PostgreSQL、Redis、Docker、RAG 架构、Function Calling、Qdrant；英语 CET-6。`;
+  document.getElementById("targetJd").value = `岗位名称：AI Agent 应用开发工程师
+公司：某 AI SaaS 科技公司（杭州·余杭区）
+薪资：22-35K（结构为固定底薪+高额季度绩效，绩效占比40%）
+岗位职责：
+1. 负责企业级知识库 RAG 与多 Agent 工作流引擎核心开发；
+2. 负责业务工具接入、效果评测体系建设以及线上延迟优化；
+3. 需同时兼顾前端 React 交互界面联调及开源大模型微调（SFT）与 K8s 私有化部署。
+任职要求：
+1. 统招本科及以上学历，3 年以上 Python 后端或 LLM 应用落地经验；
+2. 熟悉 FastAPI、RAG 检索优化与 Function Calling，有真实量化调优案例优先；
+3. 创业团队节奏快，能适应弹性工作制与冲刺期加班。`;
+  updateCounts();
+  toast("✓ 已填入真实测试样本，点下方蓝色按钮即可体验！");
+}
+
+/* ==================== Call /api/analyze ==================== */
+async function startAnalysis(useByok) {
+  const raw_resume = document.getElementById("rawResume").value.trim();
+  const target_jd = document.getElementById("targetJd").value.trim();
+  if (raw_resume.length < 30) { toast("请先上传或粘贴至少 30 字的原始简历"); return; }
+  if (target_jd.length < 20) { toast("请先粘贴完整的目标岗位 JD 原文"); return; }
+
+  const payload = {
+    raw_resume,
+    target_jd,
+    pack: SELECTED_PACK,
+    candidate_type: document.getElementById("optCtype").value,
+    max_pages: Number(document.getElementById("optPages").value) >= 2 ? 2 : 1,
+  };
+  if (useByok) {
+    const k = document.getElementById("byokKey").value.trim();
+    if (!k) { toast("请先填入你的 API Key"); return; }
+    payload.user_api_key = k;
+    closeModal();
+  }
+
+  document.getElementById("inputSection").style.display = "none";
+  document.getElementById("resultSection").classList.remove("active");
+  document.getElementById("loadingCard").classList.add("active");
+  setLoadStep(1);
+  const t1 = setTimeout(() => setLoadStep(2), 4500);
+  const t2 = setTimeout(() => setLoadStep(3), 10000);
+
+  try {
+    const resp = await fetch("/api/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await resp.json();
+    clearTimeout(t1); clearTimeout(t2);
+    document.getElementById("loadingCard").classList.remove("active");
+
+    if (data.quota) updateQuotaBadge(data.quota);
+
+    if (resp.status === 429) {
+      document.getElementById("inputSection").style.display = "block";
+      showQuotaModal(data.code, data.error);
+      return;
+    }
+    if (!resp.ok || !data.ok) {
+      document.getElementById("inputSection").style.display = "block";
+      toast(data.error || "分析失败，请稍后重试");
+      return;
+    }
+
+    LAST_RESUME = data.resume;
+    LAST_REPORT = data.report;
+    renderAllOutputs(data);
+  } catch (e) {
+    clearTimeout(t1); clearTimeout(t2);
+    document.getElementById("loadingCard").classList.remove("active");
+    document.getElementById("inputSection").style.display = "block";
+    toast("网络请求失败，请检查服务是否已部署到 Vercel");
+  }
+}
+
+function setLoadStep(n) {
+  [1, 2, 3].forEach(i => {
+    const el = document.getElementById("ls" + i);
+    el.className = "load-step" + (i < n ? " done" : (i === n ? " cur" : ""));
+  });
+}
+
+function renderAllOutputs(data) {
+  document.getElementById("resultSection").classList.add("active");
+  const tb = document.getElementById("trustBar");
+  const tt = document.getElementById("trustText");
+  const qHint = data.byok ? "（本次使用你的自有 Key）" : (data.quota ? `（今日剩余免费 ${data.quota.ip_remaining}/${data.quota.ip_limit} 次）` : "");
+  if (data.gate && data.gate.passed) {
+    tb.className = "trust-bar pass";
+    tt.textContent = `✓ 已通过 7 项代码级零编造与 JD 引文核验门禁${data.healed ? "（已自动拦截并自修 1 处 AI 偏差）" : ""} · 模型 ${data.model} ${qHint}`;
+  } else {
+    tb.className = "trust-bar warn";
+    const cnt = data.gate?.errors?.length || 0;
+    tt.textContent = `⚠ 质检提醒：仍检测到 ${cnt} 处需你人工复核项（${(data.gate?.errors || [])[0] || ""}） ${qHint}`;
+  }
+  document.getElementById("reportFrame").srcdoc = buildReportHtml(LAST_REPORT);
+  document.getElementById("pdfTheme").value = (LAST_RESUME && LAST_RESUME.theme) || "tech";
+  document.getElementById("pdfAnon").value = "0";
+  switchResTab("report");
+  renderPdfPreview();
+}
+
+function backToInput() {
+  document.getElementById("resultSection").classList.remove("active");
+  document.getElementById("inputSection").style.display = "block";
+}
+
+function switchResTab(tab) {
+  document.getElementById("rtab-report").classList.toggle("active", tab === "report");
+  document.getElementById("rtab-pdf").classList.toggle("active", tab === "pdf");
+  document.getElementById("panel-report").classList.toggle("active", tab === "report");
+  document.getElementById("panel-pdf").classList.toggle("active", tab === "pdf");
+  document.getElementById("btnPrintRep").style.display = tab === "report" ? "inline-flex" : "none";
+  document.getElementById("btnPrintPdf").style.display = tab === "pdf" ? "inline-flex" : "none";
+  document.getElementById("btnPrintAnon").style.display = tab === "pdf" ? "inline-flex" : "none";
+  if (tab === "pdf") setTimeout(fitScale, 60);
+}
+
+function showQuotaModal(code, msg) {
+  document.getElementById("modalTitle").textContent = code === "GLOBAL_LIMIT" ? "今日全站免费公益额度已领完" : "你今天的 5 次免费额度已用完";
+  document.getElementById("modalMsg").textContent = msg || "将在北京时间明日 00:00 自动重置。";
+  document.getElementById("quotaModal").classList.add("active");
+}
+function closeModal() { document.getElementById("quotaModal").classList.remove("active"); }
+function runWithByok() { startAnalysis(true); }
+
+function copyCmd() {
+  const txt = "npx skills add Lucas999-Pyl/cn-resume-ops -g -y";
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(txt).then(() => toast("✓ 已复制开源 Skill 安装命令"));
+  else toast(txt);
+}
+
+/* ==================== Report & PDF Renderers (100% same quality as CLI scripts) ==================== */
+const THEMES = {
+  classic: { primary: "#111827", accent: "#1F2937", muted: "#4B5563", rule: "#111827", tag_bg: "#F3F4F6", tag_fg: "#111827" },
+  tech:    { primary: "#0F172A", accent: "#1D4ED8", muted: "#475569", rule: "#1D4ED8", tag_bg: "#EFF6FF", tag_fg: "#1E40AF" },
+  minimal: { primary: "#18181B", accent: "#0F766E", muted: "#52525B", rule: "#0F766E", tag_bg: "#F0FDFA", tag_fg: "#115E59" },
+  formal:  { primary: "#0F172A", accent: "#1E3A5F", muted: "#475569", rule: "#1E3A5F", tag_bg: "#F1F5F9", tag_fg: "#1E3A5F" }
+};
+
+function buildRadarSvg(dims) {
+  const items = (dims || []).slice(0, 6), n = items.length;
+  if (n < 3) return "";
+  const cx = 155, cy = 145, rMax = 92;
+  const rings = [0.2,0.4,0.6,0.8,1.0].map(lv => `<polygon points="${items.map((_,i)=>{const a=-Math.PI/2+2*Math.PI*i/n;return `${(cx+rMax*lv*Math.cos(a)).toFixed(1)},${(cy+rMax*lv*Math.sin(a)).toFixed(1)}`;}).join(" ")}" fill="none" stroke="#E2E8F0" stroke-width="1" />`).join("");
+  const axes=[], dataPts=[], dots=[], labels=[];
+  items.forEach((d,i)=>{
+    const a=-Math.PI/2+2*Math.PI*i/n;
+    axes.push(`<line x1="${cx}" y1="${cy}" x2="${(cx+rMax*Math.cos(a)).toFixed(1)}" y2="${(cy+rMax*Math.sin(a)).toFixed(1)}" stroke="#E2E8F0" stroke-width="1" />`);
+    const sc=Math.max(0,Math.min(5,parseFloat(d.score)||0));
+    const px=cx+rMax*(sc/5)*Math.cos(a), py=cy+rMax*(sc/5)*Math.sin(a);
+    dataPts.push(`${px.toFixed(1)},${py.toFixed(1)}`);
+    dots.push(`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4" fill="#1D4ED8" stroke="#FFF" stroke-width="1.5" />`);
+    const lx=cx+(rMax+24)*Math.cos(a), ly=cy+(rMax+20)*Math.sin(a);
+    const anc=Math.cos(a)>0.25?"start":(Math.cos(a)<-0.25?"end":"middle");
+    labels.push(`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anc}" dominant-baseline="middle" font-size="11.5" font-weight="700" fill="#334155">${escHtml(String(d.name||"").replace(/[/·\s]/g,"").slice(0,4))}</text>`);
+  });
+  return `<svg viewBox="0 0 310 290" width="310" height="290">${rings}${axes.join("")}<polygon points="${dataPts.join(" ")}" fill="rgba(37,99,235,0.18)" stroke="#1D4ED8" stroke-width="2.2" />${dots.join("")}${labels.join("")}</svg>`;
+}
+
+function buildReportHtml(data) {
+  const meta = data.meta || {}, dims = data.dimensions || [];
+  const score = parseFloat(data.overall_score || 0);
+  const vCls = score >= 4.0 ? "good" : (score >= 3.5 ? "warn" : "bad");
+  const dimsHtml = dims.map(d => {
+    const sc = Math.max(0, Math.min(5, parseFloat(d.score) || 0));
+    return `<div class="dim-row"><div class="dim-head"><span>${escHtml(d.name)} <small>(${escHtml(d.weight)})</small></span><span class="dim-score">${sc.toFixed(1)} / 5.0</span></div><div class="bar-track"><div class="bar-fill" style="width:${(sc/5*100).toFixed(1)}%"></div></div><div class="dim-comment">${escHtml(d.comment)}</div></div>`;
+  }).join("");
+  const flags = data.red_flags || [];
+  const flagsHtml = flags.length ? flags.map(f => {
+    const lv = ["high","medium","info"].includes(String(f.level).toLowerCase()) ? String(f.level).toLowerCase() : "medium";
+    const lbl = {high:"高风险", medium:"需核实", info:"提示"}[lv];
+    return `<div class="flag-card flag-${lv}"><div class="flag-top"><span class="flag-badge">${lbl}</span><span class="stage-badge">建议提问轮次：${escHtml(f.ask_stage || "HR面/谈薪环节")}</span><span class="flag-quote">原文：「${escHtml(f.quote)}」</span></div><div class="flag-risk"><strong>潜台词 / 风险：</strong>${escHtml(f.risk)}</div><div class="flag-q"><strong>高情商反问话术：</strong>${escHtml(f.verify_question)}</div></div>`;
+  }).join("") : '<div class="empty-ok">✓ 未在 JD 原文中发现明显的 996、外包壳或薪资陷阱隐语。</div>';
+  const gaps = data.gaps_and_placeholders || [];
+  const gapsHtml = gaps.length ? `<ul class="gap-list">${gaps.map(g => `<li><strong>${escHtml(g.gap)}</strong>：${escHtml(g.action)}</li>`).join("")}</ul>` : '<div class="empty-ok">✓ 当前经历与目标 JD 无明显硬性短板。</div>';
+  const diffsHtml = (data.diff_highlights || []).map(df => `<div class="diff-card"><div class="diff-sec">${escHtml(df.section)}</div><div class="diff-grid"><div class="diff-before"><div class="dl">改前（原简历）</div><p>${escHtml(df.before)}</p></div><div class="diff-after"><div class="dl">改后（靶向重构 · 零编造）</div><p>${escHtml(df.after)}</p></div></div><div class="diff-why">改动逻辑：${escHtml(df.why)}</div></div>`).join("");
+  const msgCards = [];
+  (data.boss_messages || []).forEach((m, i) => msgCards.push(`<div class="boss-card"><div class="boss-head"><span class="boss-style">${escHtml(m.style)}</span><span class="boss-len">${safeStr(m.message).length} 字</span><button class="copy-btn no-print" onclick="copyTxt('bm-${i}',this)">一键复制</button></div><p class="boss-text" id="bm-${i}">${escHtml(m.message)}</p></div>`));
+  (data.outreach_messages || []).forEach((m, i) => { if (!safeStr(m.message)) return; msgCards.push(`<div class="boss-card"><div class="boss-head"><span class="boss-style">${escHtml(m.channel)}${m.style ? " · " + escHtml(m.style) : ""}</span><span class="boss-len">${safeStr(m.message).length} 字</span><button class="copy-btn no-print" onclick="copyTxt('om-${i}',this)">一键复制</button></div><p class="boss-text" id="om-${i}">${escHtml(m.message)}</p></div>`); });
+  (data.extra_scripts || []).forEach((m, i) => msgCards.push(`<div class="boss-card boss-extra"><div class="boss-head"><span class="boss-style extra-tag">${escHtml(m.scene)}</span><span class="boss-len">${safeStr(m.message).length} 字</span><button class="copy-btn no-print" onclick="copyTxt('ex-${i}',this)">一键复制</button></div><p class="boss-text" id="ex-${i}">${escHtml(m.message)}</p></div>`));
+  const qaHtml = (data.interview_qa || []).map((q, i) => `<details class="qa-card" ${i===0?"open":""}><summary><span class="qa-num">Q${i+1}</span><span class="qa-qtext">${escHtml(q.question)}</span></summary><div class="qa-body"><div><strong>面试官真实意图：</strong>${escHtml(q.trap)}</div><div><strong>STAR 应答框架：</strong>${escHtml(q.star_outline)}</div>${q.follow_up?`<div class="qa-follow"><strong>二连追问：</strong>${escHtml(q.follow_up)}</div>`:""}${q.red_line?`<div class="qa-redline"><strong>防穿帮红线：</strong>${escHtml(q.red_line)}</div>`:""}</div></details>`).join("");
+
+  return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8" /><style>
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif; background:#F8FAFC; color:#0F172A; line-height:1.65; padding:18px 16px 40px; }
+    .wrap { max-width:940px; margin:0 auto; display:flex; flex-direction:column; gap:16px; }
+    .card { background:#FFF; border:1px solid #E2E8F0; border-radius:14px; padding:20px 24px; }
+    .hero { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+    .hero h1 { font-size:20px; font-weight:800; } .hero .sub { color:#64748B; font-size:13.5px; margin-top:4px; }
+    .score-box { text-align:right; } .score-num { font-size:36px; font-weight:900; line-height:1; }
+    .good .score-num { color:#059669; } .warn .score-num { color:#D97706; } .bad .score-num { color:#DC2626; }
+    .verdict-pill { display:inline-block; margin-top:5px; padding:3px 11px; border-radius:999px; font-size:12.5px; font-weight:700; }
+    .good .verdict-pill { background:#ECFDF5; color:#047857; } .warn .verdict-pill { background:#FFFBEB; color:#B45309; } .bad .verdict-pill { background:#FEF2F2; color:#B91C1C; }
+    .verdict-reason { margin-top:14px; padding:11px 14px; background:#F1F5F9; border-radius:9px; font-size:14px; font-weight:600; color:#1E293B; }
+    h2 { font-size:16px; font-weight:800; margin-bottom:12px; }
+    .dim-layout { display:grid; grid-template-columns:310px 1fr; gap:20px; align-items:center; } @media (max-width:740px) { .dim-layout { grid-template-columns:1fr; } }
+    .dim-row { margin-bottom:11px; } .dim-head { display:flex; justify-content:space-between; font-size:13.5px; font-weight:700; margin-bottom:4px; }
+    .dim-score { color:#1D4ED8; } .bar-track { height:8px; background:#E2E8F0; border-radius:999px; overflow:hidden; }
+    .bar-fill { height:100%; background:linear-gradient(90deg,#2563EB,#0EA5E9); } .dim-comment { font-size:12.5px; color:#475569; margin-top:3px; }
+    .flag-card { border-radius:10px; padding:12px 14px; margin-bottom:10px; border:1px solid #E2E8F0; }
+    .flag-high { background:#FEF2F2; border-color:#FECACA; } .flag-medium { background:#FFFBEB; border-color:#FDE68A; } .flag-info { background:#EFF6FF; border-color:#BFDBFE; }
+    .flag-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:5px; }
+    .flag-badge { font-size:11.5px; font-weight:800; padding:2px 8px; border-radius:6px; color:#FFF; background:#0F172A; }
+    .flag-high .flag-badge { background:#DC2626; } .flag-medium .flag-badge { background:#D97706; }
+    .stage-badge { font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:6px; background:#FFF; border:1px solid #CBD5E1; color:#334155; }
+    .flag-quote { font-size:12.5px; font-weight:700; } .flag-risk, .flag-q { font-size:13px; color:#334155; margin-top:3px; }
+    .empty-ok { padding:11px 14px; background:#ECFDF5; color:#047857; border-radius:9px; font-weight:600; font-size:13.5px; }
+    .gap-list { padding-left:20px; display:flex; flex-direction:column; gap:7px; font-size:13.5px; color:#334155; }
+    .diff-card { border:1px solid #E2E8F0; border-radius:10px; padding:12px 14px; margin-bottom:10px; }
+    .diff-sec { font-size:12.5px; font-weight:800; color:#1D4ED8; margin-bottom:7px; }
+    .diff-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; } @media (max-width:660px) { .diff-grid { grid-template-columns:1fr; } }
+    .diff-before { background:#FEF2F2; padding:9px 11px; border-radius:7px; font-size:13px; } .diff-after { background:#ECFDF5; padding:9px 11px; border-radius:7px; font-size:13px; }
+    .dl { font-size:11.5px; font-weight:800; color:#475569; margin-bottom:3px; } .diff-why { margin-top:7px; font-size:12.5px; color:#475569; }
+    .boss-card { border:1px solid #E2E8F0; border-radius:10px; padding:12px 14px; margin-bottom:10px; background:#F8FAFC; }
+    .boss-extra { background:#F0FDF4; border-color:#BBF7D0; }
+    .boss-head { display:flex; align-items:center; gap:9px; margin-bottom:7px; }
+    .boss-style { font-size:12.5px; font-weight:800; color:#1D4ED8; background:#EFF6FF; padding:2px 9px; border-radius:6px; }
+    .extra-tag { color:#047857; background:#DCFCE7; } .boss-len { font-size:12px; color:#64748B; margin-right:auto; }
+    .copy-btn { border:none; background:#0F172A; color:#FFF; padding:4px 11px; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer; }
+    .boss-text { font-size:14px; }
+    .qa-card { border:1px solid #E2E8F0; border-radius:10px; padding:11px 14px; margin-bottom:9px; }
+    .qa-card summary { cursor:pointer; font-weight:700; font-size:14px; list-style:none; display:flex; align-items:center; gap:8px; }
+    .qa-num { background:#1D4ED8; color:#FFF; font-size:11.5px; padding:1px 7px; border-radius:5px; }
+    .qa-body { margin-top:9px; padding-top:9px; border-top:1px dashed #E2E8F0; font-size:13px; color:#334155; display:flex; flex-direction:column; gap:5px; }
+    .qa-follow { background:#EFF6FF; padding:7px 9px; border-radius:7px; color:#1E3A8A; }
+    .qa-redline { background:#FEF2F2; padding:7px 9px; border-radius:7px; color:#991B1B; }
+    @media print { .no-print { display:none !important; } body { background:#FFF; padding:0; } .card { break-inside:avoid; } }
+  </style></head><body><div class="wrap">
+    <div class="card"><div class="hero"><div><h1>求职作战看板 · ${escHtml(meta.target_company)}</h1><div class="sub">候选人：${escHtml(meta.candidate_name)} ｜ 目标岗位：${escHtml(meta.target_role)} ｜ 生成时间：${escHtml(meta.generated_at)}</div></div><div class="score-box ${vCls}"><div class="score-num">${score.toFixed(1)}<span style="font-size:16px;color:#94A3B8;"> / 5.0</span></div><div class="verdict-pill">${escHtml(data.verdict)}</div></div></div><div class="verdict-reason">${escHtml(data.verdict_reason)}</div></div>
+    <div class="card"><h2>一、五维匹配度雷达拆解</h2><div class="dim-layout"><div style="text-align:center;">${buildRadarSvg(dims)}</div><div>${dimsHtml}</div></div></div>
+    <div class="card"><h2>二、国内 JD 暗坑排雷雷达（附建议提问轮次）</h2>${flagsHtml}</div>
+    <div class="card"><h2>三、简历核心短板与待补强项（严守零编造）</h2>${gapsHtml}</div>
+    <div class="card"><h2>四、靶向改写前后对比（Diff）</h2>${diffsHtml}</div>
+    <div class="card"><h2>五、多渠道求职与沟通话术包（一键复制）</h2>${msgCards.join("")}</div>
+    <div class="card"><h2>六、针对短板的 5 道面试拷打题（含追问与防穿帮红线）</h2>${qaHtml}</div>
+  </div><script>
+    function copyTxt(id, btn){
+      const t = document.getElementById(id).innerText;
+      const done = () => { btn.innerText = '✓ 已复制'; setTimeout(() => btn.innerText = '一键复制', 1500); };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done);
+      else { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); done(); }
+    }
+  <\/script></body></html>`;
+}
+
+function anonymizeData(src) {
+  const d = JSON.parse(JSON.stringify(src)), basic = d.basic || {}, reps = [];
+  const rn = safeStr(basic.name), mn = rn ? (rn[0] + "同学") : "候选人";
+  if (rn) reps.push([rn, mn]);
+  (d.experience || []).forEach((e, i) => {
+    const c = safeStr(e && e.company);
+    if (c) { const al = "某机构/企业 " + String.fromCharCode(65 + i); reps.push([c, al]); const sc = c.replace(/[（(][^）)]+[）)]|科技有限公司|股份有限公司|有限公司/g,"").trim(); if (sc.length >= 2) reps.push([sc, al]); }
+  });
+  (d.education || []).forEach(e => { if (safeStr(e && e.school)) reps.push([safeStr(e.school), "某重点高校"]); });
+  reps.sort((a, b) => b[0].length - a[0].length);
+  const scrub = s => { let o = s; for (const [a, b] of reps) if (a) o = o.split(a).join(b); return o.replace(/1[3-9]\d[-\s]?\d{4}[-\s]?\d{4}/g,"138-****-0000").replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,"candidate@example.com").replace(/github\.com\/[A-Za-z0-9_-]+/gi,"github.com/anonymous"); };
+  const walk = x => typeof x === "string" ? scrub(x) : (Array.isArray(x) ? x.map(walk) : (x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k,v])=>[k,walk(v)])) : x));
+  const res = walk(d); if (res.basic) { res.basic.name = mn; delete res.basic.photo; }
+  return res;
+}
+
+function renderCustomItems(items) {
+  const sb = (items || []).filter(x => typeof x === "string" && x.trim()).map(x => `<li>${fmtInline(x)}</li>`).join("");
+  return sb ? `<ul class="bullets">${sb}</ul>` : "";
+}
+
+function buildResumeHtml(data, photoUri) {
+  const tn = safeStr(data.theme || "tech").toLowerCase(), isCampus = safeStr(data.candidate_type||"experienced").toLowerCase() === "campus", isMulti = Number(data.max_pages||1) >= 2;
+  const basic = data.basic || {};
+  if (tn === "formal") {
+    const pairs = [["姓　　名",safeStr(basic.name)],["求职意向",safeStr(basic.target_role)],["学历背景",safeStr(basic.education_brief)],[isCampus?"到岗/状态":"工作状态",safeStr(basic.years_of_exp||basic.status)],["政治面貌",safeStr(basic.political_status||basic.age)],["所在城市",safeStr(basic.city)],["联系电话",safeStr(basic.phone)],["电子邮箱",safeStr(basic.email)]].filter(p=>p[1]);
+    const rc = Math.max(1, Math.ceil(pairs.length / 2)), br = [];
+    for (let i = 0; i < rc; i++) {
+      const p1 = pairs[i*2]||["",""], p2 = pairs[i*2+1], pt = (photoUri && i === 0) ? `<td class="photo-td" rowspan="${rc}"><img class="formal-avatar" src="${photoUri}" /></td>` : "";
+      br.push(p2 ? `<tr><th class="lbl">${escHtml(p1[0])}</th><td class="val">${escHtml(p1[1])}</td><th class="lbl">${escHtml(p2[0])}</th><td class="val">${escHtml(p2[1])}</td>${pt}</tr>` : `<tr><th class="lbl">${escHtml(p1[0])}</th><td class="val" colspan="3">${escHtml(p1[1])}</td>${pt}</tr>`);
+    }
+    const cs = photoUri ? 5 : 4, sb = (t,b) => b ? `<tr><th class="sec-band" colspan="${cs}">${escHtml(t)}</th></tr><tr><td class="sec-cell" colspan="${cs}">${b}</td></tr>` : "";
+    const rSum = () => safeStr(data.summary) ? sb("个人优势", `<p class="summary">${fmtInline(data.summary)}</p>`) : "";
+    const rEdu = () => (data.education||[]).length ? sb("教育背景", data.education.map(e=>`<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(e.school))}</span><span class="role-sep">·</span><span class="item-role">${escHtml([safeStr(e.major),safeStr(e.degree)].filter(Boolean).join(" · "))}</span></div><div class="item-date">${escHtml(safeStr(e.period))}</div></div>${safeStr(e.honors)?`<div class="edu-honors">${fmtInline(e.honors)}</div>`:""}</div>`).join("")) : "";
+    const rExp = () => (data.experience||[]).length ? sb(isCampus?"实习经历":"工作经历", data.experience.map(e=>`<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(e.company))}</span><span class="role-sep">·</span><span class="item-role">${escHtml(safeStr(e.role))}</span></div><div class="item-date">${escHtml(safeStr(e.period))}${safeStr(e.location)?` · ${escHtml(safeStr(e.location))}`:""}</div></div><ul class="bullets">${(e.bullets||[]).filter(b=>safeStr(b)).map(b=>`<li>${fmtInline(b)}</li>`).join("")}</ul></div>`).join("")) : "";
+    const rPrj = () => (data.projects||[]).length ? sb("核心项目", data.projects.map(p=>`<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(p.name))}</span>${safeStr(p.role)?`<span class="role-sep">·</span><span class="item-role">${escHtml(safeStr(p.role))}</span>`:""}${safeStr(p.tech_stack)?`<span class="stack-pill">${escHtml(safeStr(p.tech_stack))}</span>`:""}</div><div class="item-date">${escHtml(safeStr(p.period))}</div></div><ul class="bullets">${(p.bullets||[]).filter(b=>safeStr(b)).map(b=>`<li>${fmtInline(b)}</li>`).join("")}</ul></div>`).join("")) : "";
+    const rSk = () => (data.skills||[]).length ? sb("专业技能与资格证书", `<div class="skills-box">${data.skills.map(s=>`<div class="skill-row">${safeStr(s.category)?`<span class="skill-cat">${escHtml(safeStr(s.category))}：</span>`:""}${fmtInline(safeStr(s.items,"、"))}</div>`).join("")}</div>`) : "";
+    const rCs = () => (data.custom_sections||[]).map(c=>sb(safeStr(c.title)||"附加信息", renderCustomItems(c.items))).join("");
+    const ord = isCampus ? [rEdu,rSum,rExp,rPrj,rSk,rCs] : [rSum,rExp,rPrj,rSk,rEdu,rCs];
+    return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8" /><style>@page{size:A4 portrait;margin:${isMulti?"13mm 14mm 15mm 14mm":"0"};}*{box-sizing:border-box;margin:0;padding:0;}:root{--primary:#0F172A;--accent:#1E3A5F;--muted:#475569;--base-fs:10pt;--line-h:1.48;--sec-gap:10px;--item-gap:7px;--pad-v:13mm;--pad-h:14mm;}html,body{width:${isMulti?"100%":"210mm"};background:#FFF;color:var(--primary);font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;font-size:var(--base-fs);line-height:var(--line-h);-webkit-print-color-adjust:exact;print-color-adjust:exact;}.page{width:${isMulti?"100%":"210mm"};padding:${isMulti?"13mm 14mm":"var(--pad-v) var(--pad-h)"};}@media print{.page{padding:${isMulti?"0":"var(--pad-v) var(--pad-h)"};}}.doc-title{text-align:center;font-size:16.5pt;font-weight:800;letter-spacing:8px;color:var(--accent);margin-bottom:10px;}table.formal-grid{width:100%;border-collapse:collapse;border:1.5px solid #1E3A5F;}table.formal-grid th,table.formal-grid td{border:1px solid #94A3B8;padding:5.5px 9px;vertical-align:middle;text-align:left;}th.lbl{width:14%;background:#F1F5F9;color:#1E3A5F;font-weight:700;text-align:center;white-space:nowrap;font-size:9.2pt;}td.val{width:29%;font-size:9.4pt;}td.photo-td{width:14%;text-align:center;padding:4px;}.formal-avatar{width:23mm;height:31mm;object-fit:cover;display:block;margin:0 auto;}th.sec-band{background:#E2E8F0;color:#1E3A5F;font-weight:800;font-size:10.2pt;letter-spacing:2px;padding:4.5px 10px;border-top:1.2px solid #1E3A5F;}td.sec-cell{padding:8px 11px;vertical-align:top;}.item{margin-bottom:var(--item-gap);break-inside:avoid;}.item:last-child{margin-bottom:0;}.item-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:3px;}.item-left{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px;}.item-org{font-weight:700;}.role-sep{color:#94A3B8;}.item-role{font-weight:600;color:#334155;font-size:9.5pt;}.stack-pill{font-size:8.2pt;font-weight:600;background:#F1F5F9;color:#1E3A5F;padding:1px 6px;border-radius:3px;}.item-date{font-size:9pt;color:var(--muted);white-space:nowrap;}.bullets{padding-left:16px;}.bullets li{margin-bottom:2.5px;text-align:justify;}.skills-box{display:flex;flex-direction:column;gap:3px;}.skill-cat{font-weight:700;color:#1E3A5F;}.edu-honors{font-size:9.1pt;color:var(--muted);margin-top:2px;}</style></head><body><div class="page" id="resumePage"><div class="doc-title">个人简历</div><table class="formal-grid">${br.join("")}${ord.map(f=>f()).join("")}</table></div></body></html>`;
+  }
+  const t = THEMES[tn] || THEMES.tech;
+  const row1 = ["years_of_exp","education_brief","age","city","status","expected_salary","political_status"].map(k=>safeStr(basic[k])).filter(Boolean).map(escHtml).join(' <span class="sep">·</span> ');
+  const row2Parts = ["phone","email"].map(k=>safeStr(basic[k])).filter(Boolean).map(escHtml);
+  (basic.links||[]).forEach(l => { if (safeStr(l)) row2Parts.push(escHtml(safeStr(l))); });
+  const row2 = row2Parts.join(' <span class="sep">·</span> ');
+  const rSum = () => safeStr(data.summary) ? `<section class="sec"><h2 class="sec-title">核心优势</h2><p class="summary">${fmtInline(data.summary)}</p></section>` : "";
+  const rEdu = () => (data.education||[]).length ? `<section class="sec edu-sec"><h2 class="sec-title">教育背景</h2>${data.education.map(e=>`<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(e.school))}</span><span class="role-sep">·</span><span class="item-role">${escHtml([safeStr(e.major),safeStr(e.degree)].filter(Boolean).join(" · "))}</span></div><div class="item-date">${escHtml(safeStr(e.period))}</div></div>${safeStr(e.honors)?`<div class="edu-honors">${fmtInline(e.honors)}</div>`:""}</div>`).join("")}</section>` : "";
+  const rExp = () => (data.experience||[]).length ? `<section class="sec"><h2 class="sec-title">${isCampus?"实习经历":"工作经历"}</h2>${data.experience.map(e=>`<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(e.company))}</span>${safeStr(e.role)?`<span class="role-sep">·</span><span class="item-role">${escHtml(safeStr(e.role))}</span>`:""}</div><div class="item-date">${escHtml(safeStr(e.period))}${safeStr(e.location)?` · ${escHtml(safeStr(e.location))}`:""}</div></div><ul class="bullets">${(e.bullets||[]).filter(b=>safeStr(b)).map(b=>`<li>${fmtInline(b)}</li>`).join("")}</ul></div>`).join("")}</section>` : "";
+  const rPrj = () => (data.projects||[]).length ? `<section class="sec"><h2 class="sec-title">核心项目</h2>${data.projects.map(p=>`<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(p.name))}</span>${safeStr(p.role)?`<span class="role-sep">·</span><span class="item-role">${escHtml(safeStr(p.role))}</span>`:""}${safeStr(p.tech_stack)?`<span class="stack-pill">${escHtml(safeStr(p.tech_stack))}</span>`:""}</div><div class="item-date">${escHtml(safeStr(p.period))}</div></div><ul class="bullets">${(p.bullets||[]).filter(b=>safeStr(b)).map(b=>`<li>${fmtInline(b)}</li>`).join("")}</ul></div>`).join("")}</section>` : "";
+  const rSk = () => (data.skills||[]).length ? `<section class="sec"><h2 class="sec-title">专业技能</h2><div class="skills-box">${data.skills.map(s=>`<div class="skill-row">${safeStr(s.category)?`<span class="skill-cat">${escHtml(safeStr(s.category))}：</span>`:""}<span class="skill-val">${fmtInline(safeStr(s.items,"、"))}</span></div>`).join("")}</div></section>` : "";
+  const rCs = () => (data.custom_sections||[]).map(c=>{const b=renderCustomItems(c.items);return b?`<section class="sec"><h2 class="sec-title">${escHtml(safeStr(c.title)||"附加信息")}</h2>${b}</section>`:"";}).join("");
+  const ord = isCampus ? [rEdu,rSum,rExp,rPrj,rSk,rCs] : [rSum,rExp,rPrj,rSk,rEdu,rCs];
+  return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8" /><style>@page{size:A4 portrait;margin:${isMulti?"14mm 15mm 15mm 15mm":"0"};}*{box-sizing:border-box;margin:0;padding:0;}:root{--primary:${t.primary};--accent:${t.accent};--muted:${t.muted};--rule:${t.rule};--tag-bg:${t.tag_bg};--tag-fg:${t.tag_fg};--base-fs:10.2pt;--line-h:1.52;--sec-gap:13px;--item-gap:9px;--pad-v:14mm;--pad-h:15mm;}html,body{width:${isMulti?"100%":"210mm"};background:#FFF;color:var(--primary);font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;font-size:var(--base-fs);line-height:var(--line-h);-webkit-print-color-adjust:exact;print-color-adjust:exact;}.page{width:${isMulti?"100%":"210mm"};padding:${isMulti?"14mm 15mm":"var(--pad-v) var(--pad-h)"};}@media print{.page{padding:${isMulti?"0":"var(--pad-v) var(--pad-h)"};}}.header{border-bottom:2px solid var(--rule);padding-bottom:10px;margin-bottom:var(--sec-gap);display:flex;justify-content:space-between;align-items:center;gap:16px;}.header-main{flex:1;}.header-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;}.name{font-size:20pt;font-weight:800;}.target-role{font-size:11.2pt;font-weight:700;color:var(--accent);}.contact-line{margin-top:4.5px;font-size:9.1pt;color:var(--muted);}.contact-line.facts{color:#334155;font-weight:500;}.sep{margin:0 5px;color:#CBD5E1;}.avatar{width:24mm;height:32mm;object-fit:cover;border-radius:4px;border:1px solid #E2E8F0;}.sec{margin-bottom:var(--sec-gap);}.edu-sec{break-inside:avoid;}.sec-title{font-size:10.9pt;font-weight:800;color:var(--accent);border-bottom:1px solid #E2E8F0;padding-bottom:3px;margin-bottom:7px;break-after:avoid;}.summary{color:#1F2937;text-align:justify;}.item{margin-bottom:var(--item-gap);break-inside:avoid;}.item:last-child{margin-bottom:0;}.item-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:3.5px;}.item-left{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px;}.item-org{font-weight:700;font-size:10.3pt;}.role-sep{color:#94A3B8;}.item-role{font-weight:600;color:#334155;font-size:9.7pt;}.stack-pill{font-size:8.3pt;font-weight:600;background:var(--tag-bg);color:var(--tag-fg);padding:1px 6px;border-radius:3px;}.item-date{font-size:9.1pt;color:var(--muted);white-space:nowrap;}.bullets{padding-left:16px;}.bullets li{margin-bottom:3px;color:#1F2937;text-align:justify;}.skills-box{display:flex;flex-direction:column;gap:3.5px;}.skill-cat{font-weight:700;}.edu-honors{font-size:9.3pt;color:var(--muted);margin-top:2px;}</style></head><body><div class="page" id="resumePage"><header class="header"><div class="header-main"><div class="header-top"><div class="name">${escHtml(safeStr(basic.name))}</div>${safeStr(basic.target_role)?`<div class="target-role">求职意向：${escHtml(safeStr(basic.target_role))}</div>`:""}</div>${row1?`<div class="contact-line facts">${row1}</div>`:""}${row2?`<div class="contact-line">${row2}</div>`:""}</div>${photoUri?`<img class="avatar" src="${photoUri}" />`:""}</header>${ord.map(f=>f()).join("")}</div></body></html>`;
+}
+
+function renderPdfPreview(forceAnon) {
+  if (!LAST_RESUME) return;
+  const copy = JSON.parse(JSON.stringify(LAST_RESUME));
+  copy.theme = document.getElementById("pdfTheme").value;
+  const anon = typeof forceAnon === "boolean" ? forceAnon : (document.getElementById("pdfAnon").value === "1");
+  const d = anon ? anonymizeData(copy) : copy;
+  const iframe = document.getElementById("pdfFrame");
+  iframe.onload = () => autoFitPdf(iframe, Number(d.max_pages || 1));
+  iframe.srcdoc = buildResumeHtml(d, anon ? "" : PHOTO_URI);
+}
+
+function autoFitPdf(iframe, maxPages) {
+  const doc = iframe.contentDocument, el = doc && doc.getElementById("resumePage"), b = document.getElementById("pdfFitBadge");
+  if (!el) return;
+  if (maxPages === 1) {
+    const presets = [[10.6,1.60,18,12,16,15.5],[10.4,1.55,15,10,15,15],[10.2,1.51,13,9,14,15],[9.9,1.46,11,7.5,12.5,15],[9.6,1.41,10,6.5,11.5,14.5],[9.3,1.37,8.5,5.5,10.5,14],[9.0,1.33,7.5,4.5,9.5,13.5],[8.7,1.29,6.5,4,8.5,13]];
+    let used = presets[2], fh = 0;
+    for (let i = 0; i < presets.length; i++) {
+      const [fs,lh,sg,ig,pv,ph] = presets[i], r = doc.documentElement.style;
+      r.setProperty("--base-fs", fs+"pt"); r.setProperty("--line-h", String(lh));
+      r.setProperty("--sec-gap", sg+"px"); r.setProperty("--item-gap", ig+"px");
+      r.setProperty("--pad-v", pv+"mm"); r.setProperty("--pad-h", ph+"mm");
+      fh = el.scrollHeight; used = presets[i];
+      if ((i < 1 && fh <= 1045) || (i >= 1 && fh <= 1110)) break;
+    }
+    iframe.style.height = "1123px";
+    b.textContent = fh <= 1110 ? `✓ 严格 1 页 A4 自适应 (${fh}px · ${used[0]}pt)` : `⚠ 内容偏长 (${fh}px)`;
+  } else {
+    iframe.style.height = Math.max(1123, el.scrollHeight + 24) + "px";
+    b.textContent = `✓ 双页学术/资深模式（预计 ${Math.max(1, Math.ceil(el.scrollHeight / 1080))} 页 A4）`;
+  }
+  fitScale();
+}
+
+function fitScale() {
+  const stage = document.querySelector(".pdf-stage"), wrap = document.getElementById("sheetWrap"), iframe = document.getElementById("pdfFrame");
+  if (!stage || !wrap || !iframe) return;
+  const sc = Math.min(1, Math.max(0.42, (stage.clientWidth - 36) / 794));
+  wrap.style.transform = `scale(${sc})`;
+  wrap.style.height = Math.round(parseInt(iframe.style.height || "1123", 10) * sc) + "px";
+}
+function handlePhoto(inp) {
+  const f = inp.files && inp.files[0]; if (!f) return;
+  const r = new FileReader(); r.onload = () => { PHOTO_URI = r.result || ""; renderPdfPreview(); toast("✓ 证件照已加载（仅存本机浏览器）"); }; r.readAsDataURL(f);
+}
+function exportResumeJson() {
+  if (!LAST_RESUME) return;
+  const blob = new Blob([JSON.stringify(LAST_RESUME, null, 2)], { type: "application/json;charset=utf-8" });
+  const u = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = u; a.download = `${(LAST_RESUME.basic && LAST_RESUME.basic.name) || "resume"}-tailored.json`;
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(u);
+}
+function printReport() { try { document.getElementById("reportFrame").contentWindow.print(); } catch { toast("请按 Ctrl+P 打印"); } }
+function printPdf(anon) {
+  const prev = document.getElementById("pdfAnon").value;
+  document.getElementById("pdfAnon").value = anon ? "1" : "0";
+  renderPdfPreview(anon);
+  setTimeout(() => {
+    try { document.getElementById("pdfFrame").contentWindow.focus(); document.getElementById("pdfFrame").contentWindow.print(); }
+    catch { toast("请按 Ctrl+P 手动导出 PDF"); }
+    if (anon && prev === "0") setTimeout(() => { document.getElementById("pdfAnon").value = "0"; renderPdfPreview(false); }, 800);
+  }, 260);
+}
+
+window.addEventListener("resize", fitScale);
+document.getElementById("promoTitle").textContent = CREATOR_CONFIG.promoTitle;
+document.getElementById("promoDesc").textContent = CREATOR_CONFIG.promoDesc;
+fetchQuota();
+</script>
+</body>
+</html>
