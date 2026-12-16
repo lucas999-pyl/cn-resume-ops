@@ -117,7 +117,7 @@ def extract_quant_numbers(text: str) -> set:
     return expanded
 
 
-def verify(pdf_path: str, json_path: str, raw_path: str = None, report_path: str = None, preview_png: str = None, draft_mode: bool = False) -> int:
+def verify(pdf_path: str, json_path: str, raw_path: str = None, report_path: str = None, jd_path: str = None, preview_png: str = None, draft_mode: bool = False) -> int:
     errors = []
     warnings = []
 
@@ -265,12 +265,24 @@ def verify(pdf_path: str, json_path: str, raw_path: str = None, report_path: str
             if abs(calc - given) > 0.11:
                 errors.append(f"五维加权总分算术不一致：按权重计算应为 {calc:.1f}，但 overall_score 填了 {given:.1f}")
 
-        # Red-flag ask_stage enum check
+        # Red-flag ask_stage enum check & JD quote anti-hallucination check
+        jd_n = None
+        if jd_path and os.path.isfile(jd_path):
+            jd_n = re.sub(r"[\s，,。\.；;：:！!？?（）()【】\[\]「」\"'、·\-—/]+", "", unicodedata.normalize("NFKC", read_text_multi(jd_path)).lower())
+
         for rf in safe_list(rep.get("red_flags")):
             rf = safe_dict(rf)
             stage = safe_str(rf.get("ask_stage"))
             if stage and stage not in VALID_ASK_STAGES:
                 errors.append(f"暗坑 ask_stage='{stage}' 不在合法枚举 {sorted(VALID_ASK_STAGES)} 内")
+            if jd_n is not None:
+                quote = safe_str(rf.get("quote"))
+                q_n = re.sub(r"[\s，,。\.；;：:！!？?（）()【】\[\]「」\"'、·\-—/]+", "", unicodedata.normalize("NFKC", quote).lower())
+                if q_n and q_n not in jd_n:
+                    # Also allow ellipsis-split fragments if each fragment (>=4 chars) exists in JD
+                    frags = [f for f in re.split(r"\.{2,}|…+", q_n) if len(f) >= 4]
+                    if not frags or not all(f in jd_n for f in frags):
+                        errors.append(f"JD暗坑原文核验拦截：引文「{quote}」未出现在目标 JD 原文中（禁止 AI 脑补假暗坑）！")
 
         # BOSS messages & extra_scripts check
         for bm in safe_list(rep.get("boss_messages")):
@@ -312,10 +324,11 @@ def main():
     ap.add_argument("--json", required=True)
     ap.add_argument("--raw", default=None)
     ap.add_argument("--report", default=None)
+    ap.add_argument("--jd", default=None, help="目标 JD 原文路径（核验 red_flags[].quote 真实出自 JD）")
     ap.add_argument("--preview", default=None)
     ap.add_argument("--draft", action="store_true", help="草稿预览模式（允许 [待补充] 占位符）")
     args = ap.parse_args()
-    sys.exit(verify(args.pdf, args.json, args.raw, args.report, args.preview, args.draft))
+    sys.exit(verify(args.pdf, args.json, args.raw, args.report, args.jd, args.preview, args.draft))
 
 
 if __name__ == "__main__":

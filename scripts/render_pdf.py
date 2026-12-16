@@ -33,6 +33,14 @@ THEMES = {
         "tag_bg": "#F0FDFA",
         "tag_fg": "#115E59",
     },
+    "formal": {
+        "primary": "#0F172A",
+        "accent": "#1E3A5F",
+        "muted": "#475569",
+        "rule": "#1E3A5F",
+        "tag_bg": "#F1F5F9",
+        "tag_fg": "#1E3A5F",
+    },
 }
 
 ALLOWED_PHOTO_EXT = {".jpg", ".jpeg", ".png", ".webp"}
@@ -185,8 +193,218 @@ def anonymize_data(data: dict) -> dict:
     return d
 
 
+def build_formal_resume_html(data: dict, photo_uri: str = "") -> str:
+    """SOE / Bank / Public-Institution classic bordered single-page Chinese table resume."""
+    basic = data.get("basic") if isinstance(data.get("basic"), dict) else {}
+    is_campus = safe_str(data.get("candidate_type") or "experienced").lower() == "campus"
+
+    info_pairs = [
+        ("姓　　名", safe_str(basic.get("name"))),
+        ("求职意向", safe_str(basic.get("target_role"))),
+        ("学历背景", safe_str(basic.get("education_brief"))),
+        ("工作状态" if not is_campus else "到岗/状态", safe_str(basic.get("years_of_exp") or basic.get("status"))),
+        ("政治面貌", safe_str(basic.get("political_status") or basic.get("age"))),
+        ("所在城市", safe_str(basic.get("city"))),
+        ("联系电话", safe_str(basic.get("phone"))),
+        ("电子邮箱", safe_str(basic.get("email"))),
+    ]
+    # Filter empty pairs gracefully; if odd count, last value cell spans across cleanly (no awkward "—")
+    non_empty = [(k, v) for k, v in info_pairs if v]
+    rows_count = max(1, (len(non_empty) + 1) // 2)
+    basic_rows = []
+    for r_i in range(rows_count):
+        k1, v1 = non_empty[r_i * 2]
+        photo_cell = (
+            f'<td class="photo-td" rowspan="{rows_count}"><img class="formal-avatar" src="{photo_uri}" alt="证件照" /></td>'
+            if (photo_uri and r_i == 0)
+            else ""
+        )
+        if r_i * 2 + 1 < len(non_empty):
+            k2, v2 = non_empty[r_i * 2 + 1]
+            basic_rows.append(
+                f'<tr><th class="lbl">{html.escape(k1)}</th><td class="val">{html.escape(v1)}</td>'
+                f'<th class="lbl">{html.escape(k2)}</th><td class="val">{html.escape(v2)}</td>{photo_cell}</tr>'
+            )
+        else:
+            basic_rows.append(
+                f'<tr><th class="lbl">{html.escape(k1)}</th><td class="val" colspan="3">{html.escape(v1)}</td>{photo_cell}</tr>'
+            )
+    colspan = 5 if photo_uri else 4
+
+    def sec_block(title: str, body_html: str) -> str:
+        if not body_html:
+            return ""
+        return (
+            f'<tr><th class="sec-band" colspan="{colspan}">{html.escape(title)}</th></tr>'
+            f'<tr><td class="sec-cell" colspan="{colspan}">{body_html}</td></tr>'
+        )
+
+    def render_summary():
+        s = safe_str(data.get("summary"))
+        return sec_block("个人优势", f'<p class="summary">{fmt_inline(s)}</p>') if s else ""
+
+    def render_education():
+        edus = [e for e in safe_list(data.get("education")) if isinstance(e, dict)]
+        if not edus:
+            return ""
+        parts = []
+        for edu in edus:
+            meta = " · ".join(x for x in [safe_str(edu.get("major")), safe_str(edu.get("degree"))] if x)
+            honors_str = safe_str(edu.get("honors"))
+            honors = f'<div class="edu-honors">{fmt_inline(honors_str)}</div>' if honors_str else ""
+            parts.append(
+                f'<div class="item"><div class="item-head"><div class="item-left">'
+                f'<span class="item-org">{html.escape(safe_str(edu.get("school")))}</span>'
+                f'<span class="role-sep">·</span><span class="item-role">{html.escape(meta)}</span>'
+                f'</div><div class="item-date">{html.escape(safe_str(edu.get("period")))}</div></div>{honors}</div>'
+            )
+        return sec_block("教育背景", "".join(parts))
+
+    def render_experience():
+        exps = [e for e in safe_list(data.get("experience")) if isinstance(e, dict)]
+        if not exps:
+            return ""
+        parts = []
+        for exp in exps:
+            bullets = "".join(f"<li>{fmt_inline(b)}</li>" for b in safe_list(exp.get("bullets")) if safe_str(b))
+            loc = f" · {html.escape(safe_str(exp.get('location')))}" if safe_str(exp.get("location")) else ""
+            parts.append(
+                f'<div class="item"><div class="item-head"><div class="item-left">'
+                f'<span class="item-org">{html.escape(safe_str(exp.get("company")))}</span>'
+                f'<span class="role-sep">·</span><span class="item-role">{html.escape(safe_str(exp.get("role")))}</span>'
+                f'</div><div class="item-date">{html.escape(safe_str(exp.get("period")))}{loc}</div></div>'
+                f'<ul class="bullets">{bullets}</ul></div>'
+            )
+        return sec_block("实习经历" if is_campus else "工作经历", "".join(parts))
+
+    def render_projects():
+        prjs = [p for p in safe_list(data.get("projects")) if isinstance(p, dict)]
+        if not prjs:
+            return ""
+        parts = []
+        for prj in prjs:
+            bullets = "".join(f"<li>{fmt_inline(b)}</li>" for b in safe_list(prj.get("bullets")) if safe_str(b))
+            stack_str = safe_str(prj.get("tech_stack"))
+            stack = f'<span class="stack-pill">{html.escape(stack_str)}</span>' if stack_str else ""
+            role_str = safe_str(prj.get("role"))
+            role_html = f'<span class="role-sep">·</span><span class="item-role">{html.escape(role_str)}</span>' if role_str else ""
+            parts.append(
+                f'<div class="item"><div class="item-head"><div class="item-left">'
+                f'<span class="item-org">{html.escape(safe_str(prj.get("name")))}</span>{role_html}{stack}'
+                f'</div><div class="item-date">{html.escape(safe_str(prj.get("period")))}</div></div>'
+                f'<ul class="bullets">{bullets}</ul></div>'
+            )
+        return sec_block("核心项目", "".join(parts))
+
+    def render_skills():
+        sks = safe_list(data.get("skills"))
+        if not sks:
+            return ""
+        rows = []
+        for sk in sks:
+            if isinstance(sk, dict):
+                cat = safe_str(sk.get("category"))
+                val = safe_str(sk.get("items"), sep="、")
+                if cat and val:
+                    rows.append(f'<div class="skill-row"><span class="skill-cat">{html.escape(cat)}：</span>{fmt_inline(val)}</div>')
+                elif val:
+                    rows.append(f'<div class="skill-row">{fmt_inline(val)}</div>')
+            elif safe_str(sk):
+                rows.append(f'<div class="skill-row">{fmt_inline(sk)}</div>')
+        return sec_block("专业技能与资格证书", f'<div class="skills-box">{"".join(rows)}</div>')
+
+    order = (
+        [render_education, render_summary, render_experience, render_projects, render_skills]
+        if is_campus
+        else [render_summary, render_experience, render_projects, render_skills, render_education]
+    )
+    body_rows = "".join(fn() for fn in order)
+
+    return f"""<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>{html.escape(safe_str(basic.get('name')) or '个人简历')} - 个人简历</title>
+<style>
+  @page {{ size: A4 portrait; margin: 0; }}
+  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  :root {{
+    --primary: #0F172A;
+    --accent: #1E3A5F;
+    --muted: #475569;
+    --base-fs: 10.0pt;
+    --line-h: 1.48;
+    --sec-gap: 10px;
+    --item-gap: 7px;
+    --pad-v: 13mm;
+    --pad-h: 14mm;
+  }}
+  html, body {{
+    width: 210mm; background: #FFFFFF; color: var(--primary);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", sans-serif;
+    font-size: var(--base-fs); line-height: var(--line-h);
+    font-variant-numeric: tabular-nums;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }}
+  .page {{ width: 210mm; padding: var(--pad-v) var(--pad-h); }}
+  .doc-title {{
+    text-align: center; font-size: 16.5pt; font-weight: 800; letter-spacing: 8px;
+    color: var(--accent); margin-bottom: 10px;
+  }}
+  table.formal-grid {{
+    width: 100%; border-collapse: collapse; border: 1.5px solid #1E3A5F;
+  }}
+  table.formal-grid th, table.formal-grid td {{
+    border: 1px solid #94A3B8; padding: 5.5px 9px; vertical-align: middle; text-align: left;
+  }}
+  th.lbl {{
+    width: 14%; background: #F1F5F9; color: #1E3A5F; font-weight: 700; text-align: center;
+    white-space: nowrap; font-size: 9.2pt;
+  }}
+  td.val {{ width: 29%; color: #0F172A; font-size: 9.4pt; overflow-wrap: anywhere; }}
+  td.photo-td {{ width: 14%; text-align: center; padding: 4px; background: #FFFFFF; }}
+  .formal-avatar {{ width: 23mm; height: 31mm; object-fit: cover; border-radius: 2px; display: block; margin: 0 auto; }}
+  th.sec-band {{
+    background: #E2E8F0; color: #1E3A5F; font-weight: 800; font-size: 10.2pt;
+    letter-spacing: 2px; padding: 4.5px 10px; border-top: 1.2px solid #1E3A5F;
+  }}
+  td.sec-cell {{ padding: 8px 11px; vertical-align: top; }}
+  .summary {{ text-align: justify; color: #1F2937; }}
+  .item {{ margin-bottom: var(--item-gap); }}
+  .item:last-child {{ margin-bottom: 0; }}
+  .item-head {{ display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 3px; }}
+  .item-left {{ display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px; }}
+  .item-org {{ font-weight: 700; color: #0F172A; }}
+  .role-sep {{ color: #94A3B8; }}
+  .item-role {{ font-weight: 600; color: #334155; font-size: 9.5pt; }}
+  .stack-pill {{ font-size: 8.2pt; font-weight: 600; background: #F1F5F9; color: #1E3A5F; padding: 1px 6px; border-radius: 3px; margin-left: 4px; }}
+  .item-date {{ font-size: 9pt; color: var(--muted); white-space: nowrap; flex-shrink: 0; }}
+  .bullets {{ padding-left: 16px; }}
+  .bullets li {{ margin-bottom: 2.5px; text-align: justify; overflow-wrap: anywhere; }}
+  .bullets li:last-child {{ margin-bottom: 0; }}
+  strong {{ font-weight: 700; color: #0F172A; }}
+  .todo-slot {{ background: #FEF3C7; color: #B45309; padding: 0 3px; font-weight: 700; }}
+  .skills-box {{ display: flex; flex-direction: column; gap: 3px; }}
+  .skill-cat {{ font-weight: 700; color: #1E3A5F; }}
+  .edu-honors {{ font-size: 9.1pt; color: var(--muted); margin-top: 2px; }}
+</style>
+</head>
+<body>
+  <div class="page" id="resumePage">
+    <div class="doc-title">个人简历</div>
+    <table class="formal-grid">
+      {''.join(basic_rows)}
+      {body_rows}
+    </table>
+  </div>
+</body>
+</html>"""
+
+
 def build_resume_html(data: dict, photo_uri: str = "") -> str:
     theme_name = safe_str(data.get("theme") or "tech").lower()
+    if theme_name == "formal":
+        return build_formal_resume_html(data, photo_uri=photo_uri)
     t = THEMES.get(theme_name, THEMES["tech"])
     basic = data.get("basic") if isinstance(data.get("basic"), dict) else {}
     candidate_type = safe_str(data.get("candidate_type") or "experienced").lower()
@@ -623,7 +841,7 @@ def main():
     ap = argparse.ArgumentParser(description="将 tailored_resume.json 渲染为单页 A4 中文 ATS 简历 PDF")
     ap.add_argument("json_path", help="tailored_resume.json 路径")
     ap.add_argument("--out", required=True, help="输出 PDF 路径")
-    ap.add_argument("--theme", choices=["classic", "tech", "minimal"], default=None)
+    ap.add_argument("--theme", choices=["classic", "tech", "minimal", "formal"], default=None)
     ap.add_argument("--photo", default=None, help="可选一寸证件照本地路径（JPG/PNG/WebP <=5MB）")
     ap.add_argument("--anonymize", action="store_true", help="输出脱敏分享版（全局打码并隐藏证件照）")
     ap.add_argument("--allow-overflow", action="store_true", help="允许超页时不返回非0退出码")

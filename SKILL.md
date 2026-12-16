@@ -42,9 +42,9 @@ python "<SKILL_DIR>/scripts/extract_resume.py" "<原始简历路径>" --out "<OU
 
 ### 第 3 步：生成结构化 JSON（严格遵循字段类型）
 1. `<OUT_DIR>/tailored_resume.json`：
-   - `theme` (`string`): `"classic"` | `"tech"` | `"minimal"`
+   - `theme` (`string`): `"classic"`（商务黑灰）| `"tech"`（深海蓝）| `"minimal"`（雅致青灰）| `"formal"`（国企/银行经典表格式）
    - `candidate_type` (`string`): `"experienced"`（社招：经历优先）| `"campus"`（校招/应届生：教育背景自动置顶，工作经历自动改为“实习经历”）
-   - `basic` (`object`): `{name, target_role, years_of_exp, education_brief, phone, email, city, status, links: string[]}`（社招务必填写 `years_of_exp` 与 `education_brief` 方便 HR 前 6 秒初筛；可选 `age`、`expected_salary`）
+   - `basic` (`object`): `{name, target_role, years_of_exp, education_brief, phone, email, city, status, links: string[]}`（社招务必填写 `years_of_exp` 与 `education_brief` 方便 HR 前 6 秒初筛；可选 `age`、`expected_salary`、`political_status`、`photo`；未提供照片路径时严禁虚构 `photo`）
    - `summary` (`string`): 严格 ≤2 行，严禁隐性拔高
    - `experience` (`array`): `[{company, role, period, location, bullets: string[]}]`
    - `projects` (`array`): `[{name, role, period, tech_stack: string, bullets: string[]}]`
@@ -67,10 +67,10 @@ python "<SKILL_DIR>/scripts/render_pdf.py" "<OUT_DIR>/tailored_resume.json" --ou
 python "<SKILL_DIR>/scripts/render_report.py" "<OUT_DIR>/report_data.json" --html "<OUT_DIR>/job_fit_report.html" --md "<OUT_DIR>/job_fit_report.md"
 python "<SKILL_DIR>/scripts/update_tracker.py" --report "<OUT_DIR>/report_data.json" --pdf "<OUT_DIR>/<姓名>-<目标岗位>-<公司名>.pdf" --tracker "output/tracker.csv"
 ```
-*(如需发小红书/牛客请人帮看简历，可加 `--anonymize` 额外渲染脱敏预览版；可用 `--theme classic|tech|minimal` 一键切换皮肤。)*
+*(如需发小红书/牛客请人帮看简历，可加 `--anonymize` 额外渲染脱敏预览版；可用 `--theme classic|tech|minimal|formal` 一键切换皮肤；用户想手动微调措辞或换证件照，可提示运行 `python "<SKILL_DIR>/scripts/studio.py" "<OUT_DIR>/tailored_resume.json"` 打开本地可视化微调器。)*
 
 ### 第 5 步：自动化质检与视觉验收（强制阻断门禁）
 ```bash
-python "<SKILL_DIR>/scripts/verify_resume.py" --pdf "<OUT_DIR>/<姓名>-<目标岗位>-<公司名>.pdf" --json "<OUT_DIR>/tailored_resume.json" --raw "<OUT_DIR>/raw_resume.txt" --report "<OUT_DIR>/report_data.json" --preview "<OUT_DIR>/resume_preview.png"
+python "<SKILL_DIR>/scripts/verify_resume.py" --pdf "<OUT_DIR>/<姓名>-<目标岗位>-<公司名>.pdf" --json "<OUT_DIR>/tailored_resume.json" --raw "<OUT_DIR>/raw_resume.txt" --report "<OUT_DIR>/report_data.json" --jd "<OUT_DIR>/target_jd.txt" --preview "<OUT_DIR>/resume_preview.png"
 ```
-必须返回退出码 `0`（严格 1 页、ATS 可提取、无残留符号、无草稿占位符、无虚假事实/隐性拔高、BOSS 话术 ≤120 字且无穿帮词），并用图像查看工具确认 `resume_preview.png` 视觉无瑕疵后再交付用户。
+必须返回退出码 `0`（严格 1 页、ATS 可提取、无残留符号、无草稿占位符、无虚假事实/隐性拔高、JD 暗坑引文均出自原文、BOSS 话术 ≤120 字且无穿帮词），并用图像查看工具确认 `resume_preview.png` 视觉无瑕疵后再交付用户。

@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>求职作战看板 · 某增长期 AI SaaS 科技公司 - AI Agent 应用开发工程师</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", -apple-system, sans-serif;
+    background: #F8FAFC; color: #0F172A; line-height: 1.65; padding: 24px 16px 64px;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+  .toolbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    background: #0F172A; color: #F8FAFC; padding: 12px 20px; border-radius: 14px;
+  }
+  .prog-info { font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 12px; }
+  .prog-bar { width: 140px; height: 8px; background: rgba(255,255,255,0.18); border-radius: 999px; overflow: hidden; }
+  .prog-fill { height: 100%; width: 0%; background: #34D399; transition: width 0.2s; }
+  .tb-btns { display: flex; gap: 8px; }
+  .tb-btn {
+    border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.08); color: #FFF;
+    padding: 6px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  .tb-btn:hover { background: #2563EB; border-color: #2563EB; }
+  .card {
+    background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px;
+    padding: 24px 28px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  }
+  .hero { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .hero h1 { font-size: 22px; font-weight: 800; color: #0F172A; }
+  .hero .sub { color: #64748B; font-size: 14px; margin-top: 4px; }
+  .score-box { text-align: right; }
+  .score-num { font-size: 40px; font-weight: 900; line-height: 1; }
+  .score-box.good .score-num { color: #059669; }
+  .score-box.warn .score-num { color: #D97706; }
+  .score-box.bad .score-num { color: #DC2626; }
+  .verdict-pill { display: inline-block; margin-top: 6px; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+  .good .verdict-pill { background: #ECFDF5; color: #047857; }
+  .warn .verdict-pill { background: #FFFBEB; color: #B45309; }
+  .bad .verdict-pill { background: #FEF2F2; color: #B91C1C; }
+  .verdict-reason { margin-top: 16px; padding: 12px 16px; background: #F1F5F9; border-radius: 10px; font-size: 15px; font-weight: 600; color: #1E293B; }
+  h2 { font-size: 17px; font-weight: 800; margin-bottom: 14px; color: #0F172A; }
+  .dim-layout { display: grid; grid-template-columns: 310px 1fr; gap: 24px; align-items: center; }
+  @media (max-width: 780px) { .dim-layout { grid-template-columns: 1fr; } .radar-wrap { text-align: center; } }
+  .dim-row { margin-bottom: 13px; }
+  .dim-row:last-child { margin-bottom: 0; }
+  .dim-head { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; margin-bottom: 5px; }
+  .dim-head small { color: #64748B; font-weight: 500; }
+  .dim-score { color: #1D4ED8; }
+  .bar-track { height: 8px; background: #E2E8F0; border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #2563EB, #0EA5E9); border-radius: 999px; }
+  .dim-comment { font-size: 13px; color: #475569; margin-top: 4px; }
+  .flag-card { border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; border: 1px solid #E2E8F0; }
+  .flag-card:last-child { margin-bottom: 0; }
+  .flag-high { background: #FEF2F2; border-color: #FECACA; }
+  .flag-medium { background: #FFFBEB; border-color: #FDE68A; }
+  .flag-info { background: #EFF6FF; border-color: #BFDBFE; }
+  .flag-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .flag-badge { font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 6px; background: #0F172A; color: #FFF; }
+  .flag-high .flag-badge { background: #DC2626; }
+  .flag-medium .flag-badge { background: #D97706; }
+  .stage-badge { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: #FFFFFF; color: #334155; border: 1px solid #CBD5E1; }
+  .flag-quote { font-size: 13px; font-weight: 700; color: #1E293B; }
+  .flag-risk, .flag-q { font-size: 13.5px; color: #334155; margin-top: 4px; }
+  .prep-chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: #475569; cursor: pointer; background: #FFF; padding: 2px 8px; border-radius: 6px; border: 1px solid #CBD5E1; }
+  .empty-ok { padding: 12px 16px; background: #ECFDF5; color: #047857; border-radius: 10px; font-weight: 600; }
+  .gap-list { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: #334155; }
+  .diff-card { border: 1px solid #E2E8F0; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+  .diff-sec { font-size: 13px; font-weight: 800; color: #1D4ED8; margin-bottom: 8px; }
+  .diff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 700px) { .diff-grid { grid-template-columns: 1fr; } }
+  .diff-before { background: #FEF2F2; padding: 10px 12px; border-radius: 8px; font-size: 13.5px; }
+  .diff-after { background: #ECFDF5; padding: 10px 12px; border-radius: 8px; font-size: 13.5px; }
+  .dl { font-size: 12px; font-weight: 800; color: #475569; margin-bottom: 4px; }
+  .diff-why { margin-top: 8px; font-size: 13px; color: #475569; }
+  .boss-card { border: 1px solid #E2E8F0; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; background: #F8FAFC; }
+  .boss-extra { background: #F0FDF4; border-color: #BBF7D0; }
+  .boss-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .boss-style { font-size: 13px; font-weight: 800; color: #1D4ED8; background: #EFF6FF; padding: 3px 10px; border-radius: 6px; }
+  .extra-tag { color: #047857; background: #DCFCE7; }
+  .boss-len { font-size: 12px; color: #64748B; margin-right: auto; }
+  .copy-btn { border: none; background: #0F172A; color: #FFF; padding: 5px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+  .copy-btn:hover { background: #1D4ED8; }
+  .boss-text { font-size: 14.5px; color: #0F172A; }
+  .qa-card { border: 1px solid #E2E8F0; border-radius: 12px; padding: 12px 16px; margin-bottom: 10px; }
+  .qa-card summary { cursor: pointer; font-weight: 700; font-size: 14.5px; color: #0F172A; list-style: none; display: flex; align-items: center; gap: 8px; }
+  .qa-qtext { flex: 1; }
+  .qa-num { display: inline-block; background: #1D4ED8; color: #FFF; font-size: 12px; padding: 1px 7px; border-radius: 5px; flex-shrink: 0; }
+  .qa-body { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #E2E8F0; font-size: 13.5px; color: #334155; display: flex; flex-direction: column; gap: 6px; }
+  .qa-follow { background: #EFF6FF; padding: 8px 10px; border-radius: 8px; color: #1E3A8A; }
+  .qa-redline { background: #FEF2F2; padding: 8px 10px; border-radius: 8px; color: #991B1B; }
+  @media print {
+    body { background: #FFF; padding: 0; }
+    .no-print { display: none !important; }
+    .card { box-shadow: none; break-inside: avoid; border: 1px solid #CBD5E1; margin-bottom: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="toolbar no-print">
+    <div class="prog-info">
+      <span id="progText">面试备战进度：0 / 0</span>
+      <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+    </div>
+    <div class="tb-btns">
+      <button class="tb-btn" onclick="toggleAllQA(true)">展开全部面试题</button>
+      <button class="tb-btn" onclick="toggleAllQA(false)">收起全部</button>
+      <button class="tb-btn" onclick="printStudySheet()">打印 / 导出背题 PDF</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="hero">
+      <div>
+        <h1>求职作战看板 · 某增长期 AI SaaS 科技公司</h1>
+        <div class="sub">候选人：林远 ｜ 目标岗位：AI Agent 应用开发工程师 ｜ 生成时间：2026-12-10</div>
+      </div>
+      <div class="score-box warn">
+        <div class="score-num">3.8<span style="font-size:18px;color:#94A3B8;"> / 5.0</span></div>
+        <div class="verdict-pill">优化后可投</div>
+      </div>
+    </div>
+    <div class="verdict-reason">RAG/Agent 核心栈（FastAPI、Milvus、LangGraph、300题 Eval）与同城杭州命中度高，但缺失 SFT/LoRA 微调、K8s 与高并发 SaaS 经验（已按硬缺口封顶打分），且原简历存在近一年半无新项目记录的空窗隐患，建议补齐近期项目后再投并分轮次核实暗坑。</div>
+  </div>
+
+  <div class="card">
+    <h2>一、五维匹配度雷达拆解</h2>
+    <div class="dim-layout">
+      <div class="radar-wrap"><svg viewBox="0 0 310 290" width="310" height="290" class="radar-svg" role="img" aria-label="五维匹配雷达图"><polygon points="155.0,126.6 172.5,139.3 165.8,159.9 144.2,159.9 137.5,139.3" fill="none" stroke="#E2E8F0" stroke-width="1" /><polygon points="155.0,108.2 190.0,133.6 176.6,174.8 133.4,174.8 120.0,133.6" fill="none" stroke="#E2E8F0" stroke-width="1" /><polygon points="155.0,89.8 207.5,127.9 187.4,189.7 122.6,189.7 102.5,127.9" fill="none" stroke="#E2E8F0" stroke-width="1" /><polygon points="155.0,71.4 225.0,122.3 198.3,204.5 111.7,204.5 85.0,122.3" fill="none" stroke="#E2E8F0" stroke-width="1" /><polygon points="155.0,53.0 242.5,116.6 209.1,219.4 100.9,219.4 67.5,116.6" fill="none" stroke="#E2E8F0" stroke-width="1" /><line x1="155" y1="145" x2="155.0" y2="53.0" stroke="#E2E8F0" stroke-width="1" /><line x1="155" y1="145" x2="242.5" y2="116.6" stroke="#E2E8F0" stroke-width="1" /><line x1="155" y1="145" x2="209.1" y2="219.4" stroke="#E2E8F0" stroke-width="1" /><line x1="155" y1="145" x2="100.9" y2="219.4" stroke="#E2E8F0" stroke-width="1" /><line x1="155" y1="145" x2="67.5" y2="116.6" stroke="#E2E8F0" stroke-width="1" /><polygon points="155.0,80.6 225.0,122.3 193.9,198.6 115.0,200.1 76.3,119.4" fill="rgba(37, 99, 235, 0.18)" stroke="#1D4ED8" stroke-width="2.2" /><circle cx="155.0" cy="80.6" r="4" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.5" /><circle cx="225.0" cy="122.3" r="4" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.5" /><circle cx="193.9" cy="198.6" r="4" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.5" /><circle cx="115.0" cy="200.1" r="4" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.5" /><circle cx="76.3" cy="119.4" r="4" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.5" /><text x="155.0" y="33.0" text-anchor="middle" dominant-baseline="middle" font-size="11.5" font-weight="700" fill="#334155">核心技能</text><text x="265.3" y="110.4" text-anchor="start" dominant-baseline="middle" font-size="11.5" font-weight="700" fill="#334155">业务场景</text><text x="223.2" y="235.6" text-anchor="start" dominant-baseline="middle" font-size="11.5" font-weight="700" fill="#334155">职级年限</text><text x="86.8" y="235.6" text-anchor="end" dominant-baseline="middle" font-size="11.5" font-weight="700" fill="#334155">量化成果</text><text x="44.7" y="110.4" text-anchor="end" dominant-baseline="middle" font-size="11.5" font-weight="700" fill="#334155">硬性门槛</text></svg></div>
+      <div>
+        <div class="dim-row">
+          <div class="dim-head">
+            <span class="dim-name">核心技能命中率 <small>(30%)</small></span>
+            <span class="dim-score">3.5 / 5.0</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:70.0%"></div></div>
+          <div class="dim-comment">Python/FastAPI/Redis/Milvus/LangGraph 命中；但缺失 JD 明确要求的 SFT/LoRA 微调与 K8s 集群经验，按硬缺口规则封顶 3.5 分。</div>
+        </div>
+        <div class="dim-row">
+          <div class="dim-head">
+            <span class="dim-name">业务场景与项目契合度 <small>(25%)</small></span>
+            <span class="dim-score">4.0 / 5.0</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:80.0%"></div></div>
+          <div class="dim-comment">拥有数万份企业文档 RAG 平台、300 题 Eval 闭环及合同审核 Agent 经验；但原系统仅支撑内部数百人，距 SaaS 高并发多租户仍有量级差。</div>
+        </div>
+        <div class="dim-row">
+          <div class="dim-head">
+            <span class="dim-name">职级/年限与资历匹配 <small>(20%)</small></span>
+            <span class="dim-score">3.6 / 5.0</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:72.0%"></div></div>
+          <div class="dim-comment">满足 2 年+ 后端及 1 年+ 大模型年限门槛；但首段蓝海互动仅 7 个月，且项目记录停在 2025.03，面试极易被追问近期产出与稳定性。</div>
+        </div>
+        <div class="dim-row">
+          <div class="dim-head">
+            <span class="dim-name">量化成果与亮点稀缺度 <small>(15%)</small></span>
+            <span class="dim-score">3.7 / 5.0</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:74.0%"></div></div>
+          <div class="dim-comment">62%→84% 准确率、1.8s 平均响应、12s→1.5s SQL 提速、节省 1.5 小时/天均有实据；合同审核 Agent 仍缺具体耗时数字。</div>
+        </div>
+        <div class="dim-row">
+          <div class="dim-head">
+            <span class="dim-name">硬性门槛合规度 <small>(10%)</small></span>
+            <span class="dim-score">4.5 / 5.0</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:90.0%"></div></div>
+          <div class="dim-comment">计算机统招本科、杭州同城、在职 1 个月内到岗完全符合。</div>
+        </div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>二、国内 JD 暗坑排雷雷达（附提问轮次）</h2>
+    
+            <div class="flag-card flag-high">
+              <div class="flag-top">
+                <label class="prep-chk no-print"><input type="checkbox" data-chk="flag-0" /><span>已备反问</span></label>
+                <span class="flag-badge">高风险</span>
+                <span class="stage-badge">建议提问轮次：业务/技术面</span>
+                <span class="flag-quote">原文：「需独立负责从需求梳理、模型微调（SFT/LoRA）、后端开发到前端页面联调及线上运维的全链路交付」</span>
+              </div>
+              <div class="flag-risk"><strong>潜台词 / 风险：</strong>典型创业团队“一人干三岗（算法+前后端+运维）”信号，入职后容易被杂活和救火占满时间。</div>
+              <div class="flag-q"><strong>高情商反问话术：</strong>想了解下咱们团队目前的技术栈和上下游协作方式，比如模型微调、前端和工程部署目前有专职同事配合吗，还是会由这个岗位来串联？</div>
+            </div>
+            <div class="flag-card flag-high">
+              <div class="flag-top">
+                <label class="prep-chk no-print"><input type="checkbox" data-chk="flag-1" /><span>已备反问</span></label>
+                <span class="flag-badge">高风险</span>
+                <span class="stage-badge">建议提问轮次：HR面/谈薪环节</span>
+                <span class="flag-quote">原文：「20-38K·14薪（注：含高比例季度绩效奖金，具体薪资结构面议）」</span>
+              </div>
+              <div class="flag-risk"><strong>潜台词 / 风险：</strong>薪资跨度极大且强调“高比例季度绩效”，实际固定 Base 可能偏低，且绩效与 14 薪若不写进 Offer 易打折。</div>
+              <div class="flag-q"><strong>高情商反问话术：</strong>非常认可团队方向，方便同步下总包里固定月薪和季度绩效的大致占比，以及绩效评定周期吗？方便我做整体评估。</div>
+            </div>
+            <div class="flag-card flag-medium">
+              <div class="flag-top">
+                <label class="prep-chk no-print"><input type="checkbox" data-chk="flag-2" /><span>已备反问</span></label>
+                <span class="flag-badge">需核实</span>
+                <span class="stage-badge">建议提问轮次：HR面/谈薪环节</span>
+                <span class="flag-quote">原文：「能适应创业团队快节奏与弹性工作制，偶尔需配合客户上线进度加班」</span>
+              </div>
+              <div class="flag-risk"><strong>潜台词 / 风险：</strong>“弹性工作制 + 配合客户上线”在 SaaS 团队常意味着上线期晚间高频响应。</div>
+              <div class="flag-q"><strong>高情商反问话术：</strong>咱们平时项目迭代和客户交付周期大概是什么节奏？遇到大客户集中上线期，团队一般怎么排班和协调？</div>
+            </div>
+  </div>
+
+  <div class="card">
+    <h2>三、简历核心短板与待补强数据（严守零编造）</h2>
+    <ul class="gap-list"><li><strong>时间线风险：项目记录停在 2025.03（距今超 1 年半）+ 首段在职仅 7 个月</strong>：投递前强烈建议补充 2025.04–2026 年在星云数科的新项目或版本迭代成果，并提前准备好蓝海互动 7 个月离职的正向理由（切忌吐槽前东家）。</li><li><strong>合同审核 Agent 缺少量化提效数字</strong>：正式 PDF 已采用诚实可投的定性表述（绝不留草稿占位符）；如果你能回忆出真实数字（如“单份合同初审从 30 分钟缩至 5 分钟”），随时补充重出终版。</li><li><strong>缺少 SFT/LoRA 微调与 K8s 经验</strong>：简历严守零编造未写入；面试时坦诚未做生产全量微调，从“知识高频更新场景下 RAG+Eval 性价比高于 SFT”切入展示工程选型判断。</li></ul>
+  </div>
+
+  <div class="card">
+    <h2>四、简历改写前后对比（Diff）</h2>
+    
+        <div class="diff-card">
+          <div class="diff-sec">眉栏双行重构 + 核心优势</div>
+          <div class="diff-grid">
+            <div class="diff-before"><div class="dl">改前（原简历）</div><p>原简历无年限学历摘要；V2 眉栏单行折行导致末尾出现孤立 `|` 与孤儿链接。</p></div>
+            <div class="diff-after"><div class="dl">改后（靶向重构 · 严守零编造）</div><p>改为双行语义眉栏（第 1 行放 HR 6 秒核心标签，第 2 行放联系方式与 GitHub）；核心优势限 2 行，绝不拔高成 P50 或精通。</p></div>
+          </div>
+          <div class="diff-why">改动逻辑：彻底消灭折行排版瑕疵，同时严守零编造与防隐性拔高红线。</div>
+        </div>
+        <div class="diff-card">
+          <div class="diff-sec">去除 AI 味“加粗冒号体”</div>
+          <div class="diff-grid">
+            <div class="diff-before"><div class="dl">改前（原简历）</div><p>V2 中所有 8 条 bullet 整齐划一套用 `**6字小标题**：...`，一眼像 AI 润色且稀释重点。</p></div>
+            <div class="diff-after"><div class="dl">改后（靶向重构 · 严守零编造）</div><p>全部改为动词直起，每条仅加粗 1–2 处最硬的量化结果（62%→84%、1.8s、12s→1.5s、300 条、1.5 小时）。</p></div>
+          </div>
+          <div class="diff-why">改动逻辑：更像真实一线工程师手写简历，HR 扫一眼直接锁定硬数字。</div>
+        </div>
+        <div class="diff-card">
+          <div class="diff-sec">评分去泡沫（4.1 → 3.7）</div>
+          <div class="diff-grid">
+            <div class="diff-before"><div class="dl">改前（原简历）</div><p>V2 算术偏差（4.18 写成 4.1）且对缺失 3 项硬技能的候选人打分偏宽松。</p></div>
+            <div class="diff-after"><div class="dl">改后（靶向重构 · 严守零编造）</div><p>严格按硬缺口规则封顶打分并由代码校验精确加权总分 3.7，诚实提示竞争差距与时间线雷区。</p></div>
+          </div>
+          <div class="diff-why">改动逻辑：真实求职参谋的价值在于讲真话、防踩坑，而不是讨好式高分。</div>
+        </div>
+  </div>
+
+  <div class="card">
+    <h2>五、BOSS直聘全链路话术包（一键复制）</h2>
+    
+        <div class="boss-card">
+          <div class="boss-head">
+            <span class="boss-style">发给 HR（精简高回复）</span>
+            <span class="boss-len">89 字</span>
+            <button class="copy-btn no-print" data-orig="一键复制" onclick="copyMsg('boss-msg-0', this)">一键复制</button>
+          </div>
+          <p class="boss-text" id="boss-msg-0">您好，在杭州看 AI Agent 机会。Python/FastAPI 后端背景，近一年多在做企业级 RAG 和 LangGraph 落地，1 个月内可到岗，方便发份简历您看看吗？</p>
+        </div>
+        <div class="boss-card">
+          <div class="boss-head">
+            <span class="boss-style">发给技术 Leader（业务共鸣）</span>
+            <span class="boss-len">93 字</span>
+            <button class="copy-btn no-print" data-orig="一键复制" onclick="copyMsg('boss-msg-1', this)">一键复制</button>
+          </div>
+          <p class="boss-text" id="boss-msg-1">您好，看到咱们在招 AI Agent 开发。我这边刚跑通数万份 PDF 复杂表格解析、混合检索和 300 题 Eval 闭环，问答准确率从 62% 提到 84%，都在杭州方便聊聊业务吗？</p>
+        </div>
+        <div class="boss-card">
+          <div class="boss-head">
+            <span class="boss-style">极简直球破冰</span>
+            <span class="boss-len">61 字</span>
+            <button class="copy-btn no-print" data-orig="一键复制" onclick="copyMsg('boss-msg-2', this)">一键复制</button>
+          </div>
+          <p class="boss-text" id="boss-msg-2">您好！杭州在职，Python/FastAPI + 企业级 RAG/Agent 落地经验，想了解下这个岗位，方便发份简历吗？</p>
+        </div>
+        <div class="boss-card boss-extra">
+          <div class="boss-head">
+            <span class="boss-style extra-tag">已读不回 · 24小时体面捞人话术</span>
+            <span class="boss-len">68 字</span>
+            <button class="copy-btn no-print" data-orig="一键复制" onclick="copyMsg('extra-msg-0', this)">一键复制</button>
+          </div>
+          <p class="boss-text" id="extra-msg-0">您好，昨天冒昧打扰了。补充下我这边有线上 1.8s 响应的 RAG 服务和飞书自动化 Agent 实战，如果岗位还在推进，欢迎随时交流~</p>
+        </div>
+        <div class="boss-card boss-extra">
+          <div class="boss-head">
+            <span class="boss-style extra-tag">防压薪 · 被问期望薪资反锚定话术</span>
+            <span class="boss-len">79 字</span>
+            <button class="copy-btn no-print" data-orig="一键复制" onclick="copyMsg('extra-msg-1', this)">一键复制</button>
+          </div>
+          <p class="boss-text" id="extra-msg-1">我比较看重团队业务落地和成长空间，目前期望是在上一份固定月薪基础上有一点合理涨幅，也想先了解下咱们这个岗位的定级和固定 Base 与绩效的大致结构，方便对齐。</p>
+        </div>
+  </div>
+
+  <div class="card">
+    <h2>六、针对短板的 5 道面试拷打题（含二连追问与防穿帮红线）</h2>
+    
+        <details class="qa-card" open>
+          <summary>
+            <span class="qa-num">Q1</span>
+            <span class="qa-qtext">你之前的 RAG 服务主要面向内部几百人，我们是高并发 SaaS 客户场景，并发涨 100 倍你怎么扛？</span>
+            <label class="prep-chk no-print" onclick="event.stopPropagation();"><input type="checkbox" data-chk="qa-1" /><span>已掌握</span></label>
+          </summary>
+          <div class="qa-body">
+            <div class="qa-trap"><strong>面试官真实意图 / 陷阱：</strong>考察是否只停留在内部小工具思维，有没有真实多租户隔离与大模型限流降级意识。</div>
+            <div class="qa-star"><strong>STAR 高分应答框架：</strong>S/T：坦诚原系统偏内部规模，但已做过 1.8s 延迟优化；A：重点聊你真做过的 FastAPI 异步、SSE 流式降低首字延迟、Redis 缓存高频查询，再延伸到 Milvus 按租户分区与 LLM 网关限流降级的设计思路；R：清晰区分“已线上验证”与“架构设计预案”。</div>
+            <div class="qa-follow"><strong>面试官二连追问：</strong>如果用了语义缓存，不同租户权限不一样，B 客户命中了 A 客户的缓存导致数据泄露怎么办？缓存相似度阈值你设多少？</div>
+            <div class="qa-redline"><strong>防穿帮红线：</strong>严禁把没上线压测过的“网关限流/多租户分区”吹成自己已经在线上跑过，一定要主动说明这是基于现有经验的扩容方案。</div>
+          </div>
+        </details>
+        <details class="qa-card" >
+          <summary>
+            <span class="qa-num">Q2</span>
+            <span class="qa-qtext">我看你蓝海互动只干了 7 个月就走了，而且最近两个核心项目都在 2025 年初就结束了，最近一年多你在做什么？</span>
+            <label class="prep-chk no-print" onclick="event.stopPropagation();"><input type="checkbox" data-chk="qa-2" /><span>已掌握</span></label>
+          </summary>
+          <div class="qa-body">
+            <div class="qa-trap"><strong>面试官真实意图 / 陷阱：</strong>真实面试必杀题！考察稳定性（会不会干半年又跑）与近期技术成长是否停滞。</div>
+            <div class="qa-star"><strong>STAR 高分应答框架：</strong>S/T：先简洁客观解释首段离职是“业务方向切向 AI 应用研发的主动升级”，绝不吐槽前东家；A：重点补充 2025 年至今在星云数科的持续迭代（如合同审核 Agent 二期、知识库日常 Badcase 治理与稳定性维护）；R：落回对当前 AI SaaS 赛道的长期投入意愿。</div>
+            <div class="qa-follow"><strong>面试官二连追问：</strong>那你现在为什么要看新机会？星云数科这边遇到什么瓶颈了？</div>
+            <div class="qa-redline"><strong>防穿帮红线：</strong>切忌说“公司太卷/老板画饼/活干完了很闲”，应聚焦“希望从内部工具走向商业化 SaaS 高并发场景”。</div>
+          </div>
+        </details>
+        <details class="qa-card" >
+          <summary>
+            <span class="qa-num">Q3</span>
+            <span class="qa-qtext">你说 300 条 Eval 评测集把幻觉率降了一半，原本基线是多少？怎么定义“幻觉”的？</span>
+            <label class="prep-chk no-print" onclick="event.stopPropagation();"><input type="checkbox" data-chk="qa-3" /><span>已掌握</span></label>
+          </summary>
+          <div class="qa-body">
+            <div class="qa-trap"><strong>面试官真实意图 / 陷阱：</strong>深挖模糊数据的真实性，一问统计口径立刻能分辨是不是背八股。</div>
+            <div class="qa-star"><strong>STAR 高分应答框架：</strong>S/T：说明上线初期客服高频反馈“答非所问/编造条款”；A：讲清 300 题构成（事实问答、跨页表格、无答案拒答），说明人工抽检+忠实度打分口径，以及通过“强制引用原文片段 + 低置信度拒答”压低编造；R：尽量给出真实抽检基线（如从约 20% 降到 10% 以内）。</div>
+            <div class="qa-follow"><strong>面试官二连追问：</strong>如果模型把正确知识答漏了（召回不足）和编造了不存在的条款，你的评测脚本怎么区分这两类错误？</div>
+            <div class="qa-redline"><strong>防穿帮红线：</strong>如果当时没做精确自动化 Faithfulness 打分，直接坦诚是“300 题人工双盲抽检统计”，比硬编一套 RAGAS 流程更加分。</div>
+          </div>
+        </details>
+        <details class="qa-card" >
+          <summary>
+            <span class="qa-num">Q4</span>
+            <span class="qa-qtext">JD 要求有 SFT/LoRA 微调经验，看你简历里没写，这部分你怎么看？</span>
+            <label class="prep-chk no-print" onclick="event.stopPropagation();"><input type="checkbox" data-chk="qa-4" /><span>已掌握</span></label>
+          </summary>
+          <div class="qa-body">
+            <div class="qa-trap"><strong>面试官真实意图 / 陷阱：</strong>测试诚实度（会不会硬吹），以及是否真正懂 RAG vs SFT 的工程选型边界。</div>
+            <div class="qa-star"><strong>STAR 高分应答框架：</strong>S/T：坦诚过往业务未在生产环境做全量 SFT；A：解释企业制度与产品手册更新频繁，用版面解析+混合检索+Rerank+Eval 把准确率做到 84% 综合成本最低；同时说明在严格格式输出、垂类小模型降本场景下 LoRA 的适用边界。</div>
+            <div class="qa-follow"><strong>面试官二连追问：</strong>如果现在给你 5000 条真实客户对话日志让你微调一个 7B 模型降低推理成本，数据清洗你第一步做什么？</div>
+            <div class="qa-redline"><strong>防穿帮红线：</strong>没跑过生产微调千万别吹“调过超参”，展示你懂数据质量&gt;模型参数和基本工具链即可。</div>
+          </div>
+        </details>
+        <details class="qa-card" >
+          <summary>
+            <span class="qa-num">Q5</span>
+            <span class="qa-qtext">PDF 表格乱码和跨页合并单元格你是怎么解决的？</span>
+            <label class="prep-chk no-print" onclick="event.stopPropagation();"><input type="checkbox" data-chk="qa-5" /><span>已掌握</span></label>
+          </summary>
+          <div class="qa-body">
+            <div class="qa-trap"><strong>面试官真实意图 / 陷阱：</strong>验证 RAG 最脏最核心的文档解析环节是不是你亲手啃下来的。</div>
+            <div class="qa-star"><strong>STAR 高分应答框架：</strong>S/T：传统纯文本抽取导致表格错行、表头与数值错位；A：详述版面解析识别表格区域转 Markdown/HTML 保留行列结构、跨页表格继承表头、按语义块而非死板字数切分；R：直接关联问答准确率从 62% 跃升至 84%。</div>
+            <div class="qa-follow"><strong>面试官二连追问：</strong>遇到扫描版图片 PDF 或者印章遮挡文字的合同，你们的解析链路怎么兜底？耗时增加多少？</div>
+            <div class="qa-redline"><strong>防穿帮红线：</strong>只讲你真实用过的解析方案与踩过的坑，别报一堆没用过的开源库名字。</div>
+          </div>
+        </details>
+  </div>
+</div>
+<script>
+const STORE_KEY = "cn_resume_ops_某增长期 AI SaaS 科技公司_AI Agent 应用开发工程师";
+
+function copyMsg(id, btn) {
+  const el = document.getElementById(id);
+  const txt = el ? el.innerText : '';
+  const orig = btn.dataset.orig || '一键复制';
+  const ok = () => {
+    btn.innerText = '✓ 已复制';
+    clearTimeout(btn._tmr);
+    btn._tmr = setTimeout(() => btn.innerText = orig, 1500);
+  };
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try {
+      if (document.execCommand('copy')) ok();
+      else alert('浏览器限制了自动复制，请手动选中文字 Ctrl+C 复制');
+    } finally { document.body.removeChild(ta); }
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(txt).then(ok).catch(fallback);
+  } else { fallback(); }
+}
+
+function toggleAllQA(open) {
+  document.querySelectorAll('details.qa-card').forEach(d => d.open = open);
+}
+
+function printStudySheet() {
+  toggleAllQA(true);
+  setTimeout(() => window.print(), 80);
+}
+
+(function initChecklist() {
+  const boxes = Array.from(document.querySelectorAll('input[data-chk]'));
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch (e) {}
+  const refresh = () => {
+    const done = boxes.filter(b => b.checked).length;
+    const total = boxes.length;
+    document.getElementById('progText').textContent = `面试备战进度：${done} / ${total}`;
+    document.getElementById('progFill').style.width = total ? (done / total * 100).toFixed(0) + '%' : '0%';
+  };
+  boxes.forEach(b => {
+    b.checked = !!saved[b.dataset.chk];
+    b.addEventListener('change', () => {
+      saved[b.dataset.chk] = b.checked;
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(saved)); } catch (e) {}
+      refresh();
+    });
+  });
+  refresh();
+})();
+</script>
+</body>
+</html>

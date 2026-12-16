@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CN-Resume-Ops · 在线交互体验｜中文求职靶向简历与 JD 排雷 AI Skill</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, sans-serif;
+    background: #F8FAFC; color: #0F172A; line-height: 1.6;
+  }
+  .hero {
+    background: linear-gradient(135deg, #0F172A 0%, #1E293B 55%, #0F3460 100%);
+    color: #F8FAFC; padding: 44px 20px 36px; text-align: center;
+  }
+  .hero-inner { max-width: 960px; margin: 0 auto; }
+  .badges { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .badge {
+    font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 999px;
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18); color: #E2E8F0;
+  }
+  .badge.green { background: rgba(16,185,129,0.2); border-color: rgba(52,211,153,0.4); color: #6EE7B7; }
+  .hero h1 { font-size: 34px; font-weight: 900; letter-spacing: -0.5px; margin-bottom: 10px; }
+  .hero p { font-size: 15.5px; color: #CBD5E1; max-width: 720px; margin: 0 auto 22px; }
+  .cmd-box {
+    display: inline-flex; align-items: center; gap: 12px; background: rgba(2,6,23,0.75);
+    border: 1px solid rgba(56,189,248,0.35); border-radius: 12px; padding: 10px 14px 10px 18px;
+    font-family: Consolas, Menlo, monospace; font-size: 14px; color: #38BDF8; max-width: 100%; flex-wrap: wrap; justify-content: center;
+  }
+  .cmd-btn {
+    border: none; background: #2563EB; color: #FFF; padding: 6px 14px; border-radius: 8px;
+    font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .cmd-btn:hover { background: #1D4ED8; }
+  .gh-link {
+    display: inline-block; margin-left: 10px; padding: 10px 18px; border-radius: 10px;
+    background: #FFFFFF; color: #0F172A; font-weight: 800; font-size: 13.5px; text-decoration: none;
+  }
+  .gh-link:hover { background: #E2E8F0; }
+  .main { max-width: 1040px; margin: 26px auto 64px; padding: 0 16px; }
+  .tabs { display: flex; gap: 10px; justify-content: center; margin-bottom: 22px; flex-wrap: wrap; }
+  .tab-btn {
+    border: 1.5px solid #CBD5E1; background: #FFFFFF; color: #334155; padding: 11px 22px;
+    border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer;
+  }
+  .tab-btn.active { background: #0F172A; color: #FFFFFF; border-color: #0F172A; box-shadow: 0 8px 20px rgba(15,23,42,0.16); }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .report-frame {
+    width: 100%; height: 1180px; border: 1px solid #CBD5E1; border-radius: 16px;
+    background: #F8FAFC; box-shadow: 0 12px 36px rgba(15,23,42,0.08);
+  }
+  .theme-bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 18px; }
+  .th-btn {
+    border: 1px solid #CBD5E1; background: #FFF; color: #334155; padding: 8px 16px;
+    border-radius: 999px; font-size: 13.5px; font-weight: 700; cursor: pointer;
+  }
+  .th-btn.active { background: #1D4ED8; color: #FFF; border-color: #1D4ED8; }
+  .preview-card {
+    background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; padding: 24px;
+    text-align: center; box-shadow: 0 12px 32px rgba(15,23,42,0.06);
+  }
+  .preview-caption { font-size: 14px; color: #475569; margin-bottom: 16px; font-weight: 600; }
+  .preview-img {
+    max-width: 720px; width: 100%; border: 1px solid #CBD5E1; border-radius: 8px;
+    box-shadow: 0 16px 40px rgba(15,23,42,0.12);
+  }
+  footer { text-align: center; padding: 24px; color: #64748B; font-size: 13px; }
+  footer a { color: #1D4ED8; text-decoration: none; font-weight: 700; }
+</style>
+</head>
+<body>
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="badges">
+        <span class="badge green">100% 本地隐私 · 零上传</span>
+        <span class="badge">代码级零编造 &amp; 防隐性拔高门禁</span>
+        <span class="badge">严格单页 A4 中文 ATS PDF</span>
+        <span class="badge">MIT 开源免费</span>
+      </div>
+      <h1>CN-Resume-Ops 在线交互体验</h1>
+      <p>专为中国国内求职（BOSS直聘 / 校招 / 社招 / 国企银行）打造的 AI Agent Skill：4 套单页中文模板 + 交互式五维雷达排雷看板 + 本地可视化 Studio 微调器。</p>
+      <div style="display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div class="cmd-box">
+          <span id="installCmd">npx skills add Lucas999-Pyl/cn-resume-ops -g -y</span>
+          <button class="cmd-btn" onclick="copyInstall(this)">复制安装命令</button>
+        </div>
+        <a class="gh-link" href="https://github.com/Lucas999-Pyl/cn-resume-ops" target="_blank" rel="noopener">GitHub 仓库 / 点个 Star</a>
+      </div>
+    </div>
+  </section>
+
+  <main class="main">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('report', this)">交互式《求职作战看板》Live Demo</button>
+      <button class="tab-btn" onclick="switchTab('resumes', this)">4 套单页中文 PDF 主题 + 脱敏实拍</button>
+    </div>
+
+    <div id="tab-report" class="panel active">
+      <iframe class="report-frame" src="demo_report.html" title="求职作战看板交互演示"></iframe>
+    </div>
+
+    <div id="tab-resumes" class="panel">
+      <div class="theme-bar">
+        <button class="th-btn active" onclick="showTheme('tech', this)">tech · 社招深海蓝</button>
+        <button class="th-btn" onclick="showTheme('formal', this)">formal · 国企银行表格+证件照</button>
+        <button class="th-btn" onclick="showTheme('campus', this)">minimal · 校招教育置顶</button>
+        <button class="th-btn" onclick="showTheme('classic', this)">classic · 通用商务黑灰</button>
+        <button class="th-btn" onclick="showTheme('anon', this)">--anonymize · 一键脱敏版</button>
+      </div>
+      <div class="preview-card">
+        <div class="preview-caption" id="previewCap">tech 主题（研发/AI/产品社招）：双行语义眉栏 + 动词直起去 AI 味 + 严格 1 页 A4 可选中文字</div>
+        <img class="preview-img" id="previewImg" src="assets/preview_tech.png" alt="单页中文简历预览" />
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    由 <a href="https://github.com/Lucas999-Pyl/cn-resume-ops" target="_blank" rel="noopener">Lucas999-Pyl/cn-resume-ops</a> 开源驱动 · 本地运行不上传任何简历数据
+  </footer>
+
+<script>
+const THEMES = {
+  tech: { src: 'assets/preview_tech.png', cap: 'tech 主题（研发/AI/产品社招）：双行语义眉栏 + 动词直起去 AI 味 + 严格 1 页 A4 可选中文字' },
+  formal: { src: 'assets/preview_formal.png', cap: 'formal 主题（国企/央企/银行/校招）：经典深蓝灰表格式单页排版 + 标准一寸证件照 + 政治面貌支持' },
+  campus: { src: 'assets/preview_campus.png', cap: 'minimal 主题（校招/应届生）：自动切换教育背景置顶 + 实习经历命名 + 舒展单页自适应' },
+  classic: { src: 'assets/preview_classic.png', cap: 'classic 主题（大厂/通用社招）：沉稳商务黑灰极简线条，适配所有传统与互联网岗位' },
+  anon: { src: 'assets/preview_anonymized.png', cap: '--anonymize 一键全量脱敏：全局抹除姓名/手机/邮箱/公司/学校并自动隐藏证件照，直接发小红书/牛客求助' },
+};
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+}
+
+function showTheme(key, btn) {
+  document.querySelectorAll('.th-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('previewImg').src = THEMES[key].src;
+  document.getElementById('previewCap').textContent = THEMES[key].cap;
+}
+
+function copyInstall(btn) {
+  const txt = document.getElementById('installCmd').innerText;
+  const ok = () => { btn.innerText = '✓ 已复制'; setTimeout(() => btn.innerText = '复制安装命令', 1500); };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(txt).then(ok);
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = txt; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta); ok();
+  }
+}
+</script>
+</body>
+</html>

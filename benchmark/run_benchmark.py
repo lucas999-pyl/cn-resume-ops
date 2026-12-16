@@ -7,9 +7,12 @@ import fitz
 import docx
 from PIL import Image, ImageDraw
 
-ROOT = r"C:\Users\Pyl\.gemini\antigravity\scratch\cn-resume-ops"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BENCH = os.path.join(ROOT, "benchmark")
 SCRIPTS = os.path.join(ROOT, "scripts")
+if SCRIPTS not in sys.path:
+    sys.path.insert(0, SCRIPTS)
+import render_pdf as _rp
 PY = sys.executable
 
 
@@ -55,7 +58,11 @@ def make_pdf_resume(path: str, text_lines: list):
     html_body = "".join(f"<p style='margin:6px 0;font-size:11pt;'>{l}</p>" for l in text_lines)
     html = f"<html><body style='font-family:Microsoft YaHei,sans-serif;padding:24px;'>{html_body}</body></html>"
     with sync_playwright() as p:
-        b = p.chromium.launch(executable_path=r"C:\Program Files\Google\Chrome\Application\chrome.exe", headless=True)
+        exe = _rp.find_browser_executable()
+        kw = {"headless": True}
+        if exe:
+            kw["executable_path"] = exe
+        b = p.chromium.launch(**kw)
         pg = b.new_page()
         pg.set_content(html)
         pg.pdf(path=path, format="A4")
