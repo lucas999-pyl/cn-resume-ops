@@ -332,11 +332,11 @@ def build_formal_resume_html(data: dict, photo_uri: str = "") -> str:
                     pd = safe_str(it.get("period") or it.get("date"))
                     bl = "".join(f"<li>{fmt_inline(b)}</li>" for b in safe_list(it.get("bullets")) if safe_str(b))
                     mt_html = f'<span class="role-sep">·</span><span class="item-role">{html.escape(mt)}</span>' if mt else ""
+                    bl_html = f'<ul class="bullets">{bl}</ul>' if bl else ""
                     rich_items.append(
                         f'<div class="item"><div class="item-head"><div class="item-left">'
                         f'<span class="item-org">{html.escape(hd)}</span>{mt_html}</div>'
-                        f'<div class="item-date">{html.escape(pd)}</div></div>'
-                        f'{f"<ul class=\"bullets\">{bl}</ul>" if bl else ""}</div>'
+                        f'<div class="item-date">{html.escape(pd)}</div></div>{bl_html}</div>'
                     )
                 elif safe_str(it):
                     str_bullets.append(f"<li>{fmt_inline(it)}</li>")
@@ -616,11 +616,11 @@ def build_resume_html(data: dict, photo_uri: str = "") -> str:
                     pd = safe_str(it.get("period") or it.get("date"))
                     bl = "".join(f"<li>{fmt_inline(b)}</li>" for b in safe_list(it.get("bullets")) if safe_str(b))
                     mt_html = f'<span class="role-sep">·</span><span class="item-role">{html.escape(mt)}</span>' if mt else ""
+                    bl_html = f'<ul class="bullets">{bl}</ul>' if bl else ""
                     rich_items.append(
                         f'<div class="item"><div class="item-head"><div class="item-left">'
                         f'<span class="item-org">{html.escape(hd)}</span>{mt_html}</div>'
-                        f'<div class="item-date">{html.escape(pd)}</div></div>'
-                        f'{f"<ul class=\"bullets\">{bl}</ul>" if bl else ""}</div>'
+                        f'<div class="item-date">{html.escape(pd)}</div></div>{bl_html}</div>'
                     )
                 elif safe_str(it):
                     str_bullets.append(f"<li>{fmt_inline(it)}</li>")

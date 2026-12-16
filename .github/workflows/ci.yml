@@ -32,7 +32,7 @@ jobs:
       - name: Run environment doctor & smoke test
         run: python scripts/doctor.py --smoke
 
-      - name: Run 6-domain cross-industry benchmark
+      - name: Run 7-domain cross-industry benchmark
         run: python benchmark/run_benchmark.py
 
       - name: Run 7-case negative adversarial gate suite
