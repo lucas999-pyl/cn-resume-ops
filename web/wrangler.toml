@@ -1,0 +1,19 @@
+name = "cn-resume-ops-web"
+main = "src/worker.js"
+compatibility_date = "2025-01-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[vars]
+BAILIAN_MODEL = "qwen-plus"
+BAILIAN_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+PER_IP_DAILY_LIMIT = "5"
+GLOBAL_DAILY_LIMIT = "500"
+
+# 在 Cloudflare 后台「Settings -> Bindings」添加 KV Namespace，变量名填 QUOTA_KV 即可
+# 如使用命令行部署，可取消下方注释并填入 `npx wrangler kv namespace create QUOTA_KV` 返回的 id：
+# [[kv_namespaces]]
+# binding = "QUOTA_KV"
+# id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"

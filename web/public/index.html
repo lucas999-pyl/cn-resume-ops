@@ -589,7 +589,7 @@ async function startAnalysis(useByok) {
     clearTimeout(t1); clearTimeout(t2);
     document.getElementById("loadingCard").classList.remove("active");
     document.getElementById("inputSection").style.display = "block";
-    toast("网络请求失败，请检查服务是否已部署到 Vercel");
+    toast("网络请求失败，请检查后端服务是否已就绪");
   }
 }
 

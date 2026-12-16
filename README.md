@@ -88,7 +88,7 @@ python scripts/doctor.py --smoke
   python benchmark/run_benchmark.py
   python benchmark/test_negative_gates.py
   ```
-- **想一键部署公开在线体验版（Vercel + Upstash Redis 限额 + 阿里云百炼）？** 详见 [web/DEPLOY.md](web/DEPLOY.md)。
+- **想一键部署公开在线体验版（Cloudflare Workers + KV 限额 + 阿里云百炼，也兼容 Vercel）？** 详见 [web/DEPLOY.md](web/DEPLOY.md)。
 
 ---
 

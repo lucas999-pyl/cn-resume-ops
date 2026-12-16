@@ -1,52 +1,53 @@
-# CN-Resume-Ops 公益在线体验版部署指南（Vercel + Upstash Redis + 阿里云百炼）
+# CN-Resume-Ops 公益在线体验版部署指南（Cloudflare Workers + KV + 阿里云百炼）
 
-本目录 `web/` 是面向**不装 Skill 的普通求职者**的零门槛在线网页版：用户直接上传 PDF/DOCX 简历 + 粘贴 JD → 一键调用你的阿里云百炼 API（默认性价比最高的 `qwen-plus`）→ 服务端自动跑 7 项零编造门禁与自修 → 返回《求职作战看板》与定制 ATS PDF。
+本目录 `web/` 是面向**不装 Skill 的普通求职者**的零门槛在线网页版：
+- **零短信注册、零第三方数据库（自带免费 Cloudflare KV）、零服务器费用**；
+- 用户拖入 PDF/DOCX 简历 + 粘贴 JD → 一键调用你的阿里云百炼 API（默认性价比最优 **`qwen-plus`**，500 次/天仅约 **¥2.8**）→ 服务端自动跑 7 项零编造门禁与 1 次自动自修 → 直出《求职作战看板》与定制 ATS PDF；
+- **精准限额防刷**：默认 **单 IP 每天 5 次** + **全站每天 500 次熔断**（北京时间 0 点自动重置），每天仅消耗 ≤500 次 KV 写入，完全处于 Cloudflare 免费档（10 万次读/天 + 1,000 次写/天）内。
 
-> **安全红线**：百炼 API Key 只填在 Vercel 后台环境变量中，**绝对不要**写进任何代码文件或提交到 GitHub！
-
----
-
-## 为什么选 `qwen-plus`？（百炼主力模型性价比实测对比）
-
-按单次简历分析（输入 ~2,000 Token + 输出 ~2,000 Token）测算：
-
-| 百炼模型 ID | 输入 / 输出（元/百万Token） | 单次成本 | 跑满 500 次/天总费用 | 适用评价 |
-| :--- | :--- | :--- | :--- | :--- |
-| **`qwen-plus`（默认推荐）** | **0.80 / 2.00** | **~0.56 分** | **约 ¥2.8 / 天** | **性价比断层第一**：中文 JD 排雷准、JSON 模式极稳、响应快（6-10秒不超时） |
-| `qwen-turbo` / `qwen-flash` | 0.30 / 0.60 | ~0.18 分 | 约 ¥0.9 / 天 | 极速最省钱，复杂暗坑推理略逊于 `qwen-plus` |
-| `deepseek-v3` | 4.00 / 16.00 | ~4.0 分 | 约 ¥20 / 天 | 贵 6–8 倍，适合高付费场景 |
-| `deepseek-r1` | 4.00 / 16.00 | ~6–8 分 | 约 ¥30+ / 天 | 思考链路长，易触发 Vercel 函数超时 |
-
-*(随时可在 Vercel 环境变量里修改 `BAILIAN_MODEL` 秒切模型，无需改代码。)*
+> **安全红线**：百炼 API Key 只填在 Cloudflare 后台 Secret 中，**绝对不要**写进任何代码文件或提交到 GitHub！
 
 ---
 
-## 3 分钟保姆级上线步骤
+## 3 分钟保姆级上线步骤（直接在你已登录的 Cloudflare 网页后台点几下即可）
 
-### 第 1 步：在 Upstash 创建免费 Redis（用于精准限额：单 IP 5次/天 + 全站 500次/天）
-1. 打开 https://console.upstash.com/ 用 GitHub 登录，点击 **Create Database**（免费档即可，区域选 **Singapore** 或 **Tokyo** 延迟最低）。
-2. 创建完成后，进入数据库详情页的 **REST API** 区域，复制以下两个值备用：
-   - `UPSTASH_REDIS_REST_URL`
-   - `UPSTASH_REDIS_REST_TOKEN`
+### 第 1 步：创建 1 个免费 KV 空间（用于记录每日限额）
+1. 在 Cloudflare 左侧菜单点击 **Storage & databases → Workers KV**；
+2. 点击 **Create a namespace**，名称填 `cn-resume-ops-quota`，点 **Add** 完成创建。
 
-### 第 2 步：在阿里云百炼控制台设好安全消费封顶
-1. 登录阿里云百炼控制台，复制你的 API Key（`sk-...`）。
-2. **强烈建议**：在百炼控制台「费用/配额管理」中给该 Key 或账号设置月度消费预警/封顶（例如 **¥30/月**），作为第二道硬件级安全阀。
+### 第 2 步：连接 GitHub 仓库一键部署 Worker（前后端二合一）
+1. 在 Cloudflare 左侧菜单点击 **Compute → Workers & Pages → Create application**（或首页卡片 **Ship something new → Create app**）；
+2. 选择 **Import a repository**，授权并选中 **`Lucas999-Pyl/cn-resume-ops`**；
+3. 填写项目配置：
+   - **Project name**：`cn-resume-ops-web`
+   - **Build command**：留空（不需要构建）
+   - **Deploy command**：`npx wrangler deploy`
+   - **Path / Root directory**（点击 Advanced / Path 展开）：填 **`web`**
+4. 点击 **Save and Deploy**，约 30 秒完成首次部署，拿到在线地址（如 `https://cn-resume-ops-web.<你的子域>.workers.dev`）。
 
-### 第 3 步：一键导入 Vercel 部署
-1. 打开 https://vercel.com/new ，用 GitHub 登录后选择仓库 **`Lucas999-Pyl/cn-resume-ops`**。
-2. **关键一步**：将 **Root Directory** 点 Edit 改为 **`web`**，Framework Preset 选 **Other**。
-3. 展开 **Environment Variables**，填入以下环境变量：
+### 第 3 步：绑定 KV 并填入你的阿里云百炼 API Key（Secret）
+进入刚建好的 Worker 详情页 → 点击顶部 **Settings**：
+1. **绑定 KV（持久化每日限额）**：
+   - 找到 **Bindings → Add binding → KV namespace**；
+   - **Variable name** 填：`QUOTA_KV`（必须完全一致）；
+   - **KV namespace** 选择第 1 步创建的 `cn-resume-ops-quota` → 点 **Save**。
+2. **添加加密 Secret（阿里云百炼 Key）**：
+   - 找到 **Variables and Secrets → Add**；
+   - Type 选 **Secret**，Variable name 填 **`BAILIAN_API_KEY`**，Value 粘贴你的百炼 `sk-...` Key → 点 **Save**。
+   - *(可选调整)*：如需更改模型或限额，在同页面添加 Plaintext 变量覆盖默认值：
+     - `BAILIAN_MODEL`（默认 `qwen-plus`，可改 `qwen-turbo` / `deepseek-v3`）
+     - `PER_IP_DAILY_LIMIT`（默认 `5`）
+     - `GLOBAL_DAILY_LIMIT`（默认 `500`）
+3. **阿里云百炼后台兜底**：建议同时在阿里云百炼控制台设置月度消费硬上限（如 ¥30/月），双保险更安心！
 
-| 变量名 | 示例值 | 说明 |
-| :--- | :--- | :--- |
-| `BAILIAN_API_KEY` | `sk-xxxxxxxx` | **必填**：你的阿里云百炼 API Key（仅存服务端） |
-| `BAILIAN_MODEL` | `qwen-plus` | 可选：默认 `qwen-plus`（可改 `qwen-turbo` / `deepseek-v3`） |
-| `PER_IP_DAILY_LIMIT` | `5` | 可选：单 IP 每日免费次数（默认 `5`） |
-| `GLOBAL_DAILY_LIMIT` | `500` | 可选：全站每日总熔断次数（默认 `500`） |
-| `UPSTASH_REDIS_REST_URL` | `https://xxx.upstash.io` | **强烈推荐**：Upstash REST 地址（持久化限额） |
-| `UPSTASH_REDIS_REST_TOKEN` | `AXxx...` | **强烈推荐**：Upstash REST Token |
-| `QUOTA_SALT` | `任意随机字符串` | 可选：IP 哈希加盐 |
+---
 
-4. 点击 **Deploy**，约 30 秒即可拿到上线网址（例如 `https://cn-resume-ops.vercel.app`，绑定你自己的域名国内访问更稳）！
-5. **自定义视频引流文案**：在 `web/public/index.html` 顶部修改 `CREATOR_CONFIG` 中的标题/引导语即可。
+## 进阶提示（国内访问速度优化）
+- Cloudflare 默认的 `*.workers.dev` 域名在国内部分宽带可能较慢；如果你有任意便宜域名（几十元/年），在 Cloudflare **Settings → Domains & Routes → Add Custom Domain** 绑定一个子域名（如 `resume.你的域名.com`），国内访客打开会丝滑很多。
+- 如需在本地命令行部署，也可以在 `web/` 目录运行：
+  ```bash
+  npx wrangler login
+  npx wrangler kv namespace create QUOTA_KV   # 把返回的 id 填入 wrangler.toml
+  npx wrangler secret put BAILIAN_API_KEY
+  npx wrangler deploy
+  ```
