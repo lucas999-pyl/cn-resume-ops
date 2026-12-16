@@ -66,7 +66,7 @@ python "<SKILL_DIR>/scripts/render_pdf.py" "<OUT_DIR>/tailored_resume.json" --ou
 python "<SKILL_DIR>/scripts/render_report.py" "<OUT_DIR>/report_data.json" --html "<OUT_DIR>/job_fit_report.html" --md "<OUT_DIR>/job_fit_report.md"
 python "<SKILL_DIR>/scripts/update_tracker.py" --report "<OUT_DIR>/report_data.json" --pdf "<OUT_DIR>/<姓名>-<目标岗位>-<公司名>.pdf" --tracker "output/tracker.csv"
 ```
-*(可用 `--pages 1|2` 显式指定页数上限、`--theme` 切皮肤、`--photo` 贴证件照、`--anonymize` 生成脱敏分享版；用户想手动微调可打开 `python "<SKILL_DIR>/scripts/studio.py" "<OUT_DIR>/tailored_resume.json"` 或零安装在线 Studio `https://lucas999-pyl.github.io/cn-resume-ops/studio.html`。)*
+*(可用 `--pages 1|2` 显式指定页数上限、`--theme` 切皮肤、`--photo` 贴证件照、`--anonymize` 生成脱敏分享版；用户想在浏览器里可视化核验或微调可打开 `python "<SKILL_DIR>/scripts/studio.py" "<OUT_DIR>/tailored_resume.json"` 或零安装网页工作台 `https://lucas999-pyl.github.io/cn-resume-ops/studio.html`。)*
 
 ### 第 5 步：自动化质检与视觉验收（强制阻断门禁）
 ```bash

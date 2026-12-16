@@ -4,7 +4,7 @@ All notable changes to **CN-Resume-Ops** will be documented in this file.
 
 ## [v2.0.0] - 2026-12-16
 ### Added
-- **零安装纯浏览器在线 Studio (`docs/studio.html`)**：打开 GitHub Pages 即可免费使用，100% 运行在本地浏览器（零数据上传、无需安装 Python/Playwright）。内置 5 大行业起手模板、4 套主题实时切换、1/2 页模式、自定义模块、本地证件照上传、一键脱敏、`localStorage` 自动保存、JSON 导入导出与原生高清 ATS PDF 打印导出。
+- **零安装纯浏览器网页工作台 (`docs/studio.html`)**：不用装 Python/CLI 也能跑完完整 `CN-Resume-Ops` 核心闭环（100% 本地浏览器运行，简历零上传）：① 贴旧简历 + 目标 JD + 选行业规则包，一键生成专属靶向分析 Prompt 发给任意大模型（DeepSeek/Kimi/豆包/ChatGPT/Claude）；② 粘回 AI 结果，浏览器本地直接运行 7 项代码级零编造 & JD 引文防脑补门禁（支持一键演示抓包 AI 造假）；③ 渲染交互式《求职作战看板》与靶向定制 ATS PDF（附可选微调与一键脱敏）。
 - **5 大行业按需规则包 (`packs/`) + 全经历主档案模板 (`examples/master_profile_template.md`)**：按目标岗位仅按需加载对应 1 个行业包（互联网研发 / 运营新媒体设计 / 销售政企BD / 财务法务工程 / 国企银行医疗科研），不污染大模型上下文。
 - **双页资深/学术模式 (`--pages 1|2` / `max_pages`) 与自定义扩展模块 (`custom_sections`)**：支持论文、发明专利、科研课题、执业证书、作品集等非标模块；2 页模式自动附带舒适页边距、防孤立标题断页控制与页码页脚（`第 X 页 / 共 Y 页`）。
 - **扫描件 PDF 与图片简历无缝兜底 (`scripts/extract_resume.py`)**：自动识别纯图片/Canva 导出 PDF 并渲染高清 PNG 页面（`--images-dir` + `[IMAGE_ONLY_PDF]` 标记），同时原生接收 `.png/.jpg/.webp` 简历截图（`[IMAGE_RESUME]`），交由多模态 Agent 视觉转写。

@@ -6,10 +6,11 @@
 ![跨行业压测](https://img.shields.io/badge/跨行业回归-7%2F7通过·7%2F7反作弊拦截-0F766E)
 ![多Agent通用](https://img.shields.io/badge/兼容-Antigravity%20|%20Claude%20Code%20|%20Cursor%20|%20Codex-334155)
 
-> **🚀 [零安装纯浏览器在线 Studio（免配环境 · 5大行业模板 · 浏览器直接导出 ATS PDF）](https://lucas999-pyl.github.io/cn-resume-ops/studio.html)**
+> **🚀 [零安装网页工作台（贴旧简历 + JD ⟶ 复制行业 Prompt ⟶ 浏览器本地跑防幻觉门禁 + 作战看板 + 定制 PDF）](https://lucas999-pyl.github.io/cn-resume-ops/studio.html)**
 > **👀 [5 大行业全链路实测在线 Demo（原简历 + JD ⟶ 作战看板 + 定制 PDF + 脱敏版）](https://lucas999-pyl.github.io/cn-resume-ops/)**
 
-专为**中国国内全行业求职环境（互联网 / 运营设计 / 销售政企 / 财务法务工程 / 国企银行 / 医疗科研学术）**打造：支持 **PDF / Word / Markdown / 手机截图 / Canva 扫描件 PDF** 与全经历主档案（Master Profile）；按需加载 5 大行业规则包不污染大模型智力；1–2 页自适应中文 ATS PDF；7 项代码级零编造与 JD 引文防脑补门禁；离线交互式《求职作战看板》+ 零安装纯浏览器 Studio。
+**CN-Resume-Ops 不是“在线填表做简历模板工具”**，而是一套面向中国全行业求职环境的 **AI 靶向求职决策、JD 排雷与防幻觉改写引擎**：
+拿着你的旧简历（支持 PDF/Word/Markdown/截图/扫描件）或全经历主档案 + 目标岗位 JD → **算五维匹配分决定该不该投 → 扒出国内 JD 暗坑并区分提问轮次 → 用 7 项代码门禁盯死 AI 绝不编造数字和拔高词 → 生成对应该岗位的 ATS PDF、多渠道沟通话术与 5 道短板拷打题**。
 
 ---
 
@@ -24,17 +25,18 @@ flowchart LR
     C --> E["render_report.py<br/>SVG雷达图 · 备战打卡 · 多渠道话术"]
     C --> F["update_tracker.py<br/>原子去重求职台账 tracker.csv"]
     D & E & J --> G["verify_resume.py<br/>页数/ATS/零编造/同量纲换算/JD原文门禁"]
-    D -.免安装浏览器微调.-> H["在线 Studio (studio.html)<br/>100% 纯前端零上传 · 导高清 PDF"]
+    J -.不想装环境？纯浏览器闭环.-> H["零安装网页工作台 (studio.html)<br/>生成Prompt → JS门禁抓造假 → 看板+PDF"]
 ```
 
 ---
 
-## 两种用法：小白零门槛 & AI Agent 自动化
+## 两种用法：AI Agent 全自动 & 零安装纯浏览器工作台
 
-### 方式一：完全不想装任何环境（纯浏览器零安装，30 秒上手）
-直接打开 **[CN-Resume-Ops 在线 Studio](https://lucas999-pyl.github.io/cn-resume-ops/studio.html)**：
-- 100% 运行在你自己的浏览器里，简历与证件照**绝不上传任何服务器**；
-- 内置 5 大行业起手模板（互联网研发 / 小红书运营 / 国企银行校招表格 / 医疗科研 2 页学术 / 财务法务），支持 `custom_sections` 自定义论文/专利/证书模块、4 套皮肤、1–2 页切换、一键脱敏、JSON 导入导出与原生高清 ATS PDF 导出。
+### 方式一：完全不想装任何环境（搭配 DeepSeek / Kimi / ChatGPT 网页版，2 分钟上手）
+直接打开 **[CN-Resume-Ops 零安装网页工作台](https://lucas999-pyl.github.io/cn-resume-ops/studio.html)**（100% 本地浏览器运行，绝不上传简历）：
+1. **贴旧简历 + 贴目标 JD + 选行业规则包** → 一键复制内置零编造铁律的靶向分析 Prompt，发给任意常用大模型；
+2. **把 AI 回复粘回第 2 步** → 浏览器本地直接运行 **7 项代码级防幻觉门禁**（抓出 AI 编造的公司名、年份、指标、隐性拔高词及假 JD 暗坑，内置“演示抓包 AI 造假”按钮）；
+3. **一键进入第 3 步** → 查看交互式《求职作战看板》（SVG 五维雷达图、暗坑排雷、Diff 对比、话术复制、面试拷打题）并导出定制 ATS PDF（支持 4 套皮肤、1–2 页、一键脱敏与可选微调）。
 
 ### 方式二：接入本地 AI Agent 全自动靶向定制 + JD 排雷（1 分钟安装）
 

@@ -3,30 +3,32 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>CN-Resume-Ops 在线 Studio · 零安装纯浏览器 ATS 简历工坊</title>
+<title>CN-Resume-Ops 零安装网页工作台 · 靶向诊断 / 防幻觉质检 / 作战看板与 ATS PDF</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, sans-serif;
-    background: #0F172A; color: #0F172A; height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+    background: #F1F5F9; color: #0F172A; min-height: 100vh; display: flex; flex-direction: column;
   }
   .topbar {
-    min-height: 58px; background: #0F172A; color: #F8FAFC; padding: 8px 18px;
+    background: #0F172A; color: #F8FAFC; padding: 10px 20px;
     display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    border-bottom: 1px solid rgba(255,255,255,0.12); flex-shrink: 0;
+    border-bottom: 1px solid rgba(255,255,255,0.12);
   }
-  .brand { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 10px; }
-  .brand a { color: #94A3B8; text-decoration: none; font-size: 12.5px; font-weight: 700; padding: 4px 9px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.15); }
-  .brand a:hover { color: #FFF; background: rgba(255,255,255,0.1); }
-  .pill { font-size: 11px; background: rgba(16,185,129,0.2); border: 1px solid rgba(52,211,153,0.45); color: #6EE7B7; padding: 2px 9px; border-radius: 999px; font-weight: 700; }
-  .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .tpl-select {
-    width: auto; max-width: 270px; background: #1E293B; color: #F8FAFC; border: 1px solid rgba(255,255,255,0.22);
-    border-radius: 8px; padding: 6px 10px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  .brand { font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .brand a {
+    color: #CBD5E1; text-decoration: none; font-size: 12.5px; font-weight: 700;
+    padding: 4px 10px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.16);
   }
+  .brand a:hover { color: #FFF; background: rgba(255,255,255,0.12); }
+  .pill {
+    font-size: 11px; background: rgba(16,185,129,0.2); border: 1px solid rgba(52,211,153,0.45);
+    color: #6EE7B7; padding: 2px 9px; border-radius: 999px; font-weight: 700;
+  }
+  .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .btn {
-    border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #FFF;
-    padding: 7px 13px; border-radius: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.08); color: #FFF;
+    padding: 6.5px 13px; border-radius: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer;
     display: inline-flex; align-items: center; gap: 5px;
   }
   .btn:hover { background: rgba(255,255,255,0.18); }
@@ -34,48 +36,127 @@
   .btn.primary:hover { background: #1D4ED8; }
   .btn.green { background: #059669; border-color: #059669; }
   .btn.green:hover { background: #047857; }
-  .workspace { flex: 1; display: grid; grid-template-columns: 490px 1fr; min-height: 0; }
-  @media (max-width: 1080px) {
-    body { height: auto; overflow: auto; }
-    .workspace { grid-template-columns: 1fr; }
-    .preview-pane { min-height: 820px; }
+  .btn.warn { background: #D97706; border-color: #D97706; }
+  .btn.warn:hover { background: #B45309; }
+  .btn.light { background: #FFFFFF; color: #0F172A; border-color: #CBD5E1; }
+  .btn.light:hover { background: #EFF6FF; border-color: #93C5FD; color: #1D4ED8; }
+  .btn.danger-light { background: #FEF2F2; color: #B91C1C; border-color: #FECACA; }
+  .btn.danger-light:hover { background: #FEE2E2; }
+
+  .stepper {
+    background: #FFFFFF; border-bottom: 1px solid #CBD5E1; padding: 10px 20px;
+    display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;
   }
-  .editor {
-    background: #F8FAFC; border-right: 1px solid #CBD5E1; overflow-y: auto; padding: 16px 18px 64px;
-    display: flex; flex-direction: column; gap: 14px;
+  .step-tab {
+    border: 1.5px solid #CBD5E1; background: #F8FAFC; color: #334155;
+    padding: 8px 16px; border-radius: 10px; font-size: 13.5px; font-weight: 800; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 8px; transition: all 0.15s;
   }
-  .panel {
-    background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; padding: 14px 15px;
-    display: flex; flex-direction: column; gap: 10px;
+  .step-tab:hover { border-color: #2563EB; color: #1D4ED8; }
+  .step-tab.active { background: #0F172A; color: #FFFFFF; border-color: #0F172A; box-shadow: 0 6px 16px rgba(15,23,42,0.16); }
+  .step-num {
+    width: 21px; height: 21px; border-radius: 999px; background: #E2E8F0; color: #0F172A;
+    font-size: 12px; display: inline-flex; align-items: center; justify-content: center; font-weight: 900;
   }
-  .panel h3 {
-    font-size: 13.5px; font-weight: 800; color: #0F172A; display: flex; align-items: center; justify-content: space-between;
+  .step-tab.active .step-num { background: #2563EB; color: #FFFFFF; }
+  .gate-dot { font-size: 11px; padding: 1px 7px; border-radius: 999px; font-weight: 800; }
+  .gate-dot.pass { background: #DCFCE7; color: #166534; }
+  .gate-dot.fail { background: #FEE2E2; color: #991B1B; }
+
+  .stage { display: none; max-width: 1220px; width: 100%; margin: 18px auto 48px; padding: 0 18px; flex: 1; }
+  .stage.active { display: block; }
+  .stage.full { max-width: 100%; margin: 0; padding: 0; }
+
+  .banner {
+    background: linear-gradient(135deg, #EFF6FF, #F0FDF4); border: 1px solid #BFDBFE;
+    border-radius: 14px; padding: 14px 18px; margin-bottom: 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
   }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
-  label.fld { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; font-weight: 700; color: #475569; }
+  .banner p { font-size: 13.5px; color: #1E293B; line-height: 1.55; flex: 1; min-width: 260px; }
+  .banner strong { color: #0F172A; }
+
+  .card {
+    background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 14px; padding: 16px 18px;
+    box-shadow: 0 4px 16px rgba(15,23,42,0.04); margin-bottom: 16px;
+  }
+  .card h2 { font-size: 15px; font-weight: 800; color: #0F172A; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 820px) { .grid3 { grid-template-columns: 1fr; } }
+
+  label.fld { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; font-weight: 700; color: #334155; }
   input[type="text"], select, textarea {
-    width: 100%; border: 1px solid #CBD5E1; border-radius: 7px; padding: 6.5px 9px;
-    font-size: 12.8px; font-family: inherit; color: #0F172A; background: #FFF;
+    width: 100%; border: 1px solid #CBD5E1; border-radius: 8px; padding: 8px 10px;
+    font-size: 13px; font-family: inherit; color: #0F172A; background: #FFF;
   }
-  textarea { resize: vertical; min-height: 66px; line-height: 1.5; }
+  textarea { resize: vertical; line-height: 1.55; }
+  textarea.tall { min-height: 220px; }
+  textarea.mono { font-family: Consolas, Menlo, monospace; font-size: 12px; background: #F8FAFC; }
   input:focus, select:focus, textarea:focus { outline: none; border-color: #2563EB; box-shadow: 0 0 0 2px rgba(37,99,235,0.14); }
-  .item-box {
-    background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 9px; padding: 10px 11px;
-    display: flex; flex-direction: column; gap: 8px;
+
+  .prompt-preview {
+    background: #0F172A; color: #E2E8F0; border-radius: 10px; padding: 14px;
+    font-family: Consolas, Menlo, monospace; font-size: 12px; line-height: 1.55;
+    max-height: 280px; overflow-y: auto; white-space: pre-wrap; margin-top: 8px;
   }
-  .mini-btn {
-    border: 1px solid #CBD5E1; background: #FFF; color: #334155; padding: 3px 9px; border-radius: 6px;
-    font-size: 11.5px; font-weight: 700; cursor: pointer;
+
+  /* Gate report styling */
+  .gate-summary {
+    border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; font-weight: 700; font-size: 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
   }
+  .gate-summary.pass { background: #ECFDF5; border: 1px solid #86EFAC; color: #065F46; }
+  .gate-summary.fail { background: #FEF2F2; border: 1px solid #FCA5A5; color: #991B1B; }
+  .gate-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .gate-item { padding: 10px 12px; border-radius: 9px; font-size: 13px; line-height: 1.5; border: 1px solid #E2E8F0; }
+  .gate-item.fail { background: #FEF2F2; border-color: #FECACA; color: #991B1B; }
+  .gate-item.warn { background: #FFFBEB; border-color: #FDE68A; color: #92400E; }
+  .gate-item.info { background: #EFF6FF; border-color: #BFDBFE; color: #1E40AF; }
+  .gate-item.pass { background: #F0FDF4; border-color: #BBF7D0; color: #166534; }
+
+  /* Stage 3 Sub-tabs */
+  .out-bar {
+    background: #1E293B; color: #F8FAFC; padding: 10px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .out-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .otab {
+    border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.08); color: #E2E8F0;
+    padding: 7px 15px; border-radius: 8px; font-size: 13px; font-weight: 800; cursor: pointer;
+  }
+  .otab.active { background: #2563EB; border-color: #2563EB; color: #FFF; }
+  .out-panel { display: none; }
+  .out-panel.active { display: block; }
+
+  /* Report iframe */
+  .report-shell { max-width: 1020px; margin: 18px auto 48px; padding: 0 16px; }
+  iframe#reportFrame {
+    width: 100%; min-height: 1200px; border: 1px solid #CBD5E1; border-radius: 14px; background: #F8FAFC;
+    box-shadow: 0 12px 32px rgba(15,23,42,0.06);
+  }
+
+  /* PDF Workspace with collapsible drawer */
+  .pdf-workspace { display: grid; grid-template-columns: 440px 1fr; min-height: calc(100vh - 165px); }
+  .pdf-workspace.no-drawer { grid-template-columns: 1fr; }
+  .pdf-workspace.no-drawer .drawer { display: none; }
+  @media (max-width: 1020px) { .pdf-workspace { grid-template-columns: 1fr; } }
+  .drawer {
+    background: #F8FAFC; border-right: 1px solid #CBD5E1; overflow-y: auto; max-height: calc(100vh - 165px);
+    padding: 14px 16px 60px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .mini-panel { background: #FFF; border: 1px solid #E2E8F0; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .mini-panel h3 { font-size: 13px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; }
+  .item-box { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 9px; display: flex; flex-direction: column; gap: 7px; }
+  .mini-btn { border: 1px solid #CBD5E1; background: #FFF; color: #334155; padding: 3px 8px; border-radius: 6px; font-size: 11.5px; font-weight: 700; cursor: pointer; }
   .mini-btn:hover { background: #EFF6FF; color: #1D4ED8; border-color: #93C5FD; }
   .mini-btn.danger:hover { background: #FEF2F2; color: #DC2626; border-color: #FCA5A5; }
-  .switch-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; font-weight: 600; color: #334155; }
   .preview-pane {
-    background: #1E293B; overflow-y: auto; padding: 18px 20px 48px; display: flex; flex-direction: column; align-items: center; gap: 12px;
+    background: #1E293B; padding: 18px 20px 48px; display: flex; flex-direction: column; align-items: center; gap: 12px; overflow-y: auto;
   }
   .preview-bar {
     width: 100%; max-width: 794px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-    background: rgba(15,23,42,0.75); border: 1px solid rgba(255,255,255,0.12); color: #E2E8F0;
+    background: rgba(15,23,42,0.78); border: 1px solid rgba(255,255,255,0.12); color: #E2E8F0;
     padding: 8px 14px; border-radius: 10px; font-size: 12.5px;
   }
   .fit-badge { font-weight: 700; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; }
@@ -90,6 +171,7 @@
     box-shadow: 0 24px 60px rgba(0,0,0,0.45); transform-origin: top center;
   }
   iframe#previewFrame { width: 794px; height: 1123px; border: none; display: block; background: #FFF; }
+
   .toast {
     position: fixed; bottom: 22px; right: 22px; background: #0F172A; color: #F8FAFC;
     border: 1px solid rgba(255,255,255,0.18); padding: 10px 16px; border-radius: 10px;
@@ -102,129 +184,457 @@
 <body>
   <div class="topbar">
     <div class="brand">
-      <a href="index.html">← 返回案例演示</a>
-      <span>CN-Resume-Ops Studio</span>
-      <span class="pill">🔒 100% 本地浏览器运行 · 零上传</span>
+      <a href="index.html">← 5 大行业实测案例</a>
+      <span>CN-Resume-Ops 零安装网页工作台</span>
+      <span class="pill">🔒 100% 本地浏览器运行 · 简历零上传</span>
     </div>
-    <div class="actions">
-      <select class="tpl-select" id="tplSelect" onchange="loadTemplate(this.value)" title="切换内置行业样例">
-        <option value="tech">模板：互联网研发 / AI 工程师（1页）</option>
-        <option value="ops">模板：小红书增长运营（1页）</option>
-        <option value="soe">模板：国企 / 银行校招表格（1页）</option>
-        <option value="academic">模板：医疗 / 科研学术（2页+论文）</option>
-        <option value="finance">模板：财务 / 审计 / 法务（1页+证书）</option>
-      </select>
-      <label class="btn" style="cursor:pointer;">导入 JSON <input type="file" accept=".json" style="display:none;" onchange="importJson(this)" /></label>
-      <button class="btn" onclick="exportJson()">导出 JSON</button>
-      <button class="btn primary" onclick="printPdf(false)">导出高清 ATS PDF</button>
-      <button class="btn green" onclick="printPdf(true)">导出脱敏版 PDF</button>
+    <div class="top-actions">
+      <button class="btn green" onclick="loadDemoBundle(false)">一键载入真实案例体验</button>
+      <button class="btn warn" onclick="loadDemoBundle(true)">演示：抓包 AI 造假</button>
+      <label class="btn" style="cursor:pointer;">导入本地 JSON <input type="file" accept=".json" style="display:none;" onchange="importJsonFile(this)" /></label>
     </div>
   </div>
 
-  <div class="workspace">
-    <div class="editor">
-      <div class="panel">
-        <h3>样式与排版模式 <span id="saveState" style="font-size:11px;color:#64748B;font-weight:600;">自动保存在本机浏览器</span></h3>
-        <div class="grid2">
-          <label class="fld">视觉主题
-            <select id="f_theme" onchange="syncAndPreview()">
-              <option value="tech">tech · 深海蓝（研发/AI/产品）</option>
-              <option value="classic">classic · 商务黑灰（通用/大厂/学术）</option>
-              <option value="minimal">minimal · 雅致青灰（运营/设计/市场）</option>
-              <option value="formal">formal · 经典表格（国企/银行/央企）</option>
-            </select>
-          </label>
-          <label class="fld">求职类型
-            <select id="f_ctype" onchange="syncAndPreview()">
-              <option value="experienced">社招（经历优先）</option>
-              <option value="campus">校招/应届生（教育置顶）</option>
-            </select>
-          </label>
-          <label class="fld">页数模式
-            <select id="f_pages" onchange="syncAndPreview()">
-              <option value="1">严格 1 页 A4（校招 / 5年以内推荐）</option>
-              <option value="2">允许 2 页 A4（资深专家 / 医疗 / 科研）</option>
-            </select>
-          </label>
-          <label class="fld">一键隐私脱敏
-            <select id="f_anon" onchange="syncAndPreview()">
-              <option value="0">关闭（正式投递版）</option>
-              <option value="1">开启（小红书/牛客求评脱敏版）</option>
-            </select>
-          </label>
-        </div>
-        <div class="switch-row">
-          <label class="mini-btn" style="cursor:pointer;">上传一寸证件照 <input type="file" accept=".jpg,.jpeg,.png,.webp" style="display:none;" onchange="handlePhoto(this)" /></label>
-          <button class="mini-btn danger" onclick="clearPhoto()">移除证件照</button>
-          <button class="mini-btn" onclick="resetStorage()">重置为当前模板</button>
-        </div>
-      </div>
-
-      <div class="panel">
-        <h3>基本信息</h3>
-        <div class="grid2">
-          <label class="fld">姓名<input type="text" id="b_name" oninput="debouncedPreview()" /></label>
-          <label class="fld">求职意向<input type="text" id="b_target_role" oninput="debouncedPreview()" /></label>
-          <label class="fld">工作年限（社招）<input type="text" id="b_years_of_exp" placeholder="如：3年经验" oninput="debouncedPreview()" /></label>
-          <label class="fld">学历摘要<input type="text" id="b_education_brief" placeholder="如：统招本科·计算机" oninput="debouncedPreview()" /></label>
-          <label class="fld">所在城市<input type="text" id="b_city" oninput="debouncedPreview()" /></label>
-          <label class="fld">政治面貌/年龄（可选）<input type="text" id="b_political_status" placeholder="如：中共党员 / 26岁" oninput="debouncedPreview()" /></label>
-          <label class="fld">手机号<input type="text" id="b_phone" oninput="debouncedPreview()" /></label>
-          <label class="fld">邮箱<input type="text" id="b_email" oninput="debouncedPreview()" /></label>
-          <label class="fld">到岗状态<input type="text" id="b_status" oninput="debouncedPreview()" /></label>
-          <label class="fld">主页 / 作品集链接（逗号分隔）<input type="text" id="b_links" oninput="debouncedPreview()" /></label>
-        </div>
-      </div>
-
-      <div class="panel">
-        <h3>核心优势（支持 **加粗**，建议 2 行内）</h3>
-        <textarea id="f_summary" oninput="debouncedPreview()"></textarea>
-      </div>
-
-      <div class="panel">
-        <h3>工作 / 实习经历 <button class="mini-btn" onclick="addExp()">+ 新增经历</button></h3>
-        <div id="expList" style="display:flex;flex-direction:column;gap:10px;"></div>
-      </div>
-
-      <div class="panel">
-        <h3>核心项目 / 业绩案例 <button class="mini-btn" onclick="addProj()">+ 新增项目</button></h3>
-        <div id="projList" style="display:flex;flex-direction:column;gap:10px;"></div>
-      </div>
-
-      <div class="panel">
-        <h3>专业技能与资质 <button class="mini-btn" onclick="addSkill()">+ 新增分类</button></h3>
-        <div id="skillList" style="display:flex;flex-direction:column;gap:8px;"></div>
-      </div>
-
-      <div class="panel">
-        <h3>教育背景 <button class="mini-btn" onclick="addEdu()">+ 新增学历</button></h3>
-        <div id="eduList" style="display:flex;flex-direction:column;gap:8px;"></div>
-      </div>
-
-      <div class="panel">
-        <h3>自定义模块（论文 / 专利 / 资格证书 / 作品集） <button class="mini-btn" onclick="addCustomSec()">+ 新增模块</button></h3>
-        <div id="customList" style="display:flex;flex-direction:column;gap:8px;"></div>
-      </div>
-    </div>
-
-    <div class="preview-pane">
-      <div class="preview-bar">
-        <span>实时 A4 排版预览（与本地脚本完全一致的 4 套引擎）</span>
-        <span class="fit-badge fit-ok" id="fitBadge">正在排版...</span>
-      </div>
-      <div class="print-tip">
-        💡 <strong>零安装导 PDF 指南</strong>：点击右上角「导出高清 ATS PDF」后，在浏览器打印窗口中将目标打印机选为 <strong>「另存为 PDF」</strong>、勾选 <strong>「背景图形」</strong>（单页模式边距选「无」），即可导出 100% 可选中文字、不糊字的高清 PDF，全程不经过任何服务器。
-      </div>
-      <div class="sheet-wrap" id="sheetWrap">
-        <iframe id="previewFrame" title="简历预览"></iframe>
-      </div>
-    </div>
+  <div class="stepper">
+    <button class="step-tab active" id="tab-step1" onclick="goStep(1)">
+      <span class="step-num">1</span> 贴原简历 + JD 生成靶向 Prompt
+    </button>
+    <button class="step-tab" id="tab-step2" onclick="goStep(2)">
+      <span class="step-num">2</span> 粘回 AI 结果 · 跑零编造门禁
+      <span class="gate-dot" id="gateDot" style="display:none;"></span>
+    </button>
+    <button class="step-tab" id="tab-step3" onclick="goStep(3)">
+      <span class="step-num">3</span> 《求职作战看板》&amp; 定制 ATS PDF
+    </button>
   </div>
+
+  <!-- STEP 1: Raw Resume + JD + Industry Pack -> Prompt Generator -->
+  <section class="stage active" id="stage1">
+    <div class="banner">
+      <p><strong>不用装 Python / CLI，也能用全套 CN-Resume-Ops 核心能力：</strong>把你的旧简历和目标岗位 JD 贴在下方（仅存你自己的浏览器内存，绝不上传），选对应行业规则包，一键复制专属「零编造靶向分析 Prompt」发给你常用的任意大模型（DeepSeek / Kimi / 豆包 / ChatGPT / Claude），再把 AI 回复粘进第 2 步，本页会用<strong>代码级门禁自动抓出 AI 编造的数据与假暗坑</strong>，并渲染作战看板与 ATS PDF。</p>
+      <button class="btn primary" onclick="copyPrompt()">📋 一键复制靶向分析 Prompt</button>
+    </div>
+
+    <div class="card">
+      <h2>1. 选择目标行业规则包与模式（决定 AI 的诊断视角与改写规范）</h2>
+      <div class="grid3">
+        <label class="fld">所属行业规则包（对应仓库 packs/）
+          <select id="p_pack" onchange="rebuildPrompt()">
+            <option value="internet_tech">互联网研发 / AI / 算法 / 测试 / 产品（tech · 1页）</option>
+            <option value="ops_design_media">运营 / 新媒体 / 市场 / 设计 / 跨境（minimal · 1页）</option>
+            <option value="sales_bd">销售 / 政企大客户 KA / BD / 客户成功（classic · 1页）</option>
+            <option value="finance_legal_eng">财务 / 审计 / 法务 / 制造 / 供应链 / 工程（classic · 1页）</option>
+            <option value="soe_bank_academic">国企 / 银行 / 医疗 / 科研学术 / 教师（formal/classic · 1-2页）</option>
+          </select>
+        </label>
+        <label class="fld">求职阶段
+          <select id="p_ctype" onchange="rebuildPrompt()">
+            <option value="experienced">社招（经历与量化成果优先）</option>
+            <option value="campus">校招 / 应届生（教育背景置顶 + 实习经历）</option>
+          </select>
+        </label>
+        <label class="fld">目标页数上限
+          <select id="p_pages" onchange="rebuildPrompt()">
+            <option value="1">严格 1 页 A4（校招 / 5年以内推荐）</option>
+            <option value="2">允许 2 页 A4（资深管理 / 医疗 / 科研学术）</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>2. 粘贴你的原始简历 / 主档案文本 <span style="font-size:12px;color:#64748B;font-weight:600;">第 2 步质检门禁将以此作为“真实事实底本”</span></h2>
+        <textarea class="tall" id="rawResumeInput" placeholder="直接复制粘贴你的旧简历文字（Word/PDF 复制出来的纯文本即可）..." oninput="rebuildPrompt()"></textarea>
+      </div>
+      <div class="card">
+        <h2>3. 粘贴目标岗位 JD 原文 <span style="font-size:12px;color:#64748B;font-weight:600;">第 2 步将核验 AI 抓出的暗坑引文是否真实出自此处</span></h2>
+        <textarea class="tall" id="targetJdInput" placeholder="从 BOSS直聘 / 拉勾 / 官网直接复制完整岗位职责与任职要求..." oninput="rebuildPrompt()"></textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        4. 已生成的专属靶向分析 Prompt（内置零编造铁律 + 行业规则 + JSON 结构契约）
+        <span style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn primary" onclick="copyPrompt()">📋 一键复制给 DeepSeek / Kimi / ChatGPT</button>
+          <button class="btn light" onclick="goStep(2)">我已拿到 AI 回复，去第 2 步质检 →</button>
+        </span>
+      </h2>
+      <div class="prompt-preview" id="promptBox"></div>
+    </div>
+  </section>
+
+  <!-- STEP 2: Paste AI JSON -> Client-Side Anti-Hallucination & JD Quote Gate -->
+  <section class="stage" id="stage2">
+    <div class="banner">
+      <p><strong>代码级防幻觉门禁（与 Python 版 verify_resume.py 同源逻辑）：</strong>把大模型返回的内容整段粘贴进来（不用手动删 markdown 代码块），点击「执行本地质检并生成交付物」。如果 AI 偷偷编造公司名、年份、量化数字、把“熟悉”吹成“精通”或脑补假 JD 暗坑，门禁会<strong>当场红牌拦截并指出具体问题</strong>。</p>
+      <span style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn primary" onclick="runParseAndGate(true)">🔍 执行本地质检并进入交付看板</button>
+        <button class="btn danger-light" onclick="injectHallucinationDemo()">🧪 故意注入 AI 造假数据测试拦截</button>
+      </span>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>
+          粘贴大模型返回的 JSON（或完整回复文本）
+          <button class="mini-btn" onclick="formatJsonInput()">格式化 JSON</button>
+        </h2>
+        <textarea class="tall mono" id="aiJsonInput" style="min-height:360px;" placeholder='粘贴包含 {"resume": {...}, "report": {...}} 的 AI 回复，或仅粘贴单个 tailored_resume.json...'></textarea>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn primary" onclick="runParseAndGate(false)">只跑质检门禁</button>
+          <button class="btn green" onclick="runParseAndGate(true)">质检并查看作战看板 &amp; PDF →</button>
+          <button class="btn light" onclick="exportBundleJson()">导出当前 JSON 备份</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          本地代码级质检体检单（7 项红线门禁）
+          <span id="gateTime" style="font-size:12px;color:#64748B;font-weight:600;">尚未运行</span>
+        </h2>
+        <div id="gateResultBox">
+          <div class="gate-item info">
+            <strong>等待输入：</strong>粘贴 AI 回复后点击「执行本地质检」，这里会逐条核验：
+            <br/>1) 零编造核验（公司名 / 学校 / 学历 / 起止年份是否真在原简历）
+            <br/>2) 防隐性拔高（是否擅自把“熟悉”改成<code>精通</code> / <code>主导</code> / <code>P50/P99</code> / <code>全栈</code>）
+            <br/>3) 量化指标一致性（无中生有数字一律红牌；同量纲合法换算如 <code>180/120 → 150%</code> 自动放行）
+            <br/>4) 正式投递零草稿占位符（拦截 <code>[待补充]</code> / <code>TODO</code> / <code>XX%</code>）
+            <br/>5) 五维加权总分算术复核
+            <br/>6) JD 暗坑引文原文防脑补核验 + 提问轮次枚举校验
+            <br/>7) BOSS直聘话术 ≤120 字及防穿帮词校验
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 3: Interactive Battle Dashboard + Tailored ATS PDF (with optional tweak drawer) -->
+  <section class="stage full" id="stage3">
+    <div class="out-bar">
+      <div class="out-tabs">
+        <button class="otab active" id="otab-report" onclick="switchOutView('report')">📊 《求职作战看板》（五维雷达 / JD排雷 / Diff / 话术 / 面试题）</button>
+        <button class="otab" id="otab-pdf" onclick="switchOutView('pdf')">📄 靶向定制 ATS PDF（4套皮肤 / 脱敏 / 可选微调）</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button class="btn" id="btnToggleDrawer" style="display:none;" onclick="toggleDrawer()">✏️ 展开/收起措辞微调</button>
+        <button class="btn primary" id="btnPrintPdf" style="display:none;" onclick="printPdf(false)">导出高清 ATS PDF</button>
+        <button class="btn green" id="btnPrintAnon" style="display:none;" onclick="printPdf(true)">导出脱敏分享 PDF</button>
+        <button class="btn" id="btnPrintReport" onclick="printReport()">打印 / 导出背题看板</button>
+      </div>
+    </div>
+
+    <!-- Output View A: Interactive Battle Report -->
+    <div class="out-panel active" id="out-report">
+      <div class="report-shell">
+        <iframe id="reportFrame" title="交互式求职作战看板"></iframe>
+      </div>
+    </div>
+
+    <!-- Output View B: Tailored PDF Preview + Collapsible Tweak Drawer -->
+    <div class="out-panel" id="out-pdf">
+      <div class="pdf-workspace no-drawer" id="pdfWorkspace">
+        <div class="drawer">
+          <div class="mini-panel">
+            <h3>快速排版参数</h3>
+            <div class="grid2">
+              <label class="fld">皮肤主题
+                <select id="f_theme" onchange="syncResumeFromForm()">
+                  <option value="tech">tech · 深海蓝（研发/AI）</option>
+                  <option value="classic">classic · 商务黑灰（通用/学术）</option>
+                  <option value="minimal">minimal · 雅致青灰（运营/设计）</option>
+                  <option value="formal">formal · 经典表格（国企/银行）</option>
+                </select>
+              </label>
+              <label class="fld">求职类型
+                <select id="f_ctype" onchange="syncResumeFromForm()">
+                  <option value="experienced">社招（经历优先）</option>
+                  <option value="campus">校招（教育置顶）</option>
+                </select>
+              </label>
+              <label class="fld">页数上限
+                <select id="f_pages" onchange="syncResumeFromForm()">
+                  <option value="1">严格 1 页 A4</option>
+                  <option value="2">允许 2 页 A4</option>
+                </select>
+              </label>
+              <label class="fld">一键脱敏预览
+                <select id="f_anon" onchange="syncResumeFromForm()">
+                  <option value="0">正式投递版</option>
+                  <option value="1">脱敏求助版</option>
+                </select>
+              </label>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+              <label class="mini-btn" style="cursor:pointer;">上传一寸证件照 <input type="file" accept=".jpg,.jpeg,.png,.webp" style="display:none;" onchange="handlePhoto(this)" /></label>
+              <button class="mini-btn danger" onclick="clearPhoto()">移除证件照</button>
+              <button class="mini-btn" onclick="reRunGateAfterEdit()">重新跑质检门禁</button>
+            </div>
+          </div>
+
+          <div class="mini-panel">
+            <h3>基本信息微调</h3>
+            <div class="grid2">
+              <label class="fld">姓名<input type="text" id="b_name" oninput="debouncedFormSync()" /></label>
+              <label class="fld">求职意向<input type="text" id="b_target_role" oninput="debouncedFormSync()" /></label>
+              <label class="fld">工作年限<input type="text" id="b_years_of_exp" oninput="debouncedFormSync()" /></label>
+              <label class="fld">学历摘要<input type="text" id="b_education_brief" oninput="debouncedFormSync()" /></label>
+              <label class="fld">城市<input type="text" id="b_city" oninput="debouncedFormSync()" /></label>
+              <label class="fld">政治面貌/年龄<input type="text" id="b_political_status" oninput="debouncedFormSync()" /></label>
+              <label class="fld">手机号<input type="text" id="b_phone" oninput="debouncedFormSync()" /></label>
+              <label class="fld">邮箱<input type="text" id="b_email" oninput="debouncedFormSync()" /></label>
+              <label class="fld">状态<input type="text" id="b_status" oninput="debouncedFormSync()" /></label>
+              <label class="fld">主页链接<input type="text" id="b_links" oninput="debouncedFormSync()" /></label>
+            </div>
+          </div>
+
+          <div class="mini-panel">
+            <h3>核心优势（支持 **加粗**）</h3>
+            <textarea id="f_summary" oninput="debouncedFormSync()"></textarea>
+          </div>
+          <div class="mini-panel">
+            <h3>工作 / 实习经历 <button class="mini-btn" onclick="addExp()">+ 新增</button></h3>
+            <div id="expList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+          <div class="mini-panel">
+            <h3>核心项目 <button class="mini-btn" onclick="addProj()">+ 新增</button></h3>
+            <div id="projList" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+          <div class="mini-panel">
+            <h3>专业技能 <button class="mini-btn" onclick="addSkill()">+ 新增</button></h3>
+            <div id="skillList" style="display:flex;flex-direction:column;gap:6px;"></div>
+          </div>
+          <div class="mini-panel">
+            <h3>教育背景 <button class="mini-btn" onclick="addEdu()">+ 新增</button></h3>
+            <div id="eduList" style="display:flex;flex-direction:column;gap:6px;"></div>
+          </div>
+          <div class="mini-panel">
+            <h3>自定义模块（论文/专利/证书） <button class="mini-btn" onclick="addCustomSec()">+ 新增</button></h3>
+            <div id="customList" style="display:flex;flex-direction:column;gap:6px;"></div>
+          </div>
+        </div>
+
+        <div class="preview-pane">
+          <div class="preview-bar">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <span>实时靶向定制 PDF</span>
+              <select style="width:auto;padding:4px 8px;font-size:12px;background:#0F172A;color:#F8FAFC;border-color:rgba(255,255,255,0.22);" id="quickTheme" onchange="document.getElementById('f_theme').value=this.value;syncResumeFromForm();">
+                <option value="tech">皮肤：tech 深海蓝</option>
+                <option value="classic">皮肤：classic 商务黑灰</option>
+                <option value="minimal">皮肤：minimal 雅致青灰</option>
+                <option value="formal">皮肤：formal 国企表格</option>
+              </select>
+              <select style="width:auto;padding:4px 8px;font-size:12px;background:#0F172A;color:#F8FAFC;border-color:rgba(255,255,255,0.22);" id="quickAnon" onchange="document.getElementById('f_anon').value=this.value;syncResumeFromForm();">
+                <option value="0">正式投递版</option>
+                <option value="1">一键脱敏求助版</option>
+              </select>
+            </div>
+            <span class="fit-badge fit-ok" id="fitBadge">等待生成...</span>
+          </div>
+          <div class="print-tip">
+            💡 <strong>导出高清 ATS PDF</strong>：点右上角「导出高清 ATS PDF」→ 目标打印机选<strong>「另存为 PDF」</strong>→ 勾选<strong>「背景图形」</strong>（1页模式边距选「无」），文字 100% 可选中且全程不上传服务器。
+          </div>
+          <div class="sheet-wrap" id="sheetWrap">
+            <iframe id="previewFrame" title="靶向定制简历预览"></iframe>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <div class="toast" id="toast"></div>
 
 <script>
-const STORAGE_KEY = "cn_resume_ops_studio_v2";
+const PACK_RULES = {
+  internet_tech: {
+    name: "互联网研发 / AI / 算法 / 测试 / 产品",
+    theme: "tech",
+    rules: "重点突出技术架构选型、并发/延迟/准确率等工程指标与业务闭环；严禁将“了解/熟悉”拔高为“精通”，严禁将平均耗时偷改为 P50/P99；排雷重点检查“一人三岗”、高绩效压薪、大小周/隐性996。"
+  },
+  ops_design_media: {
+    name: "运营 / 新媒体 / 市场 / 设计 / 跨境电商",
+    theme: "minimal",
+    rules: "重点突出内容爆款率、CTR/ROI/转化率与可复用 SOP；若有作品集链接放在页眉或 custom_sections；严禁把团队整体 GMV 吹成个人独立业绩；排雷重点检查无底薪纯提成、随时响应热点不调休。"
+  },
+  sales_bd: {
+    name: "销售 / 政企大客户 KA / BD / 客户成功",
+    theme: "classic",
+    rules: "重点突出年度回款额、目标完成率、客单价、续费率与招投标控标经验；允许基于原简历同量纲数字做合法完成率换算；排雷重点检查提成阶梯不透明、画饼期权、无保底压力。"
+  },
+  finance_legal_eng: {
+    name: "财务 / 审计 / 法务 / 制造 / 供应链 / 工程",
+    theme: "classic",
+    rules: "将 CPA/法考/中级会计师/一级建造师等硬资质放显眼位置（或 custom_sections）；重点突出合规零差错、账期/降本/良率/交付周期改善；严禁虚构未持有的执业证书。"
+  },
+  soe_bank_academic: {
+    name: "国企 / 银行 / 医疗 / 科研学术 / 教师",
+    theme: "formal",
+    rules: "国企/银行校招默认推荐 formal 表格式 + 教育置顶 + 政治面貌；医疗/科研学术可开启 2 页模式并在 custom_sections 单独列代表性论文（一作/共一/IF）、国自然课题编号、发明专利与执业医师证；话术优先给邮件自荐/网申开放题而非仅 BOSS 话术。"
+  }
+};
+
+const DEMO_RAW = `陈远航
+手机：138-0013-8000 | 邮箱：chenyh.dev@example.com | 杭州 | 3年经验 | 在职·1个月内到岗
+GitHub: github.com/chenyh-dev
+
+教育背景：
+2018.09 - 2022.06 杭州电子科技大学 计算机科学与技术 统招本科（校级二等奖学金）
+
+工作经历：
+2023.04 - 至今 云帆数据科技有限公司 Python 后端与 AI 应用开发工程师（杭州）
+1. 负责企业客服知识库问答与合同初审系统的后端接口和大模型应用链路开发，日均承载 4000 次业务查询。
+2. 协同产品与测试完成 18 个内部业务工具的 Function Calling 接入和上线运维。
+3. 优化知识库文档解析与混合检索（BM25 + 向量召回 + Rerank），将 300 条高频评测集回答准确率从 62% 提升至 81%，端到端平均响应耗时从 3.6 秒压缩至 1.8 秒。
+
+2022.07 - 2023.03 星河互联软件有限公司 Python 开发工程师（杭州）
+1. 参与电商订单与报表后台开发，使用 FastAPI、PostgreSQL、Redis 完成查询接口重构，接口耗时下降约 45%。
+
+技能：熟悉 Python、FastAPI、PostgreSQL、Redis、Docker、RAG 架构、Function Calling、Qdrant；英语 CET-6。`;
+
+const DEMO_JD = `岗位名称：AI Agent 应用开发工程师
+公司：某 AI SaaS 科技公司（杭州·余杭区）
+薪资：22-35K（结构为固定底薪+高额季度绩效，绩效占比40%）
+
+岗位职责：
+1. 负责企业级知识库 RAG 与多 Agent 工作流引擎架构设计与核心开发；
+2. 负责业务工具接入、效果评测体系建设以及线上延迟与成本优化；
+3. 需同时兼顾前端 React 交互界面联调及开源大模型微调（SFT）与 K8s 私有化部署。
+
+任职要求：
+1. 统招本科及以上学历，3 年以上 Python 后端或 LLM 应用落地经验；
+2. 熟悉 FastAPI、RAG 检索优化与 Function Calling，有真实线上调优量化案例者优先；
+3. 创业团队节奏快，能适应弹性工作制与冲刺期加班，抗压能力强。`;
+
+const DEMO_BUNDLE = {
+  resume: {
+    theme: "tech",
+    candidate_type: "experienced",
+    max_pages: 1,
+    basic: {
+      name: "陈远航",
+      target_role: "AI Agent 应用开发工程师",
+      years_of_exp: "3年经验",
+      education_brief: "统招本科·计算机科学与技术",
+      city: "杭州",
+      status: "在职·1个月内到岗",
+      phone: "138-0013-8000",
+      email: "chenyh.dev@example.com",
+      links: ["github.com/chenyh-dev"]
+    },
+    summary: "3 年 Python 后端与 LLM 应用落地经验，熟悉 FastAPI、RAG 混合检索与 Function Calling；曾将 300 条评测集回答准确率从 **62% 提升至 81%**，平均响应耗时从 **3.6s 压降至 1.8s**（提速 **50%**）。",
+    experience: [
+      {
+        company: "云帆数据科技有限公司",
+        role: "Python 后端与 AI 应用开发工程师",
+        period: "2023.04 - 至今",
+        location: "杭州",
+        bullets: [
+          "负责企业客服知识库问答与合同初审系统后端接口及大模型链路开发，日均稳定承载 **4000 次**业务查询。",
+          "协同产品与测试完成 **18 个**内部业务工具的 Function Calling 接入与上线运维，保障业务链路平稳交付。"
+        ]
+      },
+      {
+        company: "星河互联软件有限公司",
+        role: "Python 开发工程师",
+        period: "2022.07 - 2023.03",
+        location: "杭州",
+        bullets: [
+          "参与电商订单与报表后台开发，基于 FastAPI + PostgreSQL + Redis 重构核心查询接口，接口耗时下降约 **45%**。"
+        ]
+      }
+    ],
+    projects: [
+      {
+        name: "企业级知识库 RAG 检索优化与效果评测体系",
+        role: "核心开发",
+        period: "2023.04 - 至今",
+        tech_stack: "Python · FastAPI · Qdrant · BM25 · Rerank",
+        bullets: [
+          "针对文档解析失真与召回偏差，落地 BM25 + 向量混合检索及 Rerank 重排策略，将 **300 条**高频评测集准确率由 **62% 提升至 81%**。",
+          "重构检索与问答执行链路，将端到端平均响应耗时从 **3.6 秒压缩至 1.8 秒**，显著改善一线客服交互体验。"
+        ]
+      }
+    ],
+    skills: [
+      { category: "后端与基础设施", items: "熟悉 Python、FastAPI、PostgreSQL、Redis、Docker" },
+      { category: "大模型应用开发", items: "熟悉 RAG 架构、Function Calling、混合检索与 Qdrant 向量数据库" },
+      { category: "语言能力", items: "英语 CET-6，可流畅阅读英文技术文档" }
+    ],
+    education: [
+      { school: "杭州电子科技大学", degree: "统招本科", major: "计算机科学与技术", period: "2018.09 - 2022.06", honors: "校级二等奖学金" }
+    ],
+    custom_sections: []
+  },
+  report: {
+    meta: { candidate_name: "陈远航", target_company: "某 AI SaaS 科技公司", target_role: "AI Agent 应用开发工程师", generated_at: "2026-12-16" },
+    overall_score: 3.9,
+    verdict: "谨慎投递（建议面试核实 3 项暗坑后再定）",
+    verdict_reason: "Python/FastAPI/RAG/Function Calling 主链路高度契合且量化数据扎实；但 JD 存在“一人三岗（兼前端+微调+K8s）”与“40%高绩效压底薪”风险，务必在对应轮次核清边界。",
+    dimensions: [
+      { name: "核心技能命中率", weight: "30%", score: 4.0, comment: "Python/FastAPI/RAG/Function Calling 全命中，缺 React 与 SFT/K8s。" },
+      { name: "业务场景契合度", weight: "25%", score: 4.2, comment: "企业级知识库问答与合同审阅完全贴合 AI SaaS 场景。" },
+      { name: "职级年限匹配", weight: "20%", score: 4.0, comment: "3 年经验达标，统招本科计算机对口。" },
+      { name: "量化成果稀缺度", weight: "15%", score: 4.0, comment: "62%→81% 准确率、3.6s→1.8s 延迟压缩说服力强。" },
+      { name: "硬性门槛合规度", weight: "10%", score: 2.2, comment: "原简历无 React 前端、大模型 SFT 与 K8s 私有化部署实据。" }
+    ],
+    red_flags: [
+      {
+        level: "high",
+        ask_stage: "业务/技术面",
+        quote: "需同时兼顾前端 React 交互界面联调及开源大模型微调（SFT）与 K8s 私有化部署",
+        risk: "典型“一人三岗”全栈超载信号，入职后极易沦为无边界救火队员。",
+        verify_question: "想请教一下，目前团队里 RAG 后端、前端和模型微调的精力配比大概是怎样的？我过往主要聚焦后端和 Agent 链路，这几个方向分别有专职同学协作吗？"
+      },
+      {
+        level: "high",
+        ask_stage: "HR面/谈薪环节",
+        quote: "结构为固定底薪+高额季度绩效，绩效占比40%",
+        risk: "40% 浮薪占比偏高，实际到手月薪与社保公积金基数可能大幅缩水。",
+        verify_question: "方便了解一下岗位薪资中固定底薪与季度绩效的考核挂钩标准吗？过往团队平均绩效系数大概在什么区间？"
+      },
+      {
+        level: "medium",
+        ask_stage: "HR面/谈薪环节",
+        quote: "能适应弹性工作制与冲刺期加班",
+        risk: "常见隐性加班委婉表述，需确认项目冲刺频率与调休机制。",
+        verify_question: "想了解下咱们团队正常的上下班弹性节奏是怎样的，大版本交付冲刺期一般多久一次？"
+      }
+    ],
+    gaps_and_placeholders: [
+      { gap: "缺少开源模型 SFT 微调与 K8s 私有化部署经验", action: "严禁在简历中编造；面试时可诚实说明主攻应用层与检索编排，并展示过往 Docker 容器化与快速补齐能力。" }
+    ],
+    diff_highlights: [
+      { section: "核心优势 & 量化表达", before: "3.6 秒压缩至 1.8 秒（埋在工作经历第 3 条）", after: "置顶至首屏核心优势，并基于原简历同量纲换算补充“提速 50%”", why: "HR 初筛只有 6 秒，核心 RAG 调优量化战绩必须一眼看到，同时严守零编造不偷改 P50/P99。" }
+    ],
+    boss_messages: [
+      { style: "发给 HR（≤80字）", message: "您好，杭州 3 年 Python+LLM 应用开发，做过日均 4000 次企业 RAG 知识库（准确率 62%→81%，响应 1.8s）与 18 个工具接入，方便发份简历吗？" },
+      { style: "发给技术 Leader（≤100字）", message: "您好，3 年 Python/FastAPI 后端，近两年主攻企业级 RAG（BM25+向量+Rerank 评测集准确率 62%→81%，耗时 3.6s→1.8s）与 Function Calling 落地，想交流下该岗，方便发简历吗？" },
+      { style: "极简破冰（≤60字）", message: "您好，杭州 3 年 Python/RAG 应用开发，有 62%→81% 知识库调优与 18 个工具接入实绩，方便看下简历吗？" }
+    ],
+    extra_scripts: [
+      { scene: "24小时已读不回体面捞人", message: "您好，不好意思打扰，看到贵司该岗非常看重企业级 RAG 准确率与延迟优化，我正好有把评测集从 62% 提到 81%、耗时减半的完整复盘，如方便可发一份简历供参考。" },
+      { scene: "防压薪期望薪资应答", message: "我主要看综合年包和固定底薪占比，结合目前市场与岗位范围，期望总包与岗位中位匹配；具体的固定与绩效拆解我们可以等业务面互认后再细聊。" }
+    ],
+    interview_qa: [
+      {
+        question: "你把 300 条评测集准确率从 62% 提到 81%，坏案例主要分哪几类？BM25 和 Rerank 各自贡献了多少？",
+        trap: "核验你是真调过 RAG 还是只调了个现成 API。",
+        star_outline: "按分块截断、专业术语召回漏检、上下文噪声三类拆解；讲清评测集如何从真实客服日志抽样及消融对比过程。",
+        follow_up: "剩下 19% 没解决的案例为什么没继续往上做？",
+        red_line: "严禁编造未测过的消融精确百分比，没测过就诚实说总体提升口径。"
+      },
+      {
+        question: "JD 要求兼顾 SFT 模型微调和 K8s 私有化部署，你简历里没有这两块，入职后怎么接住？",
+        trap: "考察短板诚实度与学习边界。",
+        star_outline: "直接承认过往聚焦应用层 RAG/Agent 与 Docker 部署，不装懂；先反问团队这两块的真实占比，再结合自己从纯后端转 AI 应用的上手案例说明学习路径。",
+        follow_up: "如果要你判断一个场景该用 RAG 还是 SFT，你怎么选？",
+        red_line: "绝不临时编造自己跑过 LoRA 微调。"
+      }
+    ]
+  }
+};
+
 const THEMES = {
   classic: { primary: "#111827", accent: "#1F2937", muted: "#4B5563", rule: "#111827", tag_bg: "#F3F4F6", tag_fg: "#111827" },
   tech:    { primary: "#0F172A", accent: "#1D4ED8", muted: "#475569", rule: "#1D4ED8", tag_bg: "#EFF6FF", tag_fg: "#1E40AF" },
@@ -232,215 +642,10 @@ const THEMES = {
   formal:  { primary: "#0F172A", accent: "#1E3A5F", muted: "#475569", rule: "#1E3A5F", tag_bg: "#F1F5F9", tag_fg: "#1E3A5F" }
 };
 
-const TEMPLATES = {
-  tech: {
-    theme: "tech", candidate_type: "experienced", max_pages: 1,
-    basic: {
-      name: "陈远航", target_role: "AI Agent 应用开发工程师", years_of_exp: "3年经验",
-      education_brief: "统招本科·计算机科学与技术", city: "杭州", status: "在职·可随时到岗",
-      phone: "138-0013-8000", email: "chenyh.dev@example.com", links: ["github.com/chenyh-dev"]
-    },
-    summary: "3 年 Python 后端与 LLM 应用落地经验，熟悉 FastAPI、RAG 检索优化与工具编排；曾将企业知识库回答准确率由 **62% 提升至 81%**，平均响应耗时降至 **1.8s**。",
-    experience: [{
-      company: "云帆数据科技有限公司", role: "Python 后端与 AI 应用开发工程师", period: "2023.04 - 至今", location: "杭州",
-      bullets: [
-        "负责企业客服与合同审阅系统的后端接口及大模型应用链路开发，日均稳定承载 **4000+ 次**业务查询。",
-        "协同产品与测试团队完成 **18 个**内部业务工具的 Function Calling 接入与上线运维，保障服务平稳运行。"
-      ]
-    }, {
-      company: "星河互联软件有限公司", role: "Python 开发工程师", period: "2022.07 - 2023.03", location: "杭州",
-      bullets: [
-        "参与电商订单与报表后台开发，使用 FastAPI + PostgreSQL + Redis 完成核心查询接口重构与缓存优化。"
-      ]
-    }],
-    projects: [{
-      name: "企业级多源知识库 RAG 与自动评测体系", role: "核心开发", period: "2024.02 - 2024.11", tech_stack: "Python · FastAPI · Qdrant · BGE",
-      bullets: [
-        "采用混合检索（BM25 + 向量召回）与 Rerank 重排策略，将 300 条高频客服评测集准确率从 **62% 提升至 81%**。",
-        "引入异步并发检索与热点问答缓存，将端到端平均响应耗时从 **3.6s 压缩至 1.8s**。"
-      ]
-    }],
-    skills: [
-      { category: "编程语言与后端", items: "Python、FastAPI、PostgreSQL、Redis、Docker" },
-      { category: "大模型应用开发", items: "RAG 架构、Function Calling、Prompt Engineering、向量检索（Qdrant）" },
-      { category: "语言能力", items: "英语 CET-6，可流畅阅读英文技术文档与论文" }
-    ],
-    education: [{ school: "杭州电子科技大学", degree: "统招本科", major: "计算机科学与技术", period: "2018.09 - 2022.06", honors: "校级二等奖学金" }],
-    custom_sections: []
-  },
-  ops: {
-    theme: "minimal", candidate_type: "experienced", max_pages: 1,
-    basic: {
-      name: "林清禾", target_role: "小红书增长运营", years_of_exp: "3年经验",
-      education_brief: "统招本科·新闻传播学", city: "上海", status: "在职·两周内到岗",
-      phone: "139-2201-8890", email: "linqinghe@example.com", links: ["作品集：Notion/小红书爆文复盘集"]
-    },
-    summary: "3 年消费品与美妆赛道小红书运营经验，擅长爆文选题拆解、封面 CTR 调优与 KOC 投放闭环；累计产出 **12 篇万赞爆文**，官号自然流点击率由 **4.1% 提升至 8.2%**。",
-    experience: [{
-      company: "初见美妆品牌管理有限公司", role: "小红书内容与增长运营", period: "2023.03 - 至今", location: "上海",
-      bullets: [
-        "负责品牌小红书官号及 3 个垂类矩阵号日常内容运营，建立“痛点前置+场景化对比”封面 SOP，**CTR 从 4.1% 翻倍至 8.2%**。",
-        "搭建 200+ 垂类 KOC/腰部达人筛选与置换体系，通过千瓜数据追踪关键词占位与投流 ROI，单品大促期间搜索曝光增长 **180%**。"
-      ]
-    }, {
-      company: "微光新媒体传播有限公司", role: "新媒体内容运营", period: "2022.06 - 2023.02", location: "上海",
-      bullets: [
-        "负责快消客户双微一抖日常脚本撰写与排期复盘，累计完成 120+ 篇商业种草内容交付。"
-      ]
-    }],
-    projects: [{
-      name: "双11新品冷启动种草与私域引流专项", role: "项目负责人", period: "2024.09 - 2024.11", tech_stack: "千瓜数据 · 聚光投流 · 剪映",
-      bullets: [
-        "围绕“敏感肌换季修护”核心场景策划 30 天内容排期，单月孵化 **4 篇万赞笔记**，带动天猫旗舰店新品搜索成交转化显著提升。"
-      ]
-    }],
-    skills: [
-      { category: "数据分析与投放", items: "千瓜、灰豚、小红书聚光后台、Excel 透视表" },
-      { category: "内容制作工具", items: "剪映专业版、Figma 基础作图、秀米、违禁词合规审核" }
-    ],
-    education: [{ school: "上海大学", degree: "统招本科", major: "新闻传播学", period: "2018.09 - 2022.06", honors: "优秀毕业生" }],
-    custom_sections: []
-  },
-  soe: {
-    theme: "formal", candidate_type: "campus", max_pages: 1,
-    basic: {
-      name: "周明远", target_role: "总行金融管培生（2027届校招）", years_of_exp: "2027届应届硕士",
-      education_brief: "硕士研究生·金融学", city: "南京", political_status: "中共党员",
-      phone: "136-1120-5509", email: "zhoumy@example.edu.cn", status: "可提前实习", links: []
-    },
-    summary: "金融学应届硕士、中共党员，GPA 专业前 **12%**，通过 **CFA 二级**与银行/证券从业资格；具备国有大行公司金融部与头部券商行研实习经历，熟悉企业财报尽调与授信分析。",
-    education: [
-      { school: "南京大学", degree: "硕士研究生", major: "金融学", period: "2024.09 - 2027.06", honors: "GPA 3.82/4.0（前 12%）· 一等学业奖学金 · 院研究生会副主席" },
-      { school: "东南大学", degree: "统招本科", major: "经济学", period: "2020.09 - 2024.06", honors: "江苏省优秀毕业生 · 国家励志奖学金" }
-    ],
-    experience: [{
-      company: "中国工商银行江苏省分行（公司金融部）", role: "对公授信实习生", period: "2025.07 - 2025.10", location: "南京",
-      bullets: [
-        "协助客户经理完成 **8 家**先进制造业企业财务报表核查、现金流测算及授信尽职调查报告初稿撰写。",
-        "整理区域绿色信贷政策与存量贷后监测台账，支持季度行业风险排查会议材料汇总。"
-      ]
-    }, {
-      company: "华泰证券研究所（宏观与固收组）", role: "行研实习生", period: "2024.11 - 2025.03", location: "南京",
-      bullets: [
-        "使用 Wind 提取利率债与城投债高频数据，协助撰写 **5 篇**行业专题周报并搭建数据自动化更新模板。"
-      ]
-    }],
-    projects: [{
-      name: "长三角专精特新企业融资约束与信贷风险研究", role: "课题核心成员", period: "2025.01 - 2025.09", tech_stack: "Wind · Stata · Python",
-      bullets: [
-        "基于 600+ 家样本企业财务面板数据构建违约预警实证模型，形成研究报告并入选学院年度优秀调研成果。"
-      ]
-    }],
-    skills: [
-      { category: "资格证书", items: "CFA 二级通过、银行从业资格（公司信贷）、证券从业资格、英语 CET-6（598分）" },
-      { category: "工具与技能", items: "Wind 金融终端、Excel 财务建模、Stata、Python 数据处理" }
-    ],
-    custom_sections: []
-  },
-  academic: {
-    theme: "classic", candidate_type: "experienced", max_pages: 2,
-    basic: {
-      name: "沈知微", target_role: "临床科研副研究员 / 三甲医院专职科研岗", years_of_exp: "博士后出站 · 6年科研",
-      education_brief: "医学博士·肿瘤生物学", city: "上海", political_status: "中共党员",
-      phone: "137-6408-9921", email: "shenzw.med@example.edu.cn", status: "博士后即将出站", links: ["ORCID: 0000-0002-1234-5678"]
-    },
-    summary: "肿瘤生物学博士、临床医学博士后，聚焦单细胞多组学与免疫微环境耐药机制研究；以第一/共一作者发表 **SCI 论文 5 篇**（单篇最高 IF **14.8**），主持国家自然科学基金青年项目 **1 项**。",
-    experience: [{
-      company: "复旦大学附属某三甲医院（肿瘤研究所）", role: "专职科研博士后", period: "2023.07 - 至今", location: "上海",
-      bullets: [
-        "围绕非小细胞肺癌免疫治疗耐药机制开展队列采集与多组学分析，累计处理临床组织与外周血样本 **180+ 例**。",
-        "独立设计并执行体内外功能验证实验，协同临床科室建立标准化生物样本库与随访电子病历队列。",
-        "协助导师指导 **4 名**硕博研究生完成实验设计、生信绘图及英文论文润色，所在课题组年度考核优秀。"
-      ]
-    }, {
-      company: "上海交通大学医学院（分子医学重点实验室）", role: "博士课题研究助理", period: "2019.09 - 2023.06", location: "上海",
-      bullets: [
-        "负责肝癌代谢重编程方向分子机制研究，搭建 CRISPR/Cas9 基因编辑稳转株筛选平台，支撑 2 项国自然面上项目结题。",
-        "完成动物成瘤与药物联合治疗评价实验 12 批次，撰写 SOP 规范实验室常规流式与免疫组化流程。"
-      ]
-    }],
-    projects: [{
-      name: "国家自然科学基金青年科学基金项目（编号 8240XXXX）", role: "项目主持人", period: "2024.01 - 2026.12", tech_stack: "资助经费 30 万元 · 在研",
-      bullets: [
-        "探索肿瘤相关巨噬细胞代谢重编程介导 PD-1 耐药的调控轴，已完成单细胞测序建库与核心靶点小鼠体内验证。",
-        "阶段性成果已整理成文投稿至国际主流肿瘤学期刊（Under Review），并申请国家发明专利 **1 项**。"
-      ]
-    }, {
-      name: "上海市卫健委临床多中心队列转化研究专项", role: "核心执行骨干", period: "2023.09 - 2025.12", tech_stack: "多中心队列 · R/Seurat · 生物信息",
-      bullets: [
-        "统筹 3 家合作医院临床基线数据清洗与生存分析（KM / Cox 回归），建立预测疗效的 6 基因特征评分模型（AUC **0.84**）。"
-      ]
-    }],
-    skills: [
-      { category: "分子与细胞实验", items: "CRISPR/Cas9、ChIP-seq、Co-IP、多色流式细胞术、原代细胞培养、PDX 动物模型" },
-      { category: "生物信息与统计", items: "R（Seurat / DESeq2 / survival）、Python、SPSS、GraphPad Prism" },
-      { category: "临床与语言资质", items: "执业医师资格证、GCP 药物临床试验质量管理规范证书、英语 CET-6（612分）" }
-    ],
-    education: [
-      { school: "上海交通大学医学院", degree: "医学博士", major: "肿瘤学", period: "2019.09 - 2023.06", honors: "国家奖学金 · 上海市优秀毕业生" },
-      { school: "浙江大学医学院", degree: "医学学士", major: "临床医学（五年制）", period: "2014.09 - 2019.06", honors: "竺可桢奖学金提名" }
-    ],
-    custom_sections: [
-      {
-        title: "代表性学术论文（第一 / 共一作者）",
-        items: [
-          "**Shen Z**, Wang L, et al. Metabolic reprogramming of tumor-associated macrophages drives PD-1 blockade resistance in NSCLC. *Journal of Hematology & Oncology*, 2025, IF=14.8（JCR Q1，独立一作）.",
-          "**Shen Z**#, Li H#, et al. Single-cell transcriptomic landscape reveals immunosuppressive niches in hepatocellular carcinoma. *Cancer Research*, 2023, IF=12.5（JCR Q1，共同一作排第1）.",
-          "**Shen Z**, Chen Y, et al. Targeting lactate transport sensitizes solid tumors to immunotherapy. *Oncogene*, 2022, IF=8.0（JCR Q1，独立一作）."
-        ]
-      },
-      {
-        title: "发明专利与学术荣誉",
-        items: [
-          "国家发明专利：《一种用于预测肺癌免疫治疗疗效的生物标志物组合及试剂盒》（实审阶段，第二发明人）。",
-          "2024 年中国肿瘤学大会（CCO）青年优秀论文壁报汇报奖；担任 *Frontiers in Oncology* 审稿人。"
-        ]
-      }
-    ]
-  },
-  finance: {
-    theme: "classic", candidate_type: "experienced", max_pages: 1,
-    basic: {
-      name: "许嘉宁", target_role: "高级财务经理 / 财务BP", years_of_exp: "5年经验",
-      education_brief: "统招本科·会计学", city: "深圳", status: "在职·一月内到岗",
-      phone: "135-3099-7712", email: "xujianing.cpa@example.com", links: []
-    },
-    summary: "5 年“四大审计 + 上市制造企业财务 BP”复合背景，持 **CPA 注册会计师（全科）**与中级会计师；主导年度全面预算与月度经营分析，协助业务线降本增效并优化应收账款周转。",
-    experience: [{
-      company: "华智精密制造股份有限公司（A股上市）", role: "高级财务分析师 / 业务财务 BP", period: "2023.05 - 至今", location: "深圳",
-      bullets: [
-        "对接华南制造事业部（年营收 **4.2 亿元**），搭建月度滚动预测与毛利拆解模型，月结关账周期由 **8 个工作日缩短至 5 个工作日**。",
-        "协同供应链与销售推进应收账款账龄预警机制，将逾期 90 天以上应收占比由 **11.5% 降至 6.2%**。"
-      ]
-    }, {
-      company: "普华永道中天会计师事务所（深圳分所）", role: "高级审计员", period: "2020.09 - 2023.04", location: "深圳",
-      bullets: [
-        "参与 6 家新能源与消费电子上市公司年报审计及 IPO 专项尽调，负责收入确认、存货跌价与合并报表底稿复核。"
-      ]
-    }],
-    projects: [{
-      name: "ERP 成本核算模块升级与业财一体化上线", role: "财务侧核心对接人", period: "2024.01 - 2024.08", tech_stack: "SAP FICO · PowerBI · SQL",
-      bullets: [
-        "梳理 14 条产线标准成本与费用分摊规则，搭建 PowerBI 自动化经营看板，减少手工对账耗时约 **60%**。"
-      ]
-    }],
-    skills: [
-      { category: "财务与系统工具", items: "SAP FICO、用友 NC、PowerBI、Excel（VBA/透视建模）、SQL 基础查询" },
-      { category: "专业领域", items: "中国企业会计准则（CAS）、全面预算管理、合并报表、成本管控与业财分析" }
-    ],
-    education: [{ school: "中山大学", degree: "统招本科", major: "会计学", period: "2016.09 - 2020.06", honors: "二等奖学金" }],
-    custom_sections: [{
-      title: "核心执业资格证书",
-      items: [
-        "**中国注册会计师（CPA）全科合格**（非执业会员） · **中级会计师** · 英语 CET-6（580分）。"
-      ]
-    }]
-  }
-};
-
-let DATA = JSON.parse(JSON.stringify(TEMPLATES.tech));
+let RESUME_DATA = null;
+let REPORT_DATA = null;
 let PHOTO_DATA_URI = "";
-let timer = null;
+let formTimer = null;
 
 function toast(msg) {
   const el = document.getElementById("toast");
@@ -450,610 +655,805 @@ function toast(msg) {
   el._t = setTimeout(() => el.classList.remove("show"), 2600);
 }
 
-function escHtml(s) {
-  return String(s == null ? "" : s)
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+function goStep(n) {
+  [1, 2, 3].forEach(i => {
+    document.getElementById("stage" + i).classList.toggle("active", i === n);
+    document.getElementById("tab-step" + i).classList.toggle("active", i === n);
+  });
+  if (n === 3) {
+    if (!RESUME_DATA && !REPORT_DATA) {
+      toast("请先在第 2 步粘入 AI 结果（或点击顶部「一键载入真实案例体验」）");
+      goStep(2);
+      return;
+    }
+    renderStage3All();
+  }
 }
+
+function rebuildPrompt() {
+  const packKey = document.getElementById("p_pack").value;
+  const pack = PACK_RULES[packKey] || PACK_RULES.internet_tech;
+  const ctype = document.getElementById("p_ctype").value;
+  const pages = Number(document.getElementById("p_pages").value) >= 2 ? 2 : 1;
+  const raw = document.getElementById("rawResumeInput").value.trim() || "（请在此粘贴你的原始简历文本）";
+  const jd = document.getElementById("targetJdInput").value.trim() || "（请在此粘贴目标岗位 JD 原文）";
+
+  const prompt = `你现在执行【CN-Resume-Ops v2.0 中文靶向简历与 JD 排雷工作流】。
+【行业规则包：${pack.name}】
+${pack.rules}
+
+【绝对不可违背的铁律】
+1. 零编造：严禁虚构原简历不存在的公司名、职位、学校、学历、在职年份、技术栈、证书或量化数据（允许基于原简历同量纲数字做合法换算，如 180人/120人=150%）。
+2. 防隐性拔高：原简历没写时，严禁擅自出现“精通 / 主导 / 全栈 / 架构师 / 技术专家 / P50 / P95 / P99 / 百万级”。
+3. 正式简历零占位符：resume 正文中绝不出现“[待补充] / TODO / XX%”，缺数据的建议统一放进 report.gaps_and_placeholders。
+4. JD 暗坑防脑补：report.red_flags[].quote 必须逐字摘自下方目标 JD 原文；ask_stage 只能填 "业务/技术面" 或 "HR面/谈薪环节"（绝不建议在技术一面问薪资/加班）。
+5. 算分一致与话术红线：overall_score 必须等于 dimensions 5项加权平均（保留1位小数）；BOSS 话术每条 ≤120 字且严禁出现“定制简历”等穿帮词。
+
+请只输出**一个**合法的 \`\`\`json 代码块，顶层结构严格为 {"resume": {...}, "report": {...}}：
+- resume 字段：{theme:"${pack.theme}", candidate_type:"${ctype}", max_pages:${pages}, basic:{name,target_role,years_of_exp,education_brief,city,status,political_status,phone,email,links:[]}, summary, experience:[{company,role,period,location,bullets:[]}], projects:[{name,role,period,tech_stack,bullets:[]}], skills:[{category,items}], education:[{school,degree,major,period,honors}], custom_sections:[{title,items:[]}]}
+- report 字段：{meta:{candidate_name,target_company,target_role,generated_at}, overall_score, verdict, verdict_reason, dimensions:[{name,weight,score,comment}], red_flags:[{level:"high"|"medium"|"info",ask_stage,quote,risk,verify_question}], gaps_and_placeholders:[{gap,action}], diff_highlights:[{section,before,after,why}], boss_messages:[{style,message}], outreach_messages:[{channel,style,message}], extra_scripts:[{scene,message}], interview_qa:[{question,trap,star_outline,follow_up,red_line}]}
+
+=== 原始简历 ===
+${raw}
+
+=== 目标岗位 JD ===
+${jd}`;
+  document.getElementById("promptBox").textContent = prompt;
+}
+
+function copyPrompt() {
+  const txt = document.getElementById("promptBox").textContent;
+  const ok = () => toast("✓ 已复制靶向分析 Prompt，直接发给 DeepSeek / Kimi / ChatGPT 即可！");
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(txt).then(ok).catch(() => fallbackCopy(txt, ok));
+  } else {
+    fallbackCopy(txt, ok);
+  }
+}
+
+function fallbackCopy(txt, onOk) {
+  const ta = document.createElement("textarea");
+  ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  try { if (document.execCommand("copy")) onOk(); else toast("请手动全选复制 Prompt"); }
+  finally { document.body.removeChild(ta); }
+}
+
+/* ==================== Client-Side Anti-Hallucination Gate (mirrors verify_resume.py) ==================== */
+const CN_INFLATION = [["精通", null], ["主导", null], ["全栈", "安全栈"], ["架构师", null], ["技术专家", null], ["从0到1搭建", null], ["百万级", null], ["千万级", null], ["亿级", null]];
+const EN_INFLATION = [["P50", /(^|[^a-z0-9])p50([^a-z0-9]|$)/i], ["P95", /(^|[^a-z0-9])p95([^a-z0-9]|$)/i], ["P99", /(^|[^a-z0-9])p99([^a-z0-9]|$)/i]];
+const UNIT_MAP = { "秒":"s", "毫秒":"ms", "小时":"h", "分钟":"min", "万":"w", "千":"k" };
+const UNIT_DIM = {
+  "亿":["scale",1e8], "万":["scale",1e4], "w":["scale",1e4], "千":["scale",1e3], "k":["scale",1e3], "百":["scale",1e2],
+  "小时":["time",3600], "h":["time",3600], "分钟":["time",60], "min":["time",60], "秒":["time",1], "s":["time",1], "毫秒":["time",1e-3], "ms":["time",1e-3],
+  "天":["day",1], "个":["item",1], "次":["times",1], "条":["entry",1], "题":["entry",1], "份":["copy",1], "套":["set",1], "家":["org",1], "人":["person",1], "%":["pct",1]
+};
+
+function normText(s) { return String(s || "").normalize("NFKC").toLowerCase().replace(/\s+/g, ""); }
+function normJd(s) { return String(s || "").normalize("NFKC").toLowerCase().replace(/[\s，,。\.；;：:！!？?（）()【】\[\]「」"'、·\-—/]+/g, ""); }
+function extractYears(s) {
+  const c = String(s || "").normalize("NFKC").replace(/1[3-9]\d[-\s]?\d{4}[-\s]?\d{4}/g, "");
+  return new Set(c.match(/(?:^|[^\d])((?:19|20)\d{2})(?=[^\d]|$)/g)?.map(x => x.replace(/\D/g, "")) || []);
+}
+function normUnitTok(tok) {
+  const t = tok.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
+  for (const [zh, en] of Object.entries(UNIT_MAP)) if (t.endsWith(zh)) return t.slice(0, -zh.length) + en;
+  return t.endsWith("题") ? t.slice(0, -1) + "条" : t;
+}
+function extractQuantTokens(s) {
+  let c = String(s || "").normalize("NFKC")
+    .replace(/\[待补充[:：][^\]]+\]/g, "")
+    .replace(/1[3-9]\d[-\s]?\d{4}[-\s]?\d{4}/g, "")
+    .replace(/(?:19|20)\d{2}(?:[.\-/年]\d{1,2})?/g, "");
+  const out = new Set();
+  const suf = c.match(/\d+(?:\.\d+)?\s*(?:%|倍|万|亿|千|百|小时|分钟|毫秒|秒|ms|min|s|h|天|个|次|条|题|份|套|家|人|k|K|w|W)/g) || [];
+  suf.forEach(m => out.add(normUnitTok(m)));
+  const pre = c.match(/(?:qps|tps|dau|mau|rt|sla|并发)\s*[:：]?\s*\d+(?:\.\d+)?%?/gi) || [];
+  pre.forEach(m => out.add(m.replace(/\s+/g, "").toLowerCase()));
+  return out;
+}
+function extractDimVals(s) {
+  let c = String(s || "").normalize("NFKC")
+    .replace(/\[待补充[:：][^\]]+\]/g, "")
+    .replace(/1[3-9]\d[-\s]?\d{4}[-\s]?\d{4}/g, "")
+    .replace(/(?:19|20)\d{2}(?:[.\-/年]\d{1,2})?/g, "");
+  const byDim = {};
+  const re = /(\d+(?:\.\d+)?)\s*(%|亿|万|千|百|小时|分钟|毫秒|秒|ms|min|s|h|天|个|次|条|题|份|套|家|人|k|K|w|W)/g;
+  let m;
+  while ((m = re.exec(c)) !== null) {
+    const num = parseFloat(m[1]), u = m[2].toLowerCase();
+    if (UNIT_DIM[u] && num > 0) {
+      const [dim, mult] = UNIT_DIM[u];
+      (byDim[dim] = byDim[dim] || []).push(num * mult);
+    }
+  }
+  return byDim;
+}
+function isDerivedQuant(tok, rawDimVals) {
+  const m = tok.match(/^(\d+(?:\.\d+)?)(%|倍)$/);
+  if (!m) return false;
+  const val = parseFloat(m[1]), kind = m[2];
+  for (const vals of Object.values(rawDimVals)) {
+    const uniq = Array.from(new Set(vals));
+    if (uniq.length < 2) continue;
+    for (let i = 0; i < uniq.length; i++) {
+      for (let j = 0; j < uniq.length; j++) {
+        if (i === j || uniq[i] <= 0) continue;
+        const a = uniq[i], b = uniq[j];
+        const cands = kind === "%" ? [b / a * 100, Math.abs(b - a) / a * 100] : [b / a];
+        const tol = kind === "%" ? Math.max(1.0, Math.abs(val) * 0.015) : Math.max(0.08, Math.abs(val) * 0.02);
+        if (cands.some(c => Math.abs(c - val) <= tol)) return true;
+      }
+    }
+  }
+  return false;
+}
+
+function flattenResumeText(r) {
+  if (!r) return "";
+  const parts = [];
+  const walk = x => {
+    if (typeof x === "string") parts.push(x);
+    else if (Array.isArray(x)) x.forEach(walk);
+    else if (x && typeof x === "object") Object.entries(x).forEach(([k, v]) => { if (k !== "photo") walk(v); });
+  };
+  walk(r);
+  return parts.join("\n");
+}
+
+function runClientGate(resume, report, rawTxt, jdTxt) {
+  const errors = [], warnings = [], infos = [];
+  const fullText = flattenResumeText(resume);
+
+  // 1. Draft placeholder check
+  const todos = fullText.match(/(?:\[待补充[:：][^\]]+\]|待补充|TODO|XX%)/g);
+  if (todos && todos.length) errors.push(`正式简历正文存在未清理占位符 ${JSON.stringify(todos)}，严禁直接投递！`);
+
+  // 2. Zero-hallucination against raw resume
+  if (rawTxt && rawTxt.trim().length >= 20) {
+    const rawN = normText(rawTxt), rawLower = rawTxt.normalize("NFKC").toLowerCase();
+    const tailN = normText(fullText), tailLower = fullText.normalize("NFKC").toLowerCase();
+    const rawYears = extractYears(rawTxt);
+    const rawQuants = extractQuantTokens(rawTxt);
+    const rawDims = extractDimVals(rawTxt);
+
+    (resume.experience || []).forEach(e => {
+      const comp = safeStr(e && e.company);
+      if (comp && !rawN.includes(normText(comp))) errors.push(`零编造拦截：公司名「${comp}」未出现在原始简历中！`);
+      extractYears(e && e.period).forEach(y => { if (!rawYears.has(y)) errors.push(`零编造拦截：工作起止年份「${y}」未出现在原始简历中！`); });
+    });
+    (resume.education || []).forEach(e => {
+      const sch = safeStr(e && e.school), deg = safeStr(e && e.degree);
+      if (sch && !rawN.includes(normText(sch))) errors.push(`零编造拦截：学校名「${sch}」未出现在原始简历中！`);
+      if (deg && !rawN.includes(normText(deg))) errors.push(`零编造拦截：学历「${deg}」未出现在原始简历中！`);
+      extractYears(e && e.period).forEach(y => { if (!rawYears.has(y)) errors.push(`零编造拦截：教育年份「${y}」未出现在原始简历中！`); });
+    });
+    CN_INFLATION.forEach(([w, excl]) => {
+      const wn = normText(w);
+      const checkT = excl ? tailN.split(normText(excl)).join("") : tailN;
+      if (checkT.includes(wn) && !rawN.includes(wn)) errors.push(`防隐性拔高拦截：原简历未出现「${w}」，AI 擅自拔高使用了该词！`);
+    });
+    EN_INFLATION.forEach(([lbl, re]) => {
+      if (re.test(tailLower) && !re.test(rawLower)) errors.push(`防隐性拔高拦截：原简历未出现「${lbl}」，AI 擅自拔高修改了指标口径！`);
+    });
+    const derivedOk = [], trulyNew = [];
+    Array.from(extractQuantTokens(fullText)).sort().forEach(q => {
+      if (!rawQuants.has(q)) {
+        if (isDerivedQuant(q, rawDims)) derivedOk.push(q);
+        else trulyNew.push(q);
+      }
+    });
+    if (derivedOk.length) infos.push(`同量纲算术衍生指标已自动放行：${JSON.stringify(derivedOk)}`);
+    if (trulyNew.length) errors.push(`量化数据一致性拦截：以下数字未在原简历中出现（严禁 AI 捏造）：${JSON.stringify(trulyNew)}`);
+  } else {
+    warnings.push("第 1 步未填写原始简历文本，已跳过零编造与防拔高比对（建议补填原简历以激活全部门禁）。");
+  }
+
+  // 3. Report & JD quote gate
+  if (report) {
+    const dims = report.dimensions || [];
+    let wSum = 0, scSum = 0;
+    dims.forEach(d => {
+      const wm = String(d.weight || "").match(/\d+(?:\.\d+)?/);
+      const sm = String(d.score || "").match(/\d+(?:\.\d+)?/);
+      if (wm && sm) { const w = parseFloat(wm[0]); wSum += w; scSum += w * parseFloat(sm[0]); }
+    });
+    if (wSum > 0) {
+      const calc = Math.round(scSum / wSum * 10) / 10;
+      const given = parseFloat(report.overall_score || 0);
+      if (Math.abs(calc - given) > 0.11) errors.push(`五维加权总分算术不一致：按权重计算应为 ${calc.toFixed(1)}，但 AI 填了 ${given.toFixed(1)}！`);
+    }
+    const jdNorm = (jdTxt && jdTxt.trim().length >= 15) ? normJd(jdTxt) : null;
+    (report.red_flags || []).forEach(rf => {
+      const st = safeStr(rf.ask_stage);
+      if (st && st !== "业务/技术面" && st !== "HR面/谈薪环节") errors.push(`暗坑 ask_stage="${st}" 不合法（仅允许 业务/技术面 或 HR面/谈薪环节）`);
+      if (jdNorm) {
+        const q = safeStr(rf.quote), qn = normJd(q);
+        if (qn && !jdNorm.includes(qn)) {
+          const frags = qn.split(/\.{2,}|…+/).filter(x => x.length >= 4);
+          if (!frags.length || !frags.every(f => jdNorm.includes(f))) {
+            errors.push(`JD 暗坑原文防脑补拦截：引文「${q}」未出现在目标 JD 原文中！`);
+          }
+        }
+      }
+    });
+    (report.boss_messages || []).forEach(bm => {
+      const t = safeStr(bm.message);
+      if (t.length > 120) errors.push(`BOSS 话术「${bm.style}」长达 ${t.length} 字，超过 ≤120 字红线！`);
+      if (/定制简历|针对贵司定制/.test(t)) errors.push(`BOSS 话术包含穿帮词（定制简历）！`);
+      if (/XX|待补充/.test(t)) errors.push(`BOSS 话术残留占位符：${t}`);
+    });
+    (report.outreach_messages || []).forEach(om => {
+      const t = safeStr(om.message), ch = safeStr(om.channel);
+      if (/boss/i.test(ch) && t.length > 120) errors.push(`多渠道话术(${ch})长达 ${t.length} 字，超过 ≤120 字红线！`);
+      if (/定制简历|针对贵司定制/.test(t)) errors.push(`多渠道话术(${ch})包含穿帮词！`);
+      if (/XX|待补充/.test(t)) errors.push(`多渠道话术(${ch})残留占位符！`);
+    });
+  }
+  return { errors, warnings, infos };
+}
+
+function extractJsonSmart(rawStr) {
+  let s = String(rawStr || "").trim();
+  const fenced = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fenced) s = fenced[1].trim();
+  const first = s.indexOf("{"), last = s.lastIndexOf("}");
+  if (first >= 0 && last > first) s = s.slice(first, last + 1);
+  return JSON.parse(s);
+}
+
+function renderGateReport(res) {
+  const box = document.getElementById("gateResultBox");
+  const dot = document.getElementById("gateDot");
+  document.getElementById("gateTime").textContent = "刚刚校验完成";
+  const passed = res.errors.length === 0;
+  dot.style.display = "inline-block";
+  dot.className = "gate-dot " + (passed ? "pass" : "fail");
+  dot.textContent = passed ? "PASS" : `拦截 ${res.errors.length} 项`;
+
+  const items = [];
+  res.errors.forEach(e => items.push(`<li class="gate-item fail"><strong>[FAIL 红牌拦截]</strong> ${escHtml(e)}</li>`));
+  res.warnings.forEach(w => items.push(`<li class="gate-item warn"><strong>[WARN 提示]</strong> ${escHtml(w)}</li>`));
+  res.infos.forEach(i => items.push(`<li class="gate-item info"><strong>[INFO 换算放行]</strong> ${escHtml(i)}</li>`));
+  if (passed) items.push(`<li class="gate-item pass"><strong>[PASS]</strong> 零编造、防隐性拔高、量化一致性、五维算分、JD 暗坑引文与话术规范全部验收通过！</li>`);
+
+  box.innerHTML = `
+    <div class="gate-summary ${passed ? "pass" : "fail"}">
+      <span>${passed ? "✓ 全部门禁验收通过，可放心查看看板与导出 PDF" : `✗ 门禁抓出 ${res.errors.length} 处 AI 幻觉 / 违规项，请先修正后再投递！`}</span>
+      ${passed ? '<button class="btn green" onclick="goStep(3)">进入《求职作战看板》&amp; PDF →</button>' : '<button class="btn light" onclick="goStep(3)">仍要查看预览并手动修正 →</button>'}
+    </div>
+    <ul class="gate-list">${items.join("")}</ul>`;
+}
+
+function runParseAndGate(jumpIfPass) {
+  const rawJsonStr = document.getElementById("aiJsonInput").value;
+  if (!rawJsonStr.trim()) {
+    toast("请先粘贴 AI 返回的 JSON（或点右上角「一键载入真实案例体验」）");
+    return;
+  }
+  let parsed;
+  try {
+    parsed = extractJsonSmart(rawJsonStr);
+  } catch (e) {
+    document.getElementById("gateResultBox").innerHTML = `<div class="gate-summary fail">JSON 解析失败：${escHtml(e.message)}。请确认已完整复制大模型输出的代码块。</div>`;
+    return;
+  }
+  if (parsed.resume || parsed.report) {
+    RESUME_DATA = parsed.resume || null;
+    REPORT_DATA = parsed.report || null;
+  } else if (parsed.basic || parsed.experience) {
+    RESUME_DATA = parsed;
+    REPORT_DATA = null;
+  } else {
+    document.getElementById("gateResultBox").innerHTML = `<div class="gate-summary fail">未识别到 resume 或 report 字段，请确认使用了第 1 步生成的标准 Prompt。</div>`;
+    return;
+  }
+
+  const gateRes = runClientGate(
+    RESUME_DATA || {},
+    REPORT_DATA,
+    document.getElementById("rawResumeInput").value,
+    document.getElementById("targetJdInput").value
+  );
+  renderGateReport(gateRes);
+  if (RESUME_DATA) populateResumeDrawer();
+  if (jumpIfPass && gateRes.errors.length === 0) {
+    goStep(3);
+  } else if (gateRes.errors.length > 0) {
+    toast(`门禁已抓出 ${gateRes.errors.length} 处 AI 编造 / 违规项！`);
+  }
+}
+
+function formatJsonInput() {
+  try {
+    const p = extractJsonSmart(document.getElementById("aiJsonInput").value);
+    document.getElementById("aiJsonInput").value = JSON.stringify(p, null, 2);
+    toast("✓ JSON 已格式化");
+  } catch (e) { toast("JSON 无法解析，请检查括号是否完整"); }
+}
+
+function loadDemoBundle(withFakes) {
+  document.getElementById("p_pack").value = "internet_tech";
+  document.getElementById("rawResumeInput").value = DEMO_RAW;
+  document.getElementById("targetJdInput").value = DEMO_JD;
+  rebuildPrompt();
+  const bundle = JSON.parse(JSON.stringify(DEMO_BUNDLE));
+  if (withFakes) {
+    bundle.resume.experience[0].company = "字节跳动科技有限公司";
+    bundle.resume.skills[0].items = "精通 Python、FastAPI、PostgreSQL、Redis";
+    bundle.resume.projects[0].bullets.push("将用户次日留存率大幅提升至 98%（AI 脑补数据）");
+    bundle.report.red_flags[0].quote = "每周强制加班 70 小时且试用期无薪";
+    bundle.report.overall_score = 4.9;
+  }
+  document.getElementById("aiJsonInput").value = JSON.stringify(bundle, null, 2);
+  goStep(2);
+  runParseAndGate(!withFakes);
+  if (withFakes) toast("演示完成：右侧已红牌抓出 5 处 AI 编造与算分作假！");
+  else toast("✓ 已载入真实案例并通过全部 7 项门禁！");
+}
+
+function injectHallucinationDemo() {
+  loadDemoBundle(true);
+}
+
+function importJsonFile(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    document.getElementById("aiJsonInput").value = r.result;
+    goStep(2);
+    runParseAndGate(false);
+    toast("✓ 已导入本地 JSON");
+  };
+  r.readAsText(f, "utf-8");
+  input.value = "";
+}
+
+function exportBundleJson() {
+  const payload = REPORT_DATA ? { resume: RESUME_DATA, report: REPORT_DATA } : (RESUME_DATA || {});
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+  const u = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const nm = (RESUME_DATA && RESUME_DATA.basic && RESUME_DATA.basic.name) || "cn_resume_ops";
+  a.href = u; a.download = `${nm}-bundle.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(u);
+}
+
+/* ==================== Stage 3: Render Interactive Report & Tailored PDF ==================== */
+function escHtml(s) { return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function escAttr(s) { return escHtml(s).replace(/'/g, "&#39;"); }
 function safeStr(v, sep = " · ") {
   if (v == null) return "";
   if (Array.isArray(v)) return v.map(x => String(x == null ? "" : x).trim()).filter(Boolean).join(sep);
   return String(v).trim();
 }
-function fmtInline(text) {
-  let s = escHtml(safeStr(text));
-  s = s.replace(/\*\*([^\n*]+?)\*\*/g, "<strong>$1</strong>");
-  return s;
+function fmtInline(text) { return escHtml(safeStr(text)).replace(/\*\*([^\n*]+?)\*\*/g, "<strong>$1</strong>"); }
+
+function switchOutView(view) {
+  document.getElementById("otab-report").classList.toggle("active", view === "report");
+  document.getElementById("otab-pdf").classList.toggle("active", view === "pdf");
+  document.getElementById("out-report").classList.toggle("active", view === "report");
+  document.getElementById("out-pdf").classList.toggle("active", view === "pdf");
+  document.getElementById("btnPrintReport").style.display = view === "report" ? "inline-flex" : "none";
+  document.getElementById("btnToggleDrawer").style.display = view === "pdf" ? "inline-flex" : "none";
+  document.getElementById("btnPrintPdf").style.display = view === "pdf" ? "inline-flex" : "none";
+  document.getElementById("btnPrintAnon").style.display = view === "pdf" ? "inline-flex" : "none";
+  if (view === "pdf" && RESUME_DATA) renderResumePreview();
+}
+
+function toggleDrawer() {
+  document.getElementById("pdfWorkspace").classList.toggle("no-drawer");
+  setTimeout(fitScale, 60);
+}
+
+function renderStage3All() {
+  if (REPORT_DATA) {
+    document.getElementById("reportFrame").srcdoc = buildReportHtml(REPORT_DATA);
+    switchOutView("report");
+  } else {
+    document.getElementById("reportFrame").srcdoc = `<body style="font-family:sans-serif;padding:40px;color:#475569;"><h2>当前导入的是纯简历 JSON（无诊断报告字段）</h2><p style="margin-top:8px;">请点击上方「📄 靶向定制 ATS PDF」查看排版，或回到第 1 步复制完整 Prompt 以生成《求职作战看板》。</p></body>`;
+    switchOutView("pdf");
+  }
+  if (RESUME_DATA) {
+    populateResumeDrawer();
+    renderResumePreview();
+  }
+}
+
+function buildRadarSvg(dims) {
+  const items = (dims || []).slice(0, 6), n = items.length;
+  if (n < 3) return "";
+  const cx = 155, cy = 145, rMax = 92;
+  const rings = [0.2, 0.4, 0.6, 0.8, 1.0].map(lv => {
+    const pts = items.map((_, i) => {
+      const a = -Math.PI / 2 + 2 * Math.PI * i / n;
+      return `${(cx + rMax * lv * Math.cos(a)).toFixed(1)},${(cy + rMax * lv * Math.sin(a)).toFixed(1)}`;
+    }).join(" ");
+    return `<polygon points="${pts}" fill="none" stroke="#E2E8F0" stroke-width="1" />`;
+  }).join("");
+  const axes = [], dataPts = [], dots = [], labels = [];
+  items.forEach((d, i) => {
+    const a = -Math.PI / 2 + 2 * Math.PI * i / n;
+    axes.push(`<line x1="${cx}" y1="${cy}" x2="${(cx + rMax * Math.cos(a)).toFixed(1)}" y2="${(cy + rMax * Math.sin(a)).toFixed(1)}" stroke="#E2E8F0" stroke-width="1" />`);
+    const sc = Math.max(0, Math.min(5, parseFloat(d.score) || 0));
+    const px = cx + rMax * (sc / 5) * Math.cos(a), py = cy + rMax * (sc / 5) * Math.sin(a);
+    dataPts.push(`${px.toFixed(1)},${py.toFixed(1)}`);
+    dots.push(`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="4" fill="#1D4ED8" stroke="#FFF" stroke-width="1.5" />`);
+    const lx = cx + (rMax + 24) * Math.cos(a), ly = cy + (rMax + 20) * Math.sin(a);
+    const anc = Math.cos(a) > 0.25 ? "start" : (Math.cos(a) < -0.25 ? "end" : "middle");
+    const sn = String(d.name || "").replace(/[/·\s]/g, "").slice(0, 4);
+    labels.push(`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anc}" dominant-baseline="middle" font-size="11.5" font-weight="700" fill="#334155">${escHtml(sn)}</text>`);
+  });
+  return `<svg viewBox="0 0 310 290" width="310" height="290">${rings}${axes.join("")}<polygon points="${dataPts.join(" ")}" fill="rgba(37,99,235,0.18)" stroke="#1D4ED8" stroke-width="2.2" />${dots.join("")}${labels.join("")}</svg>`;
+}
+
+function buildReportHtml(data) {
+  const meta = data.meta || {}, dims = data.dimensions || [];
+  let wSum = 0, scSum = 0;
+  dims.forEach(d => {
+    const wm = String(d.weight || "").match(/\d+(?:\.\d+)?/);
+    if (wm) { const w = parseFloat(wm[0]); wSum += w; scSum += w * (parseFloat(d.score) || 0); }
+  });
+  const score = wSum > 0 ? Math.round(scSum / wSum * 10) / 10 : (parseFloat(data.overall_score) || 0);
+  const vCls = score >= 4.0 ? "good" : (score >= 3.5 ? "warn" : "bad");
+  const dimsHtml = dims.map(d => {
+    const sc = Math.max(0, Math.min(5, parseFloat(d.score) || 0));
+    return `<div class="dim-row"><div class="dim-head"><span>${escHtml(d.name)} <small>(${escHtml(d.weight)})</small></span><span class="dim-score">${sc.toFixed(1)} / 5.0</span></div><div class="bar-track"><div class="bar-fill" style="width:${(sc/5*100).toFixed(1)}%"></div></div><div class="dim-comment">${escHtml(d.comment)}</div></div>`;
+  }).join("");
+  const flags = data.red_flags || [];
+  const flagsHtml = flags.length ? flags.map(f => {
+    const lv = ["high","medium","info"].includes(String(f.level).toLowerCase()) ? String(f.level).toLowerCase() : "medium";
+    const lbl = {high:"高风险", medium:"需核实", info:"提示"}[lv];
+    return `<div class="flag-card flag-${lv}"><div class="flag-top"><span class="flag-badge">${lbl}</span><span class="stage-badge">建议提问轮次：${escHtml(f.ask_stage || "HR面/谈薪环节")}</span><span class="flag-quote">原文：「${escHtml(f.quote)}」</span></div><div class="flag-risk"><strong>潜台词 / 风险：</strong>${escHtml(f.risk)}</div><div class="flag-q"><strong>高情商反问话术：</strong>${escHtml(f.verify_question)}</div></div>`;
+  }).join("") : '<div class="empty-ok">✓ 未在 JD 原文中发现明显的 996、外包壳或薪资陷阱隐语。</div>';
+  const gaps = data.gaps_and_placeholders || [];
+  const gapsHtml = gaps.length ? `<ul class="gap-list">${gaps.map(g => `<li><strong>${escHtml(g.gap)}</strong>：${escHtml(g.action)}</li>`).join("")}</ul>` : '<div class="empty-ok">✓ 当前经历与目标 JD 无明显硬性短板。</div>';
+  const diffsHtml = (data.diff_highlights || []).map(df => `<div class="diff-card"><div class="diff-sec">${escHtml(df.section)}</div><div class="diff-grid"><div class="diff-before"><div class="dl">改前（原简历）</div><p>${escHtml(df.before)}</p></div><div class="diff-after"><div class="dl">改后（靶向重构 · 零编造）</div><p>${escHtml(df.after)}</p></div></div><div class="diff-why">改动逻辑：${escHtml(df.why)}</div></div>`).join("");
+  const msgCards = [];
+  (data.boss_messages || []).forEach((m, i) => msgCards.push(`<div class="boss-card"><div class="boss-head"><span class="boss-style">${escHtml(m.style)}</span><span class="boss-len">${safeStr(m.message).length} 字</span><button class="copy-btn no-print" onclick="copyTxt('bm-${i}',this)">一键复制</button></div><p class="boss-text" id="bm-${i}">${escHtml(m.message)}</p></div>`));
+  (data.outreach_messages || []).forEach((m, i) => msgCards.push(`<div class="boss-card"><div class="boss-head"><span class="boss-style">${escHtml(m.channel)}${m.style ? " · " + escHtml(m.style) : ""}</span><span class="boss-len">${safeStr(m.message).length} 字</span><button class="copy-btn no-print" onclick="copyTxt('om-${i}',this)">一键复制</button></div><p class="boss-text" id="om-${i}">${escHtml(m.message)}</p></div>`));
+  (data.extra_scripts || []).forEach((m, i) => msgCards.push(`<div class="boss-card boss-extra"><div class="boss-head"><span class="boss-style extra-tag">${escHtml(m.scene)}</span><span class="boss-len">${safeStr(m.message).length} 字</span><button class="copy-btn no-print" onclick="copyTxt('ex-${i}',this)">一键复制</button></div><p class="boss-text" id="ex-${i}">${escHtml(m.message)}</p></div>`));
+  const qaHtml = (data.interview_qa || []).map((q, i) => `<details class="qa-card" ${i===0?"open":""}><summary><span class="qa-num">Q${i+1}</span><span class="qa-qtext">${escHtml(q.question)}</span></summary><div class="qa-body"><div><strong>面试官真实意图：</strong>${escHtml(q.trap)}</div><div><strong>STAR 应答框架：</strong>${escHtml(q.star_outline)}</div>${q.follow_up?`<div class="qa-follow"><strong>二连追问：</strong>${escHtml(q.follow_up)}</div>`:""}${q.red_line?`<div class="qa-redline"><strong>防穿帮红线：</strong>${escHtml(q.red_line)}</div>`:""}</div></details>`).join("");
+
+  return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8" /><style>
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif; background:#F8FAFC; color:#0F172A; line-height:1.65; padding:18px 16px 40px; }
+    .wrap { max-width:920px; margin:0 auto; display:flex; flex-direction:column; gap:16px; }
+    .card { background:#FFF; border:1px solid #E2E8F0; border-radius:14px; padding:20px 24px; }
+    .hero { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; }
+    .hero h1 { font-size:20px; font-weight:800; }
+    .hero .sub { color:#64748B; font-size:13.5px; margin-top:4px; }
+    .score-box { text-align:right; }
+    .score-num { font-size:36px; font-weight:900; line-height:1; }
+    .good .score-num { color:#059669; } .warn .score-num { color:#D97706; } .bad .score-num { color:#DC2626; }
+    .verdict-pill { display:inline-block; margin-top:5px; padding:3px 11px; border-radius:999px; font-size:12.5px; font-weight:700; }
+    .good .verdict-pill { background:#ECFDF5; color:#047857; } .warn .verdict-pill { background:#FFFBEB; color:#B45309; } .bad .verdict-pill { background:#FEF2F2; color:#B91C1C; }
+    .verdict-reason { margin-top:14px; padding:11px 14px; background:#F1F5F9; border-radius:9px; font-size:14px; font-weight:600; color:#1E293B; }
+    h2 { font-size:16px; font-weight:800; margin-bottom:12px; }
+    .dim-layout { display:grid; grid-template-columns:310px 1fr; gap:20px; align-items:center; }
+    @media (max-width:740px) { .dim-layout { grid-template-columns:1fr; } }
+    .dim-row { margin-bottom:11px; } .dim-head { display:flex; justify-content:space-between; font-size:13.5px; font-weight:700; margin-bottom:4px; }
+    .dim-score { color:#1D4ED8; } .bar-track { height:8px; background:#E2E8F0; border-radius:999px; overflow:hidden; }
+    .bar-fill { height:100%; background:linear-gradient(90deg,#2563EB,#0EA5E9); } .dim-comment { font-size:12.5px; color:#475569; margin-top:3px; }
+    .flag-card { border-radius:10px; padding:12px 14px; margin-bottom:10px; border:1px solid #E2E8F0; }
+    .flag-high { background:#FEF2F2; border-color:#FECACA; } .flag-medium { background:#FFFBEB; border-color:#FDE68A; } .flag-info { background:#EFF6FF; border-color:#BFDBFE; }
+    .flag-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:5px; }
+    .flag-badge { font-size:11.5px; font-weight:800; padding:2px 8px; border-radius:6px; color:#FFF; background:#0F172A; }
+    .flag-high .flag-badge { background:#DC2626; } .flag-medium .flag-badge { background:#D97706; }
+    .stage-badge { font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:6px; background:#FFF; border:1px solid #CBD5E1; color:#334155; }
+    .flag-quote { font-size:12.5px; font-weight:700; } .flag-risk, .flag-q { font-size:13px; color:#334155; margin-top:3px; }
+    .empty-ok { padding:11px 14px; background:#ECFDF5; color:#047857; border-radius:9px; font-weight:600; font-size:13.5px; }
+    .gap-list { padding-left:20px; display:flex; flex-direction:column; gap:7px; font-size:13.5px; color:#334155; }
+    .diff-card { border:1px solid #E2E8F0; border-radius:10px; padding:12px 14px; margin-bottom:10px; }
+    .diff-sec { font-size:12.5px; font-weight:800; color:#1D4ED8; margin-bottom:7px; }
+    .diff-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; } @media (max-width:660px) { .diff-grid { grid-template-columns:1fr; } }
+    .diff-before { background:#FEF2F2; padding:9px 11px; border-radius:7px; font-size:13px; } .diff-after { background:#ECFDF5; padding:9px 11px; border-radius:7px; font-size:13px; }
+    .dl { font-size:11.5px; font-weight:800; color:#475569; margin-bottom:3px; } .diff-why { margin-top:7px; font-size:12.5px; color:#475569; }
+    .boss-card { border:1px solid #E2E8F0; border-radius:10px; padding:12px 14px; margin-bottom:10px; background:#F8FAFC; }
+    .boss-extra { background:#F0FDF4; border-color:#BBF7D0; }
+    .boss-head { display:flex; align-items:center; gap:9px; margin-bottom:7px; }
+    .boss-style { font-size:12.5px; font-weight:800; color:#1D4ED8; background:#EFF6FF; padding:2px 9px; border-radius:6px; }
+    .extra-tag { color:#047857; background:#DCFCE7; } .boss-len { font-size:12px; color:#64748B; margin-right:auto; }
+    .copy-btn { border:none; background:#0F172A; color:#FFF; padding:4px 11px; border-radius:6px; font-size:12px; font-weight:700; cursor:pointer; }
+    .boss-text { font-size:14px; }
+    .qa-card { border:1px solid #E2E8F0; border-radius:10px; padding:11px 14px; margin-bottom:9px; }
+    .qa-card summary { cursor:pointer; font-weight:700; font-size:14px; list-style:none; display:flex; align-items:center; gap:8px; }
+    .qa-num { background:#1D4ED8; color:#FFF; font-size:11.5px; padding:1px 7px; border-radius:5px; }
+    .qa-body { margin-top:9px; padding-top:9px; border-top:1px dashed #E2E8F0; font-size:13px; color:#334155; display:flex; flex-direction:column; gap:5px; }
+    .qa-follow { background:#EFF6FF; padding:7px 9px; border-radius:7px; color:#1E3A8A; }
+    .qa-redline { background:#FEF2F2; padding:7px 9px; border-radius:7px; color:#991B1B; }
+    @media print { .no-print { display:none !important; } body { background:#FFF; padding:0; } .card { break-inside:avoid; } }
+  </style></head><body><div class="wrap">
+    <div class="card"><div class="hero"><div><h1>求职作战看板 · ${escHtml(meta.target_company)}</h1><div class="sub">候选人：${escHtml(meta.candidate_name)} ｜ 目标岗位：${escHtml(meta.target_role)} ｜ 生成时间：${escHtml(meta.generated_at)}</div></div><div class="score-box ${vCls}"><div class="score-num">${score.toFixed(1)}<span style="font-size:16px;color:#94A3B8;"> / 5.0</span></div><div class="verdict-pill">${escHtml(data.verdict)}</div></div></div><div class="verdict-reason">${escHtml(data.verdict_reason)}</div></div>
+    <div class="card"><h2>一、五维匹配度雷达拆解</h2><div class="dim-layout"><div style="text-align:center;">${buildRadarSvg(dims)}</div><div>${dimsHtml}</div></div></div>
+    <div class="card"><h2>二、国内 JD 暗坑排雷雷达（附建议提问轮次）</h2>${flagsHtml}</div>
+    <div class="card"><h2>三、简历核心短板与待补强项（严守零编造）</h2>${gapsHtml}</div>
+    <div class="card"><h2>四、靶向改写前后对比（Diff）</h2>${diffsHtml}</div>
+    <div class="card"><h2>五、多渠道求职与沟通话术包（一键复制）</h2>${msgCards.join("")}</div>
+    <div class="card"><h2>六、针对短板的面试拷打题（含追问与防穿帮红线）</h2>${qaHtml}</div>
+  </div><script>
+    function copyTxt(id, btn){
+      const t = document.getElementById(id).innerText;
+      const done = () => { btn.innerText = '✓ 已复制'; setTimeout(() => btn.innerText = '一键复制', 1500); };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done);
+      else { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); done(); }
+    }
+  <\/script></body></html>`;
 }
 
 function anonymizeData(src) {
   const d = JSON.parse(JSON.stringify(src));
-  const basic = d.basic || {};
-  const reps = [];
-  const realName = safeStr(basic.name);
-  const maskedName = realName ? (realName[0] + "同学") : "候选人";
+  const basic = d.basic || {}, reps = [];
+  const realName = safeStr(basic.name), maskedName = realName ? (realName[0] + "同学") : "候选人";
   if (realName) reps.push([realName, maskedName]);
   (d.experience || []).forEach((e, idx) => {
     const c = safeStr(e && e.company);
     if (c) {
       const alias = "某机构/企业 " + String.fromCharCode(65 + idx);
       reps.push([c, alias]);
-      const shortC = c.replace(/[（(][^）)]+[）)]|科技有限公司|股份有限公司|有限公司/g, "").trim();
-      if (shortC.length >= 2) reps.push([shortC, alias]);
+      const sc = c.replace(/[（(][^）)]+[）)]|科技有限公司|股份有限公司|有限公司/g, "").trim();
+      if (sc.length >= 2) reps.push([sc, alias]);
     }
   });
-  (d.education || []).forEach(e => {
-    const sc = safeStr(e && e.school);
-    if (sc) reps.push([sc, "某重点高校"]);
-  });
+  (d.education || []).forEach(e => { if (safeStr(e && e.school)) reps.push([safeStr(e.school), "某重点高校"]); });
   reps.sort((a, b) => b[0].length - a[0].length);
   const scrub = s => {
     let out = s;
     for (const [o, n] of reps) if (o) out = out.split(o).join(n);
-    out = out.replace(/1[3-9]\d[-\s]?\d{4}[-\s]?\d{4}/g, "138-****-0000");
-    out = out.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "candidate@example.com");
-    out = out.replace(/github\.com\/[A-Za-z0-9_-]+/gi, "github.com/anonymous");
-    return out;
+    return out.replace(/1[3-9]\d[-\s]?\d{4}[-\s]?\d{4}/g, "138-****-0000")
+      .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "candidate@example.com")
+      .replace(/github\.com\/[A-Za-z0-9_-]+/gi, "github.com/anonymous");
   };
-  const walk = node => {
-    if (typeof node === "string") return scrub(node);
-    if (Array.isArray(node)) return node.map(walk);
-    if (node && typeof node === "object") {
-      const r = {};
-      for (const k of Object.keys(node)) r[k] = walk(node[k]);
-      return r;
-    }
-    return node;
-  };
+  const walk = x => typeof x === "string" ? scrub(x) : (Array.isArray(x) ? x.map(walk) : (x && typeof x === "object" ? Object.fromEntries(Object.entries(x).map(([k,v]) => [k, walk(v)])) : x));
   const res = walk(d);
   if (res.basic) { res.basic.name = maskedName; delete res.basic.photo; }
   return res;
 }
 
 function renderCustomItemsHtml(items) {
-  const strBullets = [];
-  const richHtml = [];
+  const sb = [], rh = [];
   (items || []).forEach(it => {
     if (it && typeof it === "object") {
-      const hd = safeStr(it.heading || it.title || it.name);
-      const mt = safeStr(it.meta || it.role);
-      const pd = safeStr(it.period || it.date);
+      const hd = safeStr(it.heading || it.title || it.name), mt = safeStr(it.meta || it.role), pd = safeStr(it.period || it.date);
       const bl = (it.bullets || []).filter(b => safeStr(b)).map(b => `<li>${fmtInline(b)}</li>`).join("");
-      richHtml.push(`<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(hd)}</span>${mt ? `<span class="role-sep">·</span><span class="item-role">${escHtml(mt)}</span>` : ""}</div><div class="item-date">${escHtml(pd)}</div></div>${bl ? `<ul class="bullets">${bl}</ul>` : ""}</div>`);
-    } else if (safeStr(it)) {
-      strBullets.push(`<li>${fmtInline(it)}</li>`);
-    }
+      rh.push(`<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(hd)}</span>${mt?`<span class="role-sep">·</span><span class="item-role">${escHtml(mt)}</span>`:""}</div><div class="item-date">${escHtml(pd)}</div></div>${bl?`<ul class="bullets">${bl}</ul>`:""}</div>`);
+    } else if (safeStr(it)) sb.push(`<li>${fmtInline(it)}</li>`);
   });
-  return richHtml.join("") + (strBullets.length ? `<ul class="bullets">${strBullets.join("")}</ul>` : "");
+  return rh.join("") + (sb.length ? `<ul class="bullets">${sb.join("")}</ul>` : "");
 }
 
 function buildFormalHtml(data, photoUri) {
-  const basic = data.basic || {};
-  const isCampus = safeStr(data.candidate_type || "experienced").toLowerCase() === "campus";
-  const isMulti = Number(data.max_pages || 1) >= 2;
-  const pairs = [
-    ["姓　　名", safeStr(basic.name)],
-    ["求职意向", safeStr(basic.target_role)],
-    ["学历背景", safeStr(basic.education_brief)],
-    [isCampus ? "到岗/状态" : "工作状态", safeStr(basic.years_of_exp || basic.status)],
-    ["政治面貌", safeStr(basic.political_status || basic.age)],
-    ["所在城市", safeStr(basic.city)],
-    ["联系电话", safeStr(basic.phone)],
-    ["电子邮箱", safeStr(basic.email)]
-  ].filter(p => p[1]);
-  const rowsCount = Math.max(1, Math.ceil(pairs.length / 2));
-  const basicRows = [];
+  const basic = data.basic || {}, isCampus = safeStr(data.candidate_type || "experienced").toLowerCase() === "campus", isMulti = Number(data.max_pages || 1) >= 2;
+  const pairs = [["姓　　名", safeStr(basic.name)], ["求职意向", safeStr(basic.target_role)], ["学历背景", safeStr(basic.education_brief)], [isCampus ? "到岗/状态" : "工作状态", safeStr(basic.years_of_exp || basic.status)], ["政治面貌", safeStr(basic.political_status || basic.age)], ["所在城市", safeStr(basic.city)], ["联系电话", safeStr(basic.phone)], ["电子邮箱", safeStr(basic.email)]].filter(p => p[1]);
+  const rowsCount = Math.max(1, Math.ceil(pairs.length / 2)), basicRows = [];
   for (let i = 0; i < rowsCount; i++) {
-    const p1 = pairs[i * 2] || ["", ""];
-    const p2 = pairs[i * 2 + 1];
-    const photoTd = (photoUri && i === 0) ? `<td class="photo-td" rowspan="${rowsCount}"><img class="formal-avatar" src="${photoUri}" alt="证件照" /></td>` : "";
-    if (p2) {
-      basicRows.push(`<tr><th class="lbl">${escHtml(p1[0])}</th><td class="val">${escHtml(p1[1])}</td><th class="lbl">${escHtml(p2[0])}</th><td class="val">${escHtml(p2[1])}</td>${photoTd}</tr>`);
-    } else {
-      basicRows.push(`<tr><th class="lbl">${escHtml(p1[0])}</th><td class="val" colspan="3">${escHtml(p1[1])}</td>${photoTd}</tr>`);
-    }
+    const p1 = pairs[i*2] || ["",""], p2 = pairs[i*2+1];
+    const pTd = (photoUri && i === 0) ? `<td class="photo-td" rowspan="${rowsCount}"><img class="formal-avatar" src="${photoUri}" /></td>` : "";
+    basicRows.push(p2 ? `<tr><th class="lbl">${escHtml(p1[0])}</th><td class="val">${escHtml(p1[1])}</td><th class="lbl">${escHtml(p2[0])}</th><td class="val">${escHtml(p2[1])}</td>${pTd}</tr>` : `<tr><th class="lbl">${escHtml(p1[0])}</th><td class="val" colspan="3">${escHtml(p1[1])}</td>${pTd}</tr>`);
   }
   const colspan = photoUri ? 5 : 4;
-  const secBlock = (title, body) => body ? `<tr><th class="sec-band" colspan="${colspan}">${escHtml(title)}</th></tr><tr><td class="sec-cell" colspan="${colspan}">${body}</td></tr>` : "";
-  const rSummary = () => safeStr(data.summary) ? secBlock("个人优势", `<p class="summary">${fmtInline(data.summary)}</p>`) : "";
-  const rEdu = () => {
-    const list = (data.education || []).filter(Boolean);
-    if (!list.length) return "";
-    return secBlock("教育背景", list.map(e => {
-      const meta = [safeStr(e.major), safeStr(e.degree)].filter(Boolean).join(" · ");
-      const hon = safeStr(e.honors) ? `<div class="edu-honors">${fmtInline(e.honors)}</div>` : "";
-      return `<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(e.school))}</span>${meta ? `<span class="role-sep">·</span><span class="item-role">${escHtml(meta)}</span>` : ""}</div><div class="item-date">${escHtml(safeStr(e.period))}</div></div>${hon}</div>`;
-    }).join(""));
-  };
-  const rExp = () => {
-    const list = (data.experience || []).filter(Boolean);
-    if (!list.length) return "";
-    return secBlock(isCampus ? "实习经历" : "工作经历", list.map(e => {
-      const bl = (e.bullets || []).filter(b => safeStr(b)).map(b => `<li>${fmtInline(b)}</li>`).join("");
-      const loc = safeStr(e.location) ? ` · ${escHtml(safeStr(e.location))}` : "";
-      return `<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(e.company))}</span><span class="role-sep">·</span><span class="item-role">${escHtml(safeStr(e.role))}</span></div><div class="item-date">${escHtml(safeStr(e.period))}${loc}</div></div><ul class="bullets">${bl}</ul></div>`;
-    }).join(""));
-  };
-  const rProj = () => {
-    const list = (data.projects || []).filter(Boolean);
-    if (!list.length) return "";
-    return secBlock("核心项目", list.map(p => {
-      const bl = (p.bullets || []).filter(b => safeStr(b)).map(b => `<li>${fmtInline(b)}</li>`).join("");
-      const st = safeStr(p.tech_stack) ? `<span class="stack-pill">${escHtml(safeStr(p.tech_stack))}</span>` : "";
-      const rl = safeStr(p.role) ? `<span class="role-sep">·</span><span class="item-role">${escHtml(safeStr(p.role))}</span>` : "";
-      return `<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(p.name))}</span>${rl}${st}</div><div class="item-date">${escHtml(safeStr(p.period))}</div></div><ul class="bullets">${bl}</ul></div>`;
-    }).join(""));
-  };
-  const rSkills = () => {
-    const list = (data.skills || []).filter(Boolean);
-    if (!list.length) return "";
-    const rows = list.map(s => {
-      const cat = safeStr(s.category), val = safeStr(s.items, "、");
-      if (cat && val) return `<div class="skill-row"><span class="skill-cat">${escHtml(cat)}：</span>${fmtInline(val)}</div>`;
-      return val ? `<div class="skill-row">${fmtInline(val)}</div>` : "";
-    }).join("");
-    return secBlock("专业技能与资格证书", `<div class="skills-box">${rows}</div>`);
-  };
-  const rCustom = () => (data.custom_sections || []).map(cs => {
-    const body = renderCustomItemsHtml(cs.items);
-    return body ? secBlock(safeStr(cs.title) || "附加信息", body) : "";
-  }).join("");
-  const order = isCampus ? [rEdu, rSummary, rExp, rProj, rSkills, rCustom] : [rSummary, rExp, rProj, rSkills, rEdu, rCustom];
-
-  return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8" /><title>${escHtml(safeStr(basic.name) || "个人简历")}</title><style>
-    @page { size: A4 portrait; margin: ${isMulti ? "13mm 14mm 15mm 14mm" : "0"}; }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+  const sb = (t, b) => b ? `<tr><th class="sec-band" colspan="${colspan}">${escHtml(t)}</th></tr><tr><td class="sec-cell" colspan="${colspan}">${b}</td></tr>` : "";
+  const rSum = () => safeStr(data.summary) ? sb("个人优势", `<p class="summary">${fmtInline(data.summary)}</p>`) : "";
+  const rEdu = () => (data.education||[]).length ? sb("教育背景", data.education.map(e => `<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(e.school))}</span><span class="role-sep">·</span><span class="item-role">${escHtml([safeStr(e.major),safeStr(e.degree)].filter(Boolean).join(" · "))}</span></div><div class="item-date">${escHtml(safeStr(e.period))}</div></div>${safeStr(e.honors)?`<div class="edu-honors">${fmtInline(e.honors)}</div>`:""}</div>`).join("")) : "";
+  const rExp = () => (data.experience||[]).length ? sb(isCampus?"实习经历":"工作经历", data.experience.map(e => `<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(e.company))}</span><span class="role-sep">·</span><span class="item-role">${escHtml(safeStr(e.role))}</span></div><div class="item-date">${escHtml(safeStr(e.period))}${safeStr(e.location)?` · ${escHtml(safeStr(e.location))}`:""}</div></div><ul class="bullets">${(e.bullets||[]).filter(b=>safeStr(b)).map(b=>`<li>${fmtInline(b)}</li>`).join("")}</ul></div>`).join("")) : "";
+  const rPrj = () => (data.projects||[]).length ? sb("核心项目", data.projects.map(p => `<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(p.name))}</span>${safeStr(p.role)?`<span class="role-sep">·</span><span class="item-role">${escHtml(safeStr(p.role))}</span>`:""}${safeStr(p.tech_stack)?`<span class="stack-pill">${escHtml(safeStr(p.tech_stack))}</span>`:""}</div><div class="item-date">${escHtml(safeStr(p.period))}</div></div><ul class="bullets">${(p.bullets||[]).filter(b=>safeStr(b)).map(b=>`<li>${fmtInline(b)}</li>`).join("")}</ul></div>`).join("")) : "";
+  const rSk = () => (data.skills||[]).length ? sb("专业技能与资格证书", `<div class="skills-box">${data.skills.map(s=>`<div class="skill-row">${safeStr(s.category)?`<span class="skill-cat">${escHtml(safeStr(s.category))}：</span>`:""}${fmtInline(safeStr(s.items,"、"))}</div>`).join("")}</div>`) : "";
+  const rCs = () => (data.custom_sections||[]).map(c => sb(safeStr(c.title)||"附加信息", renderCustomItemsHtml(c.items))).join("");
+  const ord = isCampus ? [rEdu,rSum,rExp,rPrj,rSk,rCs] : [rSum,rExp,rPrj,rSk,rEdu,rCs];
+  return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8" /><style>
+    @page { size:A4 portrait; margin:${isMulti?"13mm 14mm 15mm 14mm":"0"}; }
+    * { box-sizing:border-box; margin:0; padding:0; }
     :root { --primary:#0F172A; --accent:#1E3A5F; --muted:#475569; --base-fs:10pt; --line-h:1.48; --sec-gap:10px; --item-gap:7px; --pad-v:13mm; --pad-h:14mm; }
-    html, body { width: ${isMulti ? "100%" : "210mm"}; background:#FFF; color:var(--primary); font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC",sans-serif; font-size:var(--base-fs); line-height:var(--line-h); font-variant-numeric:tabular-nums; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-    .page { width: ${isMulti ? "100%" : "210mm"}; padding: ${isMulti ? "13mm 14mm" : "var(--pad-v) var(--pad-h)"}; }
-    @media print { .page { padding: ${isMulti ? "0" : "var(--pad-v) var(--pad-h)"}; } }
+    html, body { width:${isMulti?"100%":"210mm"}; background:#FFF; color:var(--primary); font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC",sans-serif; font-size:var(--base-fs); line-height:var(--line-h); -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .page { width:${isMulti?"100%":"210mm"}; padding:${isMulti?"13mm 14mm":"var(--pad-v) var(--pad-h)"}; }
+    @media print { .page { padding:${isMulti?"0":"var(--pad-v) var(--pad-h)"}; } }
     .doc-title { text-align:center; font-size:16.5pt; font-weight:800; letter-spacing:8px; color:var(--accent); margin-bottom:10px; }
     table.formal-grid { width:100%; border-collapse:collapse; border:1.5px solid #1E3A5F; }
     table.formal-grid th, table.formal-grid td { border:1px solid #94A3B8; padding:5.5px 9px; vertical-align:middle; text-align:left; }
     th.lbl { width:14%; background:#F1F5F9; color:#1E3A5F; font-weight:700; text-align:center; white-space:nowrap; font-size:9.2pt; }
-    td.val { width:29%; color:#0F172A; font-size:9.4pt; overflow-wrap:anywhere; }
-    td.photo-td { width:14%; text-align:center; padding:4px; background:#FFF; }
-    .formal-avatar { width:23mm; height:31mm; object-fit:cover; border-radius:2px; display:block; margin:0 auto; }
+    td.val { width:29%; font-size:9.4pt; } td.photo-td { width:14%; text-align:center; padding:4px; background:#FFF; }
+    .formal-avatar { width:23mm; height:31mm; object-fit:cover; display:block; margin:0 auto; }
     th.sec-band { background:#E2E8F0; color:#1E3A5F; font-weight:800; font-size:10.2pt; letter-spacing:2px; padding:4.5px 10px; border-top:1.2px solid #1E3A5F; }
-    td.sec-cell { padding:8px 11px; vertical-align:top; }
-    .summary { text-align:justify; color:#1F2937; }
-    .item { margin-bottom:var(--item-gap); break-inside:avoid; page-break-inside:avoid; }
-    .item:last-child { margin-bottom:0; }
+    td.sec-cell { padding:8px 11px; vertical-align:top; } .summary { text-align:justify; }
+    .item { margin-bottom:var(--item-gap); break-inside:avoid; } .item:last-child { margin-bottom:0; }
     .item-head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:3px; }
-    .item-left { display:flex; align-items:baseline; flex-wrap:wrap; gap:5px; }
-    .item-org { font-weight:700; color:#0F172A; }
-    .role-sep { color:#94A3B8; }
-    .item-role { font-weight:600; color:#334155; font-size:9.5pt; }
-    .stack-pill { font-size:8.2pt; font-weight:600; background:#F1F5F9; color:#1E3A5F; padding:1px 6px; border-radius:3px; margin-left:4px; }
-    .item-date { font-size:9pt; color:var(--muted); white-space:nowrap; flex-shrink:0; }
-    .bullets { padding-left:16px; }
-    .bullets li { margin-bottom:2.5px; text-align:justify; overflow-wrap:anywhere; }
-    .bullets li:last-child { margin-bottom:0; }
-    strong { font-weight:700; color:#0F172A; }
-    .skills-box { display:flex; flex-direction:column; gap:3px; }
-    .skill-cat { font-weight:700; color:#1E3A5F; }
-    .edu-honors { font-size:9.1pt; color:var(--muted); margin-top:2px; }
-  </style></head><body><div class="page" id="resumePage"><div class="doc-title">个人简历</div><table class="formal-grid">${basicRows.join("")}${order.map(fn => fn()).join("")}</table></div></body></html>`;
+    .item-left { display:flex; align-items:baseline; flex-wrap:wrap; gap:5px; } .item-org { font-weight:700; }
+    .role-sep { color:#94A3B8; } .item-role { font-weight:600; color:#334155; font-size:9.5pt; }
+    .stack-pill { font-size:8.2pt; font-weight:600; background:#F1F5F9; color:#1E3A5F; padding:1px 6px; border-radius:3px; }
+    .item-date { font-size:9pt; color:var(--muted); white-space:nowrap; }
+    .bullets { padding-left:16px; } .bullets li { margin-bottom:2.5px; text-align:justify; }
+    .skills-box { display:flex; flex-direction:column; gap:3px; } .skill-cat { font-weight:700; color:#1E3A5F; } .edu-honors { font-size:9.1pt; color:var(--muted); margin-top:2px; }
+  </style></head><body><div class="page" id="resumePage"><div class="doc-title">个人简历</div><table class="formal-grid">${basicRows.join("")}${ord.map(f=>f()).join("")}</table></div></body></html>`;
 }
 
 function buildResumeHtml(data, photoUri) {
-  const themeName = safeStr(data.theme || "tech").toLowerCase();
-  if (themeName === "formal") return buildFormalHtml(data, photoUri);
-  const t = THEMES[themeName] || THEMES.tech;
-  const basic = data.basic || {};
-  const isCampus = safeStr(data.candidate_type || "experienced").toLowerCase() === "campus";
-  const isMulti = Number(data.max_pages || 1) >= 2;
-
-  const row1 = ["years_of_exp","education_brief","age","city","status","expected_salary","political_status"]
-    .map(k => safeStr(basic[k])).filter(Boolean).map(escHtml).join(' <span class="sep">·</span> ');
-  const row2Parts = ["phone","email"].map(k => safeStr(basic[k])).filter(Boolean).map(escHtml);
-  (basic.links || []).forEach(l => { if (safeStr(l)) row2Parts.push(escHtml(safeStr(l))); });
+  const tn = safeStr(data.theme || "tech").toLowerCase();
+  if (tn === "formal") return buildFormalHtml(data, photoUri);
+  const t = THEMES[tn] || THEMES.tech, basic = data.basic || {}, isCampus = safeStr(data.candidate_type||"experienced").toLowerCase() === "campus", isMulti = Number(data.max_pages||1) >= 2;
+  const row1 = ["years_of_exp","education_brief","age","city","status","expected_salary","political_status"].map(k=>safeStr(basic[k])).filter(Boolean).map(escHtml).join(' <span class="sep">·</span> ');
+  const row2Parts = ["phone","email"].map(k=>safeStr(basic[k])).filter(Boolean).map(escHtml);
+  (basic.links||[]).forEach(l => { if (safeStr(l)) row2Parts.push(escHtml(safeStr(l))); });
   const row2 = row2Parts.join(' <span class="sep">·</span> ');
-  const targetRole = safeStr(basic.target_role);
-  const targetHtml = targetRole ? `<div class="target-role">求职意向：${escHtml(targetRole)}</div>` : "";
-  const photoHtml = photoUri ? `<img class="avatar" src="${photoUri}" alt="证件照" />` : "";
-
-  const rSummary = () => safeStr(data.summary) ? `<section class="sec"><h2 class="sec-title">核心优势</h2><p class="summary">${fmtInline(data.summary)}</p></section>` : "";
-  const rEdu = () => {
-    const list = (data.education || []).filter(Boolean);
-    if (!list.length) return "";
-    return `<section class="sec"><h2 class="sec-title">教育背景</h2>${list.map(e => {
-      const meta = [safeStr(e.major), safeStr(e.degree)].filter(Boolean).join(" · ");
-      const hon = safeStr(e.honors) ? `<div class="edu-honors">${fmtInline(e.honors)}</div>` : "";
-      return `<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(e.school))}</span>${meta ? `<span class="role-sep">·</span><span class="item-role">${escHtml(meta)}</span>` : ""}</div><div class="item-date">${escHtml(safeStr(e.period))}</div></div>${hon}</div>`;
-    }).join("")}</section>`;
-  };
-  const rExp = () => {
-    const list = (data.experience || []).filter(Boolean);
-    if (!list.length) return "";
-    return `<section class="sec"><h2 class="sec-title">${isCampus ? "实习经历" : "工作经历"}</h2>${list.map(e => {
-      const bl = (e.bullets || []).filter(b => safeStr(b)).map(b => `<li>${fmtInline(b)}</li>`).join("");
-      const loc = safeStr(e.location) ? ` · ${escHtml(safeStr(e.location))}` : "";
-      const rl = safeStr(e.role) ? `<span class="role-sep">·</span><span class="item-role">${escHtml(safeStr(e.role))}</span>` : "";
-      return `<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(e.company))}</span>${rl}</div><div class="item-date">${escHtml(safeStr(e.period))}${loc}</div></div><ul class="bullets">${bl}</ul></div>`;
-    }).join("")}</section>`;
-  };
-  const rProj = () => {
-    const list = (data.projects || []).filter(Boolean);
-    if (!list.length) return "";
-    return `<section class="sec"><h2 class="sec-title">核心项目</h2>${list.map(p => {
-      const bl = (p.bullets || []).filter(b => safeStr(b)).map(b => `<li>${fmtInline(b)}</li>`).join("");
-      const st = safeStr(p.tech_stack) ? `<span class="stack-pill">${escHtml(safeStr(p.tech_stack))}</span>` : "";
-      const rl = safeStr(p.role) ? `<span class="role-sep">·</span><span class="item-role">${escHtml(safeStr(p.role))}</span>` : "";
-      return `<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(p.name))}</span>${rl}${st}</div><div class="item-date">${escHtml(safeStr(p.period))}</div></div><ul class="bullets">${bl}</ul></div>`;
-    }).join("")}</section>`;
-  };
-  const rSkills = () => {
-    const list = (data.skills || []).filter(Boolean);
-    if (!list.length) return "";
-    const rows = list.map(s => {
-      const cat = safeStr(s.category), val = safeStr(s.items, "、");
-      if (cat && val) return `<div class="skill-row"><span class="skill-cat">${escHtml(cat)}：</span><span class="skill-val">${fmtInline(val)}</span></div>`;
-      return val ? `<div class="skill-row"><span class="skill-val">${fmtInline(val)}</span></div>` : "";
-    }).join("");
-    return `<section class="sec"><h2 class="sec-title">专业技能</h2><div class="skills-box">${rows}</div></section>`;
-  };
-  const rCustom = () => (data.custom_sections || []).map(cs => {
-    const body = renderCustomItemsHtml(cs.items);
-    return body ? `<section class="sec"><h2 class="sec-title">${escHtml(safeStr(cs.title) || "附加信息")}</h2>${body}</section>` : "";
-  }).join("");
-  const order = isCampus ? [rEdu, rSummary, rExp, rProj, rSkills, rCustom] : [rSummary, rExp, rProj, rSkills, rEdu, rCustom];
-
-  return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8" /><title>${escHtml(safeStr(basic.name) || "简历")} - ${escHtml(targetRole)}</title><style>
-    @page { size: A4 portrait; margin: ${isMulti ? "14mm 15mm 15mm 15mm" : "0"}; }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+  const rSum = () => safeStr(data.summary) ? `<section class="sec"><h2 class="sec-title">核心优势</h2><p class="summary">${fmtInline(data.summary)}</p></section>` : "";
+  const rEdu = () => (data.education||[]).length ? `<section class="sec edu-sec"><h2 class="sec-title">教育背景</h2>${data.education.map(e=>`<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(e.school))}</span><span class="role-sep">·</span><span class="item-role">${escHtml([safeStr(e.major),safeStr(e.degree)].filter(Boolean).join(" · "))}</span></div><div class="item-date">${escHtml(safeStr(e.period))}</div></div>${safeStr(e.honors)?`<div class="edu-honors">${fmtInline(e.honors)}</div>`:""}</div>`).join("")}</section>` : "";
+  const rExp = () => (data.experience||[]).length ? `<section class="sec"><h2 class="sec-title">${isCampus?"实习经历":"工作经历"}</h2>${data.experience.map(e=>`<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(e.company))}</span>${safeStr(e.role)?`<span class="role-sep">·</span><span class="item-role">${escHtml(safeStr(e.role))}</span>`:""}</div><div class="item-date">${escHtml(safeStr(e.period))}${safeStr(e.location)?` · ${escHtml(safeStr(e.location))}`:""}</div></div><ul class="bullets">${(e.bullets||[]).filter(b=>safeStr(b)).map(b=>`<li>${fmtInline(b)}</li>`).join("")}</ul></div>`).join("")}</section>` : "";
+  const rPrj = () => (data.projects||[]).length ? `<section class="sec"><h2 class="sec-title">核心项目</h2>${data.projects.map(p=>`<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(p.name))}</span>${safeStr(p.role)?`<span class="role-sep">·</span><span class="item-role">${escHtml(safeStr(p.role))}</span>`:""}${safeStr(p.tech_stack)?`<span class="stack-pill">${escHtml(safeStr(p.tech_stack))}</span>`:""}</div><div class="item-date">${escHtml(safeStr(p.period))}</div></div><ul class="bullets">${(p.bullets||[]).filter(b=>safeStr(b)).map(b=>`<li>${fmtInline(b)}</li>`).join("")}</ul></div>`).join("")}</section>` : "";
+  const rSk = () => (data.skills||[]).length ? `<section class="sec"><h2 class="sec-title">专业技能</h2><div class="skills-box">${data.skills.map(s=>`<div class="skill-row">${safeStr(s.category)?`<span class="skill-cat">${escHtml(safeStr(s.category))}：</span>`:""}<span class="skill-val">${fmtInline(safeStr(s.items,"、"))}</span></div>`).join("")}</div></section>` : "";
+  const rCs = () => (data.custom_sections||[]).map(c => { const b = renderCustomItemsHtml(c.items); return b ? `<section class="sec"><h2 class="sec-title">${escHtml(safeStr(c.title)||"附加信息")}</h2>${b}</section>` : ""; }).join("");
+  const ord = isCampus ? [rEdu,rSum,rExp,rPrj,rSk,rCs] : [rSum,rExp,rPrj,rSk,rEdu,rCs];
+  return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8" /><style>
+    @page { size:A4 portrait; margin:${isMulti?"14mm 15mm 15mm 15mm":"0"}; }
+    * { box-sizing:border-box; margin:0; padding:0; }
     :root { --primary:${t.primary}; --accent:${t.accent}; --muted:${t.muted}; --rule:${t.rule}; --tag-bg:${t.tag_bg}; --tag-fg:${t.tag_fg}; --base-fs:10.2pt; --line-h:1.52; --sec-gap:13px; --item-gap:9px; --pad-v:14mm; --pad-h:15mm; }
-    html, body { width: ${isMulti ? "100%" : "210mm"}; background:#FFF; color:var(--primary); font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC",-apple-system,sans-serif; font-size:var(--base-fs); line-height:var(--line-h); font-variant-numeric:tabular-nums; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-    .page { width: ${isMulti ? "100%" : "210mm"}; padding: ${isMulti ? "14mm 15mm" : "var(--pad-v) var(--pad-h)"}; }
-    @media print { .page { padding: ${isMulti ? "0" : "var(--pad-v) var(--pad-h)"}; } }
+    html, body { width:${isMulti?"100%":"210mm"}; background:#FFF; color:var(--primary); font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Noto Sans SC",sans-serif; font-size:var(--base-fs); line-height:var(--line-h); -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    .page { width:${isMulti?"100%":"210mm"}; padding:${isMulti?"14mm 15mm":"var(--pad-v) var(--pad-h)"}; }
+    @media print { .page { padding:${isMulti?"0":"var(--pad-v) var(--pad-h)"}; } }
     .header { border-bottom:2px solid var(--rule); padding-bottom:10px; margin-bottom:var(--sec-gap); display:flex; justify-content:space-between; align-items:center; gap:16px; }
-    .header-main { flex:1; min-width:0; }
-    .header-top { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-    .name { font-size:20pt; font-weight:800; letter-spacing:1px; color:var(--primary); line-height:1.15; }
-    .target-role { font-size:11.2pt; font-weight:700; color:var(--accent); }
-    .contact-line { margin-top:4.5px; font-size:9.1pt; color:var(--muted); line-height:1.38; overflow-wrap:anywhere; }
-    .contact-line.facts { color:#334155; font-weight:500; }
-    .sep { margin:0 5px; color:#CBD5E1; font-weight:400; }
-    .header.has-photo .header-top { justify-content:flex-start; gap:14px; }
-    .header.has-photo { align-items:flex-end; }
-    .avatar { width:24mm; height:32mm; object-fit:cover; border-radius:4px; border:1px solid #E2E8F0; flex-shrink:0; }
-    .sec { margin-bottom:var(--sec-gap); }
-    .sec:last-child { margin-bottom:0; }
-    .sec-title { font-size:10.9pt; font-weight:800; color:var(--accent); border-bottom:1px solid #E2E8F0; padding-bottom:3px; margin-bottom:7px; letter-spacing:0.6px; break-after:avoid; page-break-after:avoid; }
-    .summary { color:#1F2937; text-align:justify; overflow-wrap:anywhere; }
-    .item { margin-bottom:var(--item-gap); break-inside:avoid; page-break-inside:avoid; }
-    .item:last-child { margin-bottom:0; }
+    .header-main { flex:1; } .header-top { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .name { font-size:20pt; font-weight:800; letter-spacing:1px; } .target-role { font-size:11.2pt; font-weight:700; color:var(--accent); }
+    .contact-line { margin-top:4.5px; font-size:9.1pt; color:var(--muted); } .contact-line.facts { color:#334155; font-weight:500; }
+    .sep { margin:0 5px; color:#CBD5E1; } .avatar { width:24mm; height:32mm; object-fit:cover; border-radius:4px; border:1px solid #E2E8F0; }
+    .sec { margin-bottom:var(--sec-gap); } .edu-sec { break-inside:avoid; }
+    .sec-title { font-size:10.9pt; font-weight:800; color:var(--accent); border-bottom:1px solid #E2E8F0; padding-bottom:3px; margin-bottom:7px; break-after:avoid; }
+    .summary { color:#1F2937; text-align:justify; }
+    .item { margin-bottom:var(--item-gap); break-inside:avoid; } .item:last-child { margin-bottom:0; }
     .item-head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:3.5px; }
-    .item-left { display:flex; align-items:baseline; flex-wrap:wrap; gap:5px; }
-    .item-org { font-weight:700; font-size:10.3pt; color:var(--primary); }
-    .role-sep { color:#94A3B8; margin:0 1px; }
-    .item-role { font-weight:600; color:#334155; font-size:9.7pt; }
-    .stack-pill { font-size:8.3pt; font-weight:600; background:var(--tag-bg); color:var(--tag-fg); padding:1px 6px; border-radius:3px; margin-left:4px; }
-    .item-date { font-size:9.1pt; color:var(--muted); white-space:nowrap; flex-shrink:0; }
-    .bullets { padding-left:16px; }
-    .bullets li { margin-bottom:3px; color:#1F2937; text-align:justify; overflow-wrap:anywhere; word-break:break-word; }
-    .bullets li:last-child { margin-bottom:0; }
-    strong { font-weight:700; color:var(--primary); }
-    .skills-box { display:flex; flex-direction:column; gap:3.5px; }
-    .skill-cat { font-weight:700; color:var(--primary); }
-    .skill-val { color:#1F2937; overflow-wrap:anywhere; }
-    .edu-honors { font-size:9.3pt; color:var(--muted); margin-top:2px; }
+    .item-left { display:flex; align-items:baseline; flex-wrap:wrap; gap:5px; } .item-org { font-weight:700; font-size:10.3pt; }
+    .role-sep { color:#94A3B8; } .item-role { font-weight:600; color:#334155; font-size:9.7pt; }
+    .stack-pill { font-size:8.3pt; font-weight:600; background:var(--tag-bg); color:var(--tag-fg); padding:1px 6px; border-radius:3px; }
+    .item-date { font-size:9.1pt; color:var(--muted); white-space:nowrap; }
+    .bullets { padding-left:16px; } .bullets li { margin-bottom:3px; color:#1F2937; text-align:justify; }
+    .skills-box { display:flex; flex-direction:column; gap:3.5px; } .skill-cat { font-weight:700; } .edu-honors { font-size:9.3pt; color:var(--muted); margin-top:2px; }
   </style></head><body><div class="page" id="resumePage">
-    <header class="header${photoUri ? " has-photo" : ""}">
-      <div class="header-main">
-        <div class="header-top"><div class="name">${escHtml(safeStr(basic.name))}</div>${targetHtml}</div>
-        ${row1 ? `<div class="contact-line facts">${row1}</div>` : ""}
-        ${row2 ? `<div class="contact-line">${row2}</div>` : ""}
-      </div>${photoHtml}
-    </header>
-    ${order.map(fn => fn()).join("")}
+    <header class="header"><div class="header-main"><div class="header-top"><div class="name">${escHtml(safeStr(basic.name))}</div>${safeStr(basic.target_role)?`<div class="target-role">求职意向：${escHtml(safeStr(basic.target_role))}</div>`:""}</div>${row1?`<div class="contact-line facts">${row1}</div>`:""}${row2?`<div class="contact-line">${row2}</div>`:""}</div>${photoUri?`<img class="avatar" src="${photoUri}" />`:""}</header>
+    ${ord.map(f=>f()).join("")}
   </div></body></html>`;
 }
 
-function populateForm() {
-  document.getElementById("f_theme").value = DATA.theme || "tech";
-  document.getElementById("f_ctype").value = DATA.candidate_type || "experienced";
-  document.getElementById("f_pages").value = String(Number(DATA.max_pages) >= 2 ? 2 : 1);
-  const b = DATA.basic || {};
-  ["name","target_role","years_of_exp","education_brief","city","political_status","phone","email","status"].forEach(k => {
-    document.getElementById("b_" + k).value = b[k] || "";
-  });
+function populateResumeDrawer() {
+  if (!RESUME_DATA) return;
+  document.getElementById("f_theme").value = RESUME_DATA.theme || "tech";
+  document.getElementById("quickTheme").value = RESUME_DATA.theme || "tech";
+  document.getElementById("f_ctype").value = RESUME_DATA.candidate_type || "experienced";
+  document.getElementById("f_pages").value = String(Number(RESUME_DATA.max_pages) >= 2 ? 2 : 1);
+  const b = RESUME_DATA.basic || {};
+  ["name","target_role","years_of_exp","education_brief","city","political_status","phone","email","status"].forEach(k => document.getElementById("b_"+k).value = b[k] || "");
   document.getElementById("b_links").value = Array.isArray(b.links) ? b.links.join(", ") : (b.links || "");
-  document.getElementById("f_summary").value = DATA.summary || "";
+  document.getElementById("f_summary").value = RESUME_DATA.summary || "";
   renderExpList(); renderProjList(); renderSkillList(); renderEduList(); renderCustomList();
 }
-
 function renderExpList() {
-  const box = document.getElementById("expList");
-  box.innerHTML = "";
-  (DATA.experience || []).forEach((e, i) => {
-    const div = document.createElement("div");
-    div.className = "item-box";
-    div.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong style="font-size:12px;">经历 #${i+1}</strong>
-        <button class="mini-btn danger" onclick="DATA.experience.splice(${i},1);renderExpList();syncAndPreview();">删除</button>
-      </div>
-      <div class="grid2">
-        <input type="text" placeholder="公司 / 机构" value="${escAttr(e.company)}" oninput="DATA.experience[${i}].company=this.value;debouncedPreview()" />
-        <input type="text" placeholder="职位" value="${escAttr(e.role)}" oninput="DATA.experience[${i}].role=this.value;debouncedPreview()" />
-        <input type="text" placeholder="起止时间" value="${escAttr(e.period)}" oninput="DATA.experience[${i}].period=this.value;debouncedPreview()" />
-        <input type="text" placeholder="城市" value="${escAttr(e.location)}" oninput="DATA.experience[${i}].location=this.value;debouncedPreview()" />
-      </div>
-      <textarea placeholder="每行一条业绩亮点，支持 **加粗**" oninput="DATA.experience[${i}].bullets=this.value.split('\\n').filter(Boolean);debouncedPreview()">${escHtml((e.bullets||[]).join("\n"))}</textarea>`;
-    box.appendChild(div);
+  const box = document.getElementById("expList"); box.innerHTML = "";
+  (RESUME_DATA.experience||[]).forEach((e,i) => {
+    const d = document.createElement("div"); d.className = "item-box";
+    d.innerHTML = `<div style="display:flex;justify-content:space-between;"><strong style="font-size:12px;">经历 #${i+1}</strong><button class="mini-btn danger" onclick="RESUME_DATA.experience.splice(${i},1);renderExpList();renderResumePreview();">删除</button></div><div class="grid2"><input type="text" placeholder="公司" value="${escAttr(e.company)}" oninput="RESUME_DATA.experience[${i}].company=this.value;debouncedFormSync()" /><input type="text" placeholder="职位" value="${escAttr(e.role)}" oninput="RESUME_DATA.experience[${i}].role=this.value;debouncedFormSync()" /><input type="text" placeholder="时间" value="${escAttr(e.period)}" oninput="RESUME_DATA.experience[${i}].period=this.value;debouncedFormSync()" /><input type="text" placeholder="城市" value="${escAttr(e.location)}" oninput="RESUME_DATA.experience[${i}].location=this.value;debouncedFormSync()" /></div><textarea oninput="RESUME_DATA.experience[${i}].bullets=this.value.split('\\n').filter(Boolean);debouncedFormSync()">${escHtml((e.bullets||[]).join("\n"))}</textarea>`;
+    box.appendChild(d);
   });
 }
-
 function renderProjList() {
-  const box = document.getElementById("projList");
-  box.innerHTML = "";
-  (DATA.projects || []).forEach((p, i) => {
-    const div = document.createElement("div");
-    div.className = "item-box";
-    div.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong style="font-size:12px;">项目 #${i+1}</strong>
-        <button class="mini-btn danger" onclick="DATA.projects.splice(${i},1);renderProjList();syncAndPreview();">删除</button>
-      </div>
-      <div class="grid2">
-        <input type="text" placeholder="项目 / 课题名称" value="${escAttr(p.name)}" oninput="DATA.projects[${i}].name=this.value;debouncedPreview()" />
-        <input type="text" placeholder="担任角色" value="${escAttr(p.role)}" oninput="DATA.projects[${i}].role=this.value;debouncedPreview()" />
-        <input type="text" placeholder="起止时间" value="${escAttr(p.period)}" oninput="DATA.projects[${i}].period=this.value;debouncedPreview()" />
-        <input type="text" placeholder="技术栈 / 工具 / 经费" value="${escAttr(p.tech_stack)}" oninput="DATA.projects[${i}].tech_stack=this.value;debouncedPreview()" />
-      </div>
-      <textarea placeholder="每行一条核心成果" oninput="DATA.projects[${i}].bullets=this.value.split('\\n').filter(Boolean);debouncedPreview()">${escHtml((p.bullets||[]).join("\n"))}</textarea>`;
-    box.appendChild(div);
+  const box = document.getElementById("projList"); box.innerHTML = "";
+  (RESUME_DATA.projects||[]).forEach((p,i) => {
+    const d = document.createElement("div"); d.className = "item-box";
+    d.innerHTML = `<div style="display:flex;justify-content:space-between;"><strong style="font-size:12px;">项目 #${i+1}</strong><button class="mini-btn danger" onclick="RESUME_DATA.projects.splice(${i},1);renderProjList();renderResumePreview();">删除</button></div><div class="grid2"><input type="text" placeholder="名称" value="${escAttr(p.name)}" oninput="RESUME_DATA.projects[${i}].name=this.value;debouncedFormSync()" /><input type="text" placeholder="角色" value="${escAttr(p.role)}" oninput="RESUME_DATA.projects[${i}].role=this.value;debouncedFormSync()" /><input type="text" placeholder="时间" value="${escAttr(p.period)}" oninput="RESUME_DATA.projects[${i}].period=this.value;debouncedFormSync()" /><input type="text" placeholder="技术栈/工具" value="${escAttr(p.tech_stack)}" oninput="RESUME_DATA.projects[${i}].tech_stack=this.value;debouncedFormSync()" /></div><textarea oninput="RESUME_DATA.projects[${i}].bullets=this.value.split('\\n').filter(Boolean);debouncedFormSync()">${escHtml((p.bullets||[]).join("\n"))}</textarea>`;
+    box.appendChild(d);
   });
 }
-
 function renderSkillList() {
-  const box = document.getElementById("skillList");
-  box.innerHTML = "";
-  (DATA.skills || []).forEach((s, i) => {
-    const div = document.createElement("div");
-    div.className = "item-box";
-    div.innerHTML = `
-      <div style="display:flex;gap:8px;">
-        <input type="text" style="width:36%;" placeholder="分类" value="${escAttr(s.category)}" oninput="DATA.skills[${i}].category=this.value;debouncedPreview()" />
-        <input type="text" style="flex:1;" placeholder="具体技能或资质" value="${escAttr(s.items)}" oninput="DATA.skills[${i}].items=this.value;debouncedPreview()" />
-        <button class="mini-btn danger" onclick="DATA.skills.splice(${i},1);renderSkillList();syncAndPreview();">删</button>
-      </div>`;
-    box.appendChild(div);
+  const box = document.getElementById("skillList"); box.innerHTML = "";
+  (RESUME_DATA.skills||[]).forEach((s,i) => {
+    const d = document.createElement("div"); d.className = "item-box";
+    d.innerHTML = `<div style="display:flex;gap:6px;"><input type="text" style="width:36%;" value="${escAttr(s.category)}" oninput="RESUME_DATA.skills[${i}].category=this.value;debouncedFormSync()" /><input type="text" style="flex:1;" value="${escAttr(s.items)}" oninput="RESUME_DATA.skills[${i}].items=this.value;debouncedFormSync()" /><button class="mini-btn danger" onclick="RESUME_DATA.skills.splice(${i},1);renderSkillList();renderResumePreview();">删</button></div>`;
+    box.appendChild(d);
   });
 }
-
 function renderEduList() {
-  const box = document.getElementById("eduList");
-  box.innerHTML = "";
-  (DATA.education || []).forEach((e, i) => {
-    const div = document.createElement("div");
-    div.className = "item-box";
-    div.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong style="font-size:12px;">学历 #${i+1}</strong>
-        <button class="mini-btn danger" onclick="DATA.education.splice(${i},1);renderEduList();syncAndPreview();">删除</button>
-      </div>
-      <div class="grid2">
-        <input type="text" placeholder="学校" value="${escAttr(e.school)}" oninput="DATA.education[${i}].school=this.value;debouncedPreview()" />
-        <input type="text" placeholder="学历" value="${escAttr(e.degree)}" oninput="DATA.education[${i}].degree=this.value;debouncedPreview()" />
-        <input type="text" placeholder="专业" value="${escAttr(e.major)}" oninput="DATA.education[${i}].major=this.value;debouncedPreview()" />
-        <input type="text" placeholder="起止时间" value="${escAttr(e.period)}" oninput="DATA.education[${i}].period=this.value;debouncedPreview()" />
-      </div>
-      <input type="text" placeholder="GPA / 奖学金 / 荣誉（可选）" value="${escAttr(e.honors)}" oninput="DATA.education[${i}].honors=this.value;debouncedPreview()" />`;
-    box.appendChild(div);
+  const box = document.getElementById("eduList"); box.innerHTML = "";
+  (RESUME_DATA.education||[]).forEach((e,i) => {
+    const d = document.createElement("div"); d.className = "item-box";
+    d.innerHTML = `<div style="display:flex;justify-content:space-between;"><strong style="font-size:12px;">学历 #${i+1}</strong><button class="mini-btn danger" onclick="RESUME_DATA.education.splice(${i},1);renderEduList();renderResumePreview();">删除</button></div><div class="grid2"><input type="text" value="${escAttr(e.school)}" oninput="RESUME_DATA.education[${i}].school=this.value;debouncedFormSync()" /><input type="text" value="${escAttr(e.degree)}" oninput="RESUME_DATA.education[${i}].degree=this.value;debouncedFormSync()" /><input type="text" value="${escAttr(e.major)}" oninput="RESUME_DATA.education[${i}].major=this.value;debouncedFormSync()" /><input type="text" value="${escAttr(e.period)}" oninput="RESUME_DATA.education[${i}].period=this.value;debouncedFormSync()" /></div><input type="text" placeholder="荣誉/GPA" value="${escAttr(e.honors)}" oninput="RESUME_DATA.education[${i}].honors=this.value;debouncedFormSync()" />`;
+    box.appendChild(d);
   });
 }
-
 function renderCustomList() {
-  const box = document.getElementById("customList");
-  box.innerHTML = "";
-  (DATA.custom_sections || []).forEach((c, i) => {
-    const div = document.createElement("div");
-    div.className = "item-box";
-    const lines = (c.items || []).map(x => typeof x === "string" ? x : (safeStr(x.heading) + " " + safeStr(x.period))).join("\n");
-    div.innerHTML = `
-      <div style="display:flex;gap:8px;align-items:center;">
-        <input type="text" style="flex:1;" placeholder="模块标题（如：代表论文 / 发明专利 / 资格证书）" value="${escAttr(c.title)}" oninput="DATA.custom_sections[${i}].title=this.value;debouncedPreview()" />
-        <button class="mini-btn danger" onclick="DATA.custom_sections.splice(${i},1);renderCustomList();syncAndPreview();">删除</button>
-      </div>
-      <textarea placeholder="每行一条内容，支持 **加粗**" oninput="DATA.custom_sections[${i}].items=this.value.split('\\n').filter(Boolean);debouncedPreview()">${escHtml(lines)}</textarea>`;
-    box.appendChild(div);
+  const box = document.getElementById("customList"); box.innerHTML = "";
+  (RESUME_DATA.custom_sections||[]).forEach((c,i) => {
+    const d = document.createElement("div"); d.className = "item-box";
+    const lines = (c.items||[]).map(x => typeof x === "string" ? x : safeStr(x.heading)).join("\n");
+    d.innerHTML = `<div style="display:flex;gap:6px;"><input type="text" style="flex:1;" value="${escAttr(c.title)}" oninput="RESUME_DATA.custom_sections[${i}].title=this.value;debouncedFormSync()" /><button class="mini-btn danger" onclick="RESUME_DATA.custom_sections.splice(${i},1);renderCustomList();renderResumePreview();">删</button></div><textarea oninput="RESUME_DATA.custom_sections[${i}].items=this.value.split('\\n').filter(Boolean);debouncedFormSync()">${escHtml(lines)}</textarea>`;
+    box.appendChild(d);
   });
 }
+function addExp() { (RESUME_DATA.experience=RESUME_DATA.experience||[]).push({company:"",role:"",period:"",location:"",bullets:[""]}); renderExpList(); }
+function addProj() { (RESUME_DATA.projects=RESUME_DATA.projects||[]).push({name:"",role:"",period:"",tech_stack:"",bullets:[""]}); renderProjList(); }
+function addSkill() { (RESUME_DATA.skills=RESUME_DATA.skills||[]).push({category:"",items:""}); renderSkillList(); }
+function addEdu() { (RESUME_DATA.education=RESUME_DATA.education||[]).push({school:"",degree:"",major:"",period:"",honors:""}); renderEduList(); }
+function addCustomSec() { (RESUME_DATA.custom_sections=RESUME_DATA.custom_sections||[]).push({title:"代表成果 / 资格证书",items:[""]}); renderCustomList(); }
 
-function addExp() { (DATA.experience = DATA.experience || []).push({company:"",role:"",period:"",location:"",bullets:[""]}); renderExpList(); }
-function addProj() { (DATA.projects = DATA.projects || []).push({name:"",role:"",period:"",tech_stack:"",bullets:[""]}); renderProjList(); }
-function addSkill() { (DATA.skills = DATA.skills || []).push({category:"",items:""}); renderSkillList(); }
-function addEdu() { (DATA.education = DATA.education || []).push({school:"",degree:"",major:"",period:"",honors:""}); renderEduList(); }
-function addCustomSec() { (DATA.custom_sections = DATA.custom_sections || []).push({title:"代表成果 / 资格证书",items:[""]}); renderCustomList(); }
-
-function collectTopFields() {
-  DATA.theme = document.getElementById("f_theme").value;
-  DATA.candidate_type = document.getElementById("f_ctype").value;
-  DATA.max_pages = Number(document.getElementById("f_pages").value) >= 2 ? 2 : 1;
-  DATA.basic = DATA.basic || {};
-  ["name","target_role","years_of_exp","education_brief","city","political_status","phone","email","status"].forEach(k => {
-    DATA.basic[k] = document.getElementById("b_" + k).value.trim();
-  });
-  DATA.basic.links = document.getElementById("b_links").value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
-  DATA.summary = document.getElementById("f_summary").value.trim();
+function debouncedFormSync() { clearTimeout(formTimer); formTimer = setTimeout(syncResumeFromForm, 160); }
+function syncResumeFromForm() {
+  if (!RESUME_DATA) return;
+  RESUME_DATA.theme = document.getElementById("f_theme").value;
+  document.getElementById("quickTheme").value = RESUME_DATA.theme;
+  document.getElementById("quickAnon").value = document.getElementById("f_anon").value;
+  RESUME_DATA.candidate_type = document.getElementById("f_ctype").value;
+  RESUME_DATA.max_pages = Number(document.getElementById("f_pages").value) >= 2 ? 2 : 1;
+  RESUME_DATA.basic = RESUME_DATA.basic || {};
+  ["name","target_role","years_of_exp","education_brief","city","political_status","phone","email","status"].forEach(k => RESUME_DATA.basic[k] = document.getElementById("b_"+k).value.trim());
+  RESUME_DATA.basic.links = document.getElementById("b_links").value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);
+  RESUME_DATA.summary = document.getElementById("f_summary").value.trim();
+  renderResumePreview();
+}
+function reRunGateAfterEdit() {
+  const g = runClientGate(RESUME_DATA, REPORT_DATA, document.getElementById("rawResumeInput").value, document.getElementById("targetJdInput").value);
+  renderGateReport(g);
+  goStep(2);
 }
 
-function saveLocal() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ data: DATA, tpl: document.getElementById("tplSelect").value }));
-    document.getElementById("saveState").textContent = "✓ 已自动保存至本机";
-  } catch (e) {}
-}
-
-function debouncedPreview() {
-  clearTimeout(timer);
-  timer = setTimeout(syncAndPreview, 140);
-}
-
-function syncAndPreview(forceAnon) {
-  collectTopFields();
-  saveLocal();
+function renderResumePreview(forceAnon) {
+  if (!RESUME_DATA) return;
   const anon = typeof forceAnon === "boolean" ? forceAnon : (document.getElementById("f_anon").value === "1");
-  const renderData = anon ? anonymizeData(DATA) : DATA;
-  const photo = anon ? "" : PHOTO_DATA_URI;
-  const htmlStr = buildResumeHtml(renderData, photo);
+  const d = anon ? anonymizeData(RESUME_DATA) : RESUME_DATA;
   const iframe = document.getElementById("previewFrame");
-  iframe.onload = () => autoFitFrame(iframe, Number(renderData.max_pages || 1));
-  iframe.srcdoc = htmlStr;
+  iframe.onload = () => autoFitFrame(iframe, Number(d.max_pages || 1));
+  iframe.srcdoc = buildResumeHtml(d, anon ? "" : PHOTO_DATA_URI);
 }
 
 function autoFitFrame(iframe, maxPages) {
-  const doc = iframe.contentDocument;
-  if (!doc) return;
-  const pageEl = doc.getElementById("resumePage");
+  const doc = iframe.contentDocument, pageEl = doc && doc.getElementById("resumePage"), badge = document.getElementById("fitBadge");
   if (!pageEl) return;
-  const badge = document.getElementById("fitBadge");
   if (maxPages === 1) {
-    const presets = [
-      [10.6, 1.60, 18, 12.0, 16, 15.5],
-      [10.4, 1.55, 15, 10.0, 15, 15],
-      [10.2, 1.51, 13, 9.0,  14, 15],
-      [9.9,  1.46, 11, 7.5,  12.5, 15],
-      [9.6,  1.41, 10, 6.5,  11.5, 14.5],
-      [9.3,  1.37, 8.5, 5.5, 10.5, 14],
-      [9.0,  1.33, 7.5, 4.5, 9.5, 13.5],
-      [8.7,  1.29, 6.5, 4.0, 8.5, 13]
-    ];
+    const presets = [[10.6,1.60,18,12,16,15.5],[10.4,1.55,15,10,15,15],[10.2,1.51,13,9,14,15],[9.9,1.46,11,7.5,12.5,15],[9.6,1.41,10,6.5,11.5,14.5],[9.3,1.37,8.5,5.5,10.5,14],[9.0,1.33,7.5,4.5,9.5,13.5],[8.7,1.29,6.5,4,8.5,13]];
     let used = presets[2], finalH = 0;
     for (let i = 0; i < presets.length; i++) {
-      const [fs, lh, sg, ig, pv, ph] = presets[i];
-      const r = doc.documentElement.style;
-      r.setProperty("--base-fs", fs + "pt");
-      r.setProperty("--line-h", String(lh));
-      r.setProperty("--sec-gap", sg + "px");
-      r.setProperty("--item-gap", ig + "px");
-      r.setProperty("--pad-v", pv + "mm");
-      r.setProperty("--pad-h", ph + "mm");
-      finalH = pageEl.scrollHeight;
-      used = presets[i];
-      if (i < 1 && finalH <= 1045) break;
-      if (i >= 1 && finalH <= 1110) break;
+      const [fs,lh,sg,ig,pv,ph] = presets[i], r = doc.documentElement.style;
+      r.setProperty("--base-fs", fs+"pt"); r.setProperty("--line-h", String(lh));
+      r.setProperty("--sec-gap", sg+"px"); r.setProperty("--item-gap", ig+"px");
+      r.setProperty("--pad-v", pv+"mm"); r.setProperty("--pad-h", ph+"mm");
+      finalH = pageEl.scrollHeight; used = presets[i];
+      if ((i < 1 && finalH <= 1045) || (i >= 1 && finalH <= 1110)) break;
     }
     iframe.style.height = "1123px";
-    if (finalH <= 1110) {
-      badge.className = "fit-badge fit-ok";
-      badge.textContent = `✓ 严格 1 页自适应 (${finalH}px / 1110px · ${used[0]}pt)`;
-    } else {
-      badge.className = "fit-badge fit-warn";
-      badge.textContent = `⚠ 内容偏长 (${finalH}px > 1110px)，建议精简要点或切换 2 页模式`;
-    }
+    badge.className = "fit-badge " + (finalH <= 1110 ? "fit-ok" : "fit-warn");
+    badge.textContent = finalH <= 1110 ? `✓ 严格 1 页自适应 (${finalH}px / 1110px · ${used[0]}pt)` : `⚠ 内容偏长 (${finalH}px)，建议精简或切 2 页`;
   } else {
-    const h = Math.max(1123, pageEl.scrollHeight + 24);
-    iframe.style.height = h + "px";
-    const estPages = Math.max(1, Math.ceil(pageEl.scrollHeight / 1080));
-    badge.className = estPages <= 2 ? "fit-badge fit-ok" : "fit-badge fit-warn";
-    badge.textContent = estPages <= 2
-      ? `✓ 双页学术/资深模式（预计 ${estPages} 页 A4 · ${pageEl.scrollHeight}px）`
-      : `⚠ 当前内容预计 ${estPages} 页，建议精简控制在 2 页内`;
+    iframe.style.height = Math.max(1123, pageEl.scrollHeight + 24) + "px";
+    const est = Math.max(1, Math.ceil(pageEl.scrollHeight / 1080));
+    badge.className = "fit-badge " + (est <= 2 ? "fit-ok" : "fit-warn");
+    badge.textContent = `✓ 双页学术/资深模式（预计 ${est} 页 A4）`;
   }
   fitScale();
 }
 
 function fitScale() {
-  const pane = document.querySelector(".preview-pane");
-  const wrap = document.getElementById("sheetWrap");
-  const iframe = document.getElementById("previewFrame");
+  const pane = document.querySelector(".preview-pane"), wrap = document.getElementById("sheetWrap"), iframe = document.getElementById("previewFrame");
   if (!pane || !wrap || !iframe) return;
-  const avail = pane.clientWidth - 40;
-  const sc = Math.min(1, Math.max(0.42, avail / 794));
-  const rawH = parseInt(iframe.style.height || "1123", 10);
+  const sc = Math.min(1, Math.max(0.42, (pane.clientWidth - 40) / 794));
   wrap.style.transform = `scale(${sc})`;
-  wrap.style.height = Math.round(rawH * sc) + "px";
+  wrap.style.height = Math.round(parseInt(iframe.style.height || "1123", 10) * sc) + "px";
 }
-
-function loadTemplate(key) {
-  if (!TEMPLATES[key]) return;
-  DATA = JSON.parse(JSON.stringify(TEMPLATES[key]));
-  populateForm();
-  syncAndPreview();
-  toast("已切换模板：" + document.getElementById("tplSelect").selectedOptions[0].textContent);
+function handlePhoto(inp) {
+  const f = inp.files && inp.files[0]; if (!f) return;
+  if (f.size > 5*1024*1024) { toast("证件照不能超过 5MB"); return; }
+  const r = new FileReader(); r.onload = () => { PHOTO_DATA_URI = r.result || ""; renderResumePreview(); toast("✓ 证件照已加载（仅存本机）"); }; r.readAsDataURL(f);
 }
-
-function resetStorage() {
-  try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
-  loadTemplate(document.getElementById("tplSelect").value);
-}
-
-function handlePhoto(input) {
-  const f = input.files && input.files[0];
-  if (!f) return;
-  if (f.size > 5 * 1024 * 1024) { toast("证件照不能超过 5MB"); return; }
-  const reader = new FileReader();
-  reader.onload = () => { PHOTO_DATA_URI = reader.result || ""; syncAndPreview(); toast("✓ 证件照已加载（仅存本机内存）"); };
-  reader.readAsDataURL(f);
-}
-function clearPhoto() { PHOTO_DATA_URI = ""; syncAndPreview(); toast("已移除证件照"); }
-
-function importJson(input) {
-  const f = input.files && input.files[0];
-  if (!f) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const parsed = JSON.parse(reader.result);
-      if (!parsed || typeof parsed !== "object") throw new Error("格式错误");
-      DATA = parsed;
-      populateForm();
-      syncAndPreview();
-      toast("✓ 已导入本地 tailored_resume.json");
-    } catch (e) { toast("JSON 解析失败，请检查文件格式"); }
-  };
-  reader.readAsText(f, "utf-8");
-  input.value = "";
-}
-
-function exportJson() {
-  collectTopFields();
-  const blob = new Blob([JSON.stringify(DATA, null, 2)], { type: "application/json;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  const nm = (DATA.basic && DATA.basic.name) || "resume";
-  a.href = url; a.download = `${nm}-tailored_resume.json`;
-  document.body.appendChild(a); a.click(); a.remove();
-  URL.revokeObjectURL(url);
-  toast("✓ 已导出 JSON 文件");
-}
-
-function printPdf(anonymize) {
-  const prevAnon = document.getElementById("f_anon").value;
-  document.getElementById("f_anon").value = anonymize ? "1" : "0";
-  syncAndPreview(anonymize);
+function clearPhoto() { PHOTO_DATA_URI = ""; renderResumePreview(); }
+function printReport() { try { document.getElementById("reportFrame").contentWindow.print(); } catch(e) { toast("请按 Ctrl+P 打印看板"); } }
+function printPdf(anon) {
+  const prev = document.getElementById("f_anon").value;
+  document.getElementById("f_anon").value = anon ? "1" : "0";
+  document.getElementById("quickAnon").value = anon ? "1" : "0";
+  renderResumePreview(anon);
   setTimeout(() => {
-    const iframe = document.getElementById("previewFrame");
-    try {
-      iframe.contentWindow.focus();
-      iframe.contentWindow.print();
-    } catch (e) {
-      toast("浏览器拦截了打印窗口，请按 Ctrl+P 手动导出 PDF");
-    }
-    if (anonymize && prevAnon === "0") {
-      setTimeout(() => { document.getElementById("f_anon").value = "0"; syncAndPreview(false); }, 800);
-    }
+    try { document.getElementById("previewFrame").contentWindow.focus(); document.getElementById("previewFrame").contentWindow.print(); }
+    catch(e) { toast("浏览器拦截了打印窗口，请按 Ctrl+P 手动导出 PDF"); }
+    if (anon && prev === "0") setTimeout(() => { document.getElementById("f_anon").value = "0"; document.getElementById("quickAnon").value = "0"; renderResumePreview(false); }, 800);
   }, 260);
 }
 
 window.addEventListener("resize", fitScale);
-(function init() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const saved = JSON.parse(raw);
-      if (saved && saved.data) {
-        DATA = saved.data;
-        if (saved.tpl && TEMPLATES[saved.tpl]) document.getElementById("tplSelect").value = saved.tpl;
-      }
-    }
-  } catch (e) {}
-  populateForm();
-  syncAndPreview();
-})();
+rebuildPrompt();
 </script>
 </body>
 </html>
