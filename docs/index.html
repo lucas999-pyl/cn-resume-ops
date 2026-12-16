@@ -3,70 +3,130 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>CN-Resume-Ops · 在线交互体验｜中文求职靶向简历与 JD 排雷 AI Skill</title>
+<title>CN-Resume-Ops · 5大行业全链路求职分析在线体验</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", -apple-system, sans-serif;
-    background: #F8FAFC; color: #0F172A; line-height: 1.6;
+    background: #F1F5F9; color: #0F172A; line-height: 1.6;
   }
   .hero {
     background: linear-gradient(135deg, #0F172A 0%, #1E293B 55%, #0F3460 100%);
-    color: #F8FAFC; padding: 44px 20px 36px; text-align: center;
+    color: #F8FAFC; padding: 36px 20px 30px; text-align: center;
   }
-  .hero-inner { max-width: 960px; margin: 0 auto; }
-  .badges { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .hero-inner { max-width: 1080px; margin: 0 auto; }
+  .badges { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
   .badge {
     font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 999px;
     background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.18); color: #E2E8F0;
   }
   .badge.green { background: rgba(16,185,129,0.2); border-color: rgba(52,211,153,0.4); color: #6EE7B7; }
-  .hero h1 { font-size: 34px; font-weight: 900; letter-spacing: -0.5px; margin-bottom: 10px; }
-  .hero p { font-size: 15.5px; color: #CBD5E1; max-width: 720px; margin: 0 auto 22px; }
+  .hero h1 { font-size: 30px; font-weight: 900; letter-spacing: -0.5px; margin-bottom: 8px; }
+  .hero p { font-size: 15px; color: #CBD5E1; max-width: 780px; margin: 0 auto 18px; }
+  .cmd-row { display: flex; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; }
   .cmd-box {
-    display: inline-flex; align-items: center; gap: 12px; background: rgba(2,6,23,0.75);
-    border: 1px solid rgba(56,189,248,0.35); border-radius: 12px; padding: 10px 14px 10px 18px;
-    font-family: Consolas, Menlo, monospace; font-size: 14px; color: #38BDF8; max-width: 100%; flex-wrap: wrap; justify-content: center;
+    display: inline-flex; align-items: center; gap: 10px; background: rgba(2,6,23,0.75);
+    border: 1px solid rgba(56,189,248,0.35); border-radius: 10px; padding: 8px 12px 8px 16px;
+    font-family: Consolas, Menlo, monospace; font-size: 13.5px; color: #38BDF8;
   }
   .cmd-btn {
-    border: none; background: #2563EB; color: #FFF; padding: 6px 14px; border-radius: 8px;
-    font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+    border: none; background: #2563EB; color: #FFF; padding: 5px 12px; border-radius: 7px;
+    font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit;
   }
   .cmd-btn:hover { background: #1D4ED8; }
   .gh-link {
-    display: inline-block; margin-left: 10px; padding: 10px 18px; border-radius: 10px;
-    background: #FFFFFF; color: #0F172A; font-weight: 800; font-size: 13.5px; text-decoration: none;
+    padding: 9px 16px; border-radius: 9px; background: #FFFFFF; color: #0F172A;
+    font-weight: 800; font-size: 13px; text-decoration: none;
   }
   .gh-link:hover { background: #E2E8F0; }
-  .main { max-width: 1040px; margin: 26px auto 64px; padding: 0 16px; }
-  .tabs { display: flex; gap: 10px; justify-content: center; margin-bottom: 22px; flex-wrap: wrap; }
-  .tab-btn {
-    border: 1.5px solid #CBD5E1; background: #FFFFFF; color: #334155; padding: 11px 22px;
-    border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer;
+
+  .main { max-width: 1180px; margin: 22px auto 64px; padding: 0 16px; }
+  .case-selector-title {
+    font-size: 13.5px; font-weight: 800; color: #475569; margin-bottom: 10px; text-align: center;
+    letter-spacing: 0.4px;
   }
-  .tab-btn.active { background: #0F172A; color: #FFFFFF; border-color: #0F172A; box-shadow: 0 8px 20px rgba(15,23,42,0.16); }
-  .panel { display: none; }
-  .panel.active { display: block; }
+  .case-grid {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 18px;
+  }
+  @media (max-width: 960px) { .case-grid { grid-template-columns: repeat(2, 1fr); } }
+  .case-btn {
+    text-align: left; background: #FFFFFF; border: 1.5px solid #CBD5E1; border-radius: 12px;
+    padding: 12px 14px; cursor: pointer; transition: all 0.15s;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .case-btn:hover { border-color: #2563EB; transform: translateY(-1px); }
+  .case-btn.active {
+    background: #0F172A; color: #FFFFFF; border-color: #0F172A;
+    box-shadow: 0 10px 24px rgba(15,23,42,0.18);
+  }
+  .case-btn .cname { font-size: 14.5px; font-weight: 800; }
+  .case-btn .ctag { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; align-self: flex-start; }
+  .ctag.good { background: #ECFDF5; color: #047857; }
+  .ctag.warn { background: #FFFBEB; color: #B45309; }
+  .ctag.bad { background: #FEF2F2; color: #B91C1C; }
+  .case-btn.active .ctag.good { background: rgba(16,185,129,0.22); color: #6EE7B7; }
+  .case-btn.active .ctag.warn { background: rgba(245,158,11,0.22); color: #FCD34D; }
+  .case-btn.active .ctag.bad { background: rgba(239,68,68,0.24); color: #FCA5A5; }
+
+  .case-banner {
+    background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 14px; padding: 14px 20px;
+    margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .case-note { font-size: 14px; color: #334155; font-weight: 600; flex: 1; min-width: 260px; }
+  .view-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .vtab {
+    border: 1.5px solid #CBD5E1; background: #F8FAFC; color: #334155; padding: 8px 16px;
+    border-radius: 10px; font-size: 13.5px; font-weight: 800; cursor: pointer;
+  }
+  .vtab.active { background: #1D4ED8; color: #FFFFFF; border-color: #1D4ED8; }
+
+  .view-panel { display: none; }
+  .view-panel.active { display: block; }
+
   .report-frame {
     width: 100%; height: 1180px; border: 1px solid #CBD5E1; border-radius: 16px;
-    background: #F8FAFC; box-shadow: 0 12px 36px rgba(15,23,42,0.08);
+    background: #F8FAFC; box-shadow: 0 12px 32px rgba(15,23,42,0.07);
   }
-  .theme-bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 18px; }
-  .th-btn {
-    border: 1px solid #CBD5E1; background: #FFF; color: #334155; padding: 8px 16px;
-    border-radius: 999px; font-size: 13.5px; font-weight: 700; cursor: pointer;
+
+  .compare-grid {
+    display: grid; grid-template-columns: 440px 1fr; gap: 18px; align-items: start;
   }
-  .th-btn.active { background: #1D4ED8; color: #FFF; border-color: #1D4ED8; }
-  .preview-card {
-    background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px; padding: 24px;
-    text-align: center; box-shadow: 0 12px 32px rgba(15,23,42,0.06);
+  @media (max-width: 960px) { .compare-grid { grid-template-columns: 1fr; } }
+  .io-col { display: flex; flex-direction: column; gap: 14px; }
+  .io-card {
+    background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 6px 18px rgba(15,23,42,0.04);
   }
-  .preview-caption { font-size: 14px; color: #475569; margin-bottom: 16px; font-weight: 600; }
-  .preview-img {
-    max-width: 720px; width: 100%; border: 1px solid #CBD5E1; border-radius: 8px;
-    box-shadow: 0 16px 40px rgba(15,23,42,0.12);
+  .io-head {
+    background: #F8FAFC; border-bottom: 1px solid #E2E8F0; padding: 10px 16px;
+    font-size: 13px; font-weight: 800; color: #1E293B; display: flex; justify-content: space-between; align-items: center;
   }
-  footer { text-align: center; padding: 24px; color: #64748B; font-size: 13px; }
+  .io-head span.sub { font-size: 11.5px; font-weight: 600; color: #64748B; }
+  .io-pre {
+    padding: 14px 16px; font-family: "PingFang SC", "Microsoft YaHei", monospace;
+    font-size: 12.5px; line-height: 1.62; color: #334155; white-space: pre-wrap;
+    max-height: 410px; overflow-y: auto;
+  }
+  .pdf-card {
+    background: #FFFFFF; border: 1px solid #CBD5E1; border-radius: 14px; padding: 16px 18px 22px;
+    box-shadow: 0 10px 28px rgba(15,23,42,0.06);
+  }
+  .pdf-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #E2E8F0;
+  }
+  .pdf-bar .title { font-size: 14px; font-weight: 800; color: #0F172A; }
+  .anon-toggle { display: flex; gap: 6px; }
+  .mini-pill {
+    border: 1px solid #CBD5E1; background: #F8FAFC; color: #334155; padding: 5px 12px;
+    border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .mini-pill.active { background: #0F172A; color: #FFF; border-color: #0F172A; }
+  .pdf-img {
+    width: 100%; border: 1px solid #CBD5E1; border-radius: 6px;
+    box-shadow: 0 12px 32px rgba(15,23,42,0.10); display: block;
+  }
+  footer { text-align: center; padding: 20px; color: #64748B; font-size: 13px; }
   footer a { color: #1D4ED8; text-decoration: none; font-weight: 700; }
 </style>
 </head>
@@ -74,73 +134,120 @@
   <section class="hero">
     <div class="hero-inner">
       <div class="badges">
-        <span class="badge green">100% 本地隐私 · 零上传</span>
-        <span class="badge">代码级零编造 &amp; 防隐性拔高门禁</span>
+        <span class="badge green">100% 本地运行 · 零隐私上传</span>
+        <span class="badge">7 项代码级零编造 &amp; JD引文门禁</span>
         <span class="badge">严格单页 A4 中文 ATS PDF</span>
         <span class="badge">MIT 开源免费</span>
       </div>
-      <h1>CN-Resume-Ops 在线交互体验</h1>
-      <p>专为中国国内求职（BOSS直聘 / 校招 / 社招 / 国企银行）打造的 AI Agent Skill：4 套单页中文模板 + 交互式五维雷达排雷看板 + 本地可视化 Studio 微调器。</p>
-      <div style="display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;">
+      <h1>CN-Resume-Ops · 5 大行业全链路实测在线体验</h1>
+      <p>不只是简历模板！任选下方 1 个行业真实样本，完整查看<strong>「原始简历 + 目标岗位 JD ⟶ 五维雷达排雷作战看板 + 靶向定制单页 PDF + 一键脱敏版」</strong>端到端产出。</p>
+      <div class="cmd-row">
         <div class="cmd-box">
           <span id="installCmd">npx skills add Lucas999-Pyl/cn-resume-ops -g -y</span>
           <button class="cmd-btn" onclick="copyInstall(this)">复制安装命令</button>
         </div>
-        <a class="gh-link" href="https://github.com/Lucas999-Pyl/cn-resume-ops" target="_blank" rel="noopener">GitHub 仓库 / 点个 Star</a>
+        <a class="gh-link" href="https://github.com/Lucas999-Pyl/cn-resume-ops" target="_blank" rel="noopener">GitHub 源码 / 点个 Star</a>
       </div>
     </div>
   </section>
 
   <main class="main">
-    <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('report', this)">交互式《求职作战看板》Live Demo</button>
-      <button class="tab-btn" onclick="switchTab('resumes', this)">4 套单页中文 PDF 主题 + 脱敏实拍</button>
+    <div class="case-selector-title">第 1 步：选择一个真实行业案例（每份均包含该岗位专属的匹配体检、暗坑排雷、BOSS 话术与定制 PDF）</div>
+    <div class="case-grid" id="caseGrid"></div>
+
+    <div class="case-banner">
+      <div class="case-note" id="caseNote"></div>
+      <div class="view-tabs">
+        <button class="vtab active" id="vtab-compare" onclick="switchView('compare')">输入(原简历+JD) ⟶ 定制单页 PDF</button>
+        <button class="vtab" id="vtab-report" onclick="switchView('report')">交互式《求职作战看板》(含雷达图/话术)</button>
+      </div>
     </div>
 
-    <div id="tab-report" class="panel active">
-      <iframe class="report-frame" src="demo_report.html" title="求职作战看板交互演示"></iframe>
+    <!-- View 1: End-to-End Input (Raw Resume + Target JD) -> Tailored 1-Page PDF -->
+    <div id="view-compare" class="view-panel active">
+      <div class="compare-grid">
+        <div class="io-col">
+          <div class="io-card">
+            <div class="io-head"><span>输入 1 · 原始简历文本</span><span class="sub">直接从 .docx / .pdf / .txt 提取</span></div>
+            <pre class="io-pre" id="rawPre"></pre>
+          </div>
+          <div class="io-card">
+            <div class="io-head"><span>输入 2 · 目标岗位 JD</span><span class="sub">BOSS直聘 / 校招官网原文</span></div>
+            <pre class="io-pre" id="jdPre"></pre>
+          </div>
+        </div>
+        <div class="pdf-card">
+          <div class="pdf-bar">
+            <span class="title" id="pdfTitle">输出 · 靶向定制单页 A4 中文 PDF</span>
+            <div class="anon-toggle">
+              <button class="mini-pill active" id="btnFormal" onclick="setAnon(false)">正式投递版</button>
+              <button class="mini-pill" id="btnAnon" onclick="setAnon(true)">一键脱敏分享版</button>
+            </div>
+          </div>
+          <img class="pdf-img" id="pdfImg" src="" alt="靶向定制单页 PDF 预览" />
+        </div>
+      </div>
     </div>
 
-    <div id="tab-resumes" class="panel">
-      <div class="theme-bar">
-        <button class="th-btn active" onclick="showTheme('tech', this)">tech · 社招深海蓝</button>
-        <button class="th-btn" onclick="showTheme('formal', this)">formal · 国企银行表格+证件照</button>
-        <button class="th-btn" onclick="showTheme('campus', this)">minimal · 校招教育置顶</button>
-        <button class="th-btn" onclick="showTheme('classic', this)">classic · 通用商务黑灰</button>
-        <button class="th-btn" onclick="showTheme('anon', this)">--anonymize · 一键脱敏版</button>
-      </div>
-      <div class="preview-card">
-        <div class="preview-caption" id="previewCap">tech 主题（研发/AI/产品社招）：双行语义眉栏 + 动词直起去 AI 味 + 严格 1 页 A4 可选中文字</div>
-        <img class="preview-img" id="previewImg" src="assets/preview_tech.png" alt="单页中文简历预览" />
-      </div>
+    <!-- View 2: Full Interactive Battle Dashboard for THIS exact case -->
+    <div id="view-report" class="view-panel">
+      <iframe class="report-frame" id="reportFrame" src="" title="求职作战看板交互演示"></iframe>
     </div>
   </main>
 
   <footer>
-    由 <a href="https://github.com/Lucas999-Pyl/cn-resume-ops" target="_blank" rel="noopener">Lucas999-Pyl/cn-resume-ops</a> 开源驱动 · 本地运行不上传任何简历数据
+    由 <a href="https://github.com/Lucas999-Pyl/cn-resume-ops" target="_blank" rel="noopener">Lucas999-Pyl/cn-resume-ops</a> 开源驱动 · 本地运行不上传任何个人简历
   </footer>
 
 <script>
-const THEMES = {
-  tech: { src: 'assets/preview_tech.png', cap: 'tech 主题（研发/AI/产品社招）：双行语义眉栏 + 动词直起去 AI 味 + 严格 1 页 A4 可选中文字' },
-  formal: { src: 'assets/preview_formal.png', cap: 'formal 主题（国企/央企/银行/校招）：经典深蓝灰表格式单页排版 + 标准一寸证件照 + 政治面貌支持' },
-  campus: { src: 'assets/preview_campus.png', cap: 'minimal 主题（校招/应届生）：自动切换教育背景置顶 + 实习经历命名 + 舒展单页自适应' },
-  classic: { src: 'assets/preview_classic.png', cap: 'classic 主题（大厂/通用社招）：沉稳商务黑灰极简线条，适配所有传统与互联网岗位' },
-  anon: { src: 'assets/preview_anonymized.png', cap: '--anonymize 一键全量脱敏：全局抹除姓名/手机/邮箱/公司/学校并自动隐藏证件照，直接发小红书/牛客求助' },
-};
+const CASES = [{"id": "ai_backend", "tab_label": "AI Agent 研发", "tag": "3.8分 · 抓出3个高危暗坑", "verdict_type": "warn", "theme_label": "tech · 深海蓝社招", "summary_note": "核心技术栈命中但缺 SFT/K8s；门禁拦截“熟悉→精通”与“平均→P50”隐性拔高，并揭露 JD 一人三岗、高绩效压薪与 1.5 年项目空窗。", "report_url": "reports/case_ai_backend.html", "img_main": "assets/case_ai_backend.png", "img_anon": "assets/case_ai_backend_anon.png", "raw_resume": "林远\n手机：138-0013-8829  邮箱：linyuan_dev@example.com  城市：杭州  状态：在职，1个月内到岗\nGitHub: github.com/linyuan-demo\n\n教育背景\n2019.09 - 2023.06  浙江工业大学  计算机科学与技术  本科\n在校期间获得校级二等奖学金2次，蓝桥杯省赛二等奖。\n\n工作经历\n2024.03 - 至今  星云数科（杭州）科技有限公司  Python / AI应用开发工程师\n1. 负责公司内部知识库问答系统的开发和维护，使用 Python 和 FastAPI 搭后端，接入了通义千问和 DeepSeek API，每天大概有几百个客服和销售在用。\n2. 做了文档解析和向量检索优化，之前 PDF 里的表格经常识别乱码，后来引入了版面解析和混合检索（BM25+向量+Rerank），问答准确率从 62% 提升到了 84%，平均响应时间压到了 1.8 秒以内。\n3. 参与开发了一个合同审核 Agent，用多步骤工作流提取合同里的风险条款，帮法务团队省了不少审合同的时间。\n4. 负责线上服务的 Docker 部署、日志监控和 Redis 缓存优化。\n\n2023.07 - 2024.02  蓝海互动科技有限公司  Python后端开发工程师\n1. 负责电商商家后台订单和报表接口开发，使用 Django + MySQL + Redis。\n2. 优化了几个慢查询 SQL，把导出大报表的接口从 12 秒降到了 1.5 秒左右。\n3. 参与日常代码评审和单元测试编写。\n\n项目经历\n企业级多源文档 RAG 问答平台（2024.05 - 2025.02，核心开发）\n使用 FastAPI、PostgreSQL(pgvector)、Redis、Milvus、LangGraph。解决公司几万份 PDF/Word 制度和产品手册查不到、答不准的问题。设计了文档切片策略、元数据过滤和 Badcase 评测集（共 300 条人工标注测试题），把幻觉率降了差不多一半。\n\n自动化周报与工单归类助手（2024.10 - 2025.03，独立负责）\n给运营团队做的小工具，定时拉取飞书工单，用大模型自动打标签、聚高频问题并每天早上推送飞书卡片，之前运营每天要手动整理 1.5 小时，现在基本不用人管了。\n\n专业技能\n熟练掌握 Python、FastAPI、Django、SQL、Redis、Docker、Linux。\n熟悉 RAG 架构、Prompt 工程、Function Calling、LangGraph / Agent 工作流、Milvus / pgvector。\n了解 Vue3 基础，会写简单前端联调页面。英语 CET-6，可流畅阅读英文技术文档和论文。", "target_jd": "岗位名称：AI Agent 应用开发工程师\n公司：某增长期 AI SaaS 科技公司（杭州·余杭区）\n薪资：20-38K·14薪（注：含高比例季度绩效奖金，具体薪资结构面议）\n\n岗位职责：\n1. 负责企业级 AI Agent 产品核心后端架构与多智能体工作流设计与落地，支撑高并发 SaaS 客户调用；\n2. 负责 RAG 检索增强生成系统的效果调优、评测体系（Eval）搭建及 Badcase 持续闭环，降低大模型幻觉率；\n3. 深度参与业务需求沟通，需独立负责从需求梳理、模型微调（SFT/LoRA）、后端开发到前端页面联调及线上运维的全链路交付；\n4. 跟踪前沿 Agent 生态（MCP、Skills、LangGraph 等）并快速转化为产品能力。\n\n任职要求：\n1. 计算机相关专业本科及以上学历，2 年以上 Python 后端及 1 年以上大模型/RAG/Agent 真实线上落地经验；\n2. 精通 Python、FastAPI、异步编程、Redis、PostgreSQL/Milvus，熟悉 Docker/K8s 部署；\n3. 有完整的 RAG 调优与大模型效果评测（Eval）实战经验，熟悉 Function Calling、多 Agent 编排者优先；\n4. 具备极强抗压能力与结果导向思维，能适应创业团队快节奏与弹性工作制，偶尔需配合客户上线进度加班。"}, {"id": "newmedia_ops", "tab_label": "小红书增长运营", "tag": "4.4分 · 强烈建议投递", "verdict_type": "good", "theme_label": "minimal · 雅致青灰", "summary_note": "从真实 .docx（含页眉与表格）无损提取；首屏直出 12 篇万赞与 CTR 4.1%→8.2% 实绩，并提示核实底薪提成与热点加班调休。", "report_url": "reports/case_newmedia_ops.html", "img_main": "assets/case_newmedia_ops.png", "img_anon": "assets/case_newmedia_ops_anon.png", "raw_resume": "苏婉 | 手机：137-0011-2233 | 邮箱：suwan_ops@example.com | 上海\n求职意向：新媒体内容运营 / 小红书增长运营（2年经验，在职随时到岗）\n工作经历\n2024.04 - 至今  悦己美妆（上海）有限公司  小红书内容运营\n负责品牌小红书官号与矩阵号日常选题、图文排版与达人投放，累计产出 12 篇万赞爆文，单篇最高点赞 3.4 万，账号半年涨粉 2.8 万。\n优化封面点击率与评论区置顶钩子，将笔记平均点击率（CTR）从 4.1% 提升至 8.2%，私域引流成本降低 35%。\n2023.06 - 2024.03  青橙传媒有限公司  新媒体运营专员\n负责 3 个母婴与家居垂类账号的选题策划与数据复盘，执行 40+ 次 KOC 置换合作，投放平均 ROI 达 3.2。\n专业技能：熟练使用剪映、Canva、秀米、千瓜数据、灰豚数据、Excel 数据透视表；熟悉小红书社区规则与违禁词避坑。\n教育背景 | 2019.09 - 2023.06 | 上海师范大学 | 新闻学 · 本科\n在校荣誉 | 校级一等奖学金", "target_jd": "岗位名称：小红书增长运营（消费品/美妆方向）\n公司：星芒消费品牌（上海·静安区）\n薪资：12-20K（底薪+高额提成，需随时响应热点）\n\n岗位职责：\n1. 负责品牌小红书官号与矩阵号日常内容策划、爆文笔记打造及封面点击率（CTR）优化；\n2. 搭建 KOC/KOL 达人投放与置换合作体系，追踪投放 ROI 与私域引流成本；\n3. 使用千瓜/灰豚等工具进行竞品爆文拆解与数据复盘。\n\n任职要求：\n1. 本科及以上学历，2 年以上消费品/美妆小红书增长运营经验，有万赞爆文实绩者优先；\n2. 熟悉小红书社区规则与违禁词避坑，对数据敏感，结果导向。"}, {"id": "campus_bank", "tab_label": "国企/银行校招", "tag": "4.6分 · 经典表格+证件照", "verdict_type": "good", "theme_label": "formal · 国企经典表格", "summary_note": "自动切换 campus 校招模式（教育背景置顶 + 实习经历命名），使用国企银行最爱的深蓝灰表格式单页排版，支持中共党员与一寸证件照。", "report_url": "reports/case_campus_bank.html", "img_main": "assets/case_campus_bank.png", "img_anon": "assets/case_campus_bank_anon.png", "raw_resume": "赵清扬\n中共党员 | 139-1122-3344 | zhaoqy_fin@example.com | 南京\n教育背景：\n2024.09 - 2027.06 南京大学 金融学 硕士（GPA 3.85/4.0，专业前 8%，国家奖学金）\n2020.09 - 2024.06 苏州大学 经济学 本科（GPA 3.78/4.0，校三好学生）\n实习经历：\n2026.06 - 2026.09 江苏省某国有商业银行总行 公司金融部实习生\n参与 8 家制造业授信企业尽职调查，协助整理财务报表与授信报告 12 份，累计支持授信额度审批 1.5 亿元。\n2025.07 - 2025.09 华泰证券研究所 宏观研究实习生\n独立完成 3 篇行业周报数据清洗与图表制作，使用 Wind 与 Python 处理宏观经济指标。\n资格证书：通过 CFA 二级、证券从业资格、银行从业资格、英语 CET-6（615 分）。", "target_jd": "岗位名称：总行金融管培生（2027届校招）\n公司：某股份制银行总行（南京）\n薪资：总行标准校招薪酬体系（六险二金）\n\n岗位职责：\n1. 轮岗参与总行公司金融部、授信审批部、金融市场部核心业务；\n2. 协助开展制造业与重点行业企业财务尽职调查、授信报告撰写及宏观行业研究。\n\n任职要求：\n1. 2027 届国内外重点高校金融、经济、财会相关专业硕士研究生，中共党员优先；\n2. 成绩优异（GPA 排名前 20%），通过 CFA / CPA 或银行/证券从业资格者优先；\n3. 具备国有行/股份行总行或头部券商实习经历，英语 CET-6 以上。"}, {"id": "design_skip", "tab_label": "UI设计（低分劝退）", "tag": "2.6分 · 建议跳过止损", "verdict_type": "bad", "theme_label": "minimal · 止损演示", "summary_note": "反盲目海投演示：从 .pdf 提取 2D UI 简历对比 3D WebGL 岗 JD，雷达图直接塌陷至 2.6 分并给出“建议跳过”止损决策，不忽悠硬投。", "report_url": "reports/case_design_skip.html", "img_main": "assets/case_design_skip.png", "img_anon": "assets/case_design_skip_anon.png", "raw_resume": "--- Page 1 ---\n陆知行 | UI/UX 交互设计师 | 136-0099-7788 | luzhixing_ux@example.com | 深圳\n教育背景：2018.09 - 2022.06 广州美术学院 数字媒体艺术 本科\n工作经历：\n2023.05 - 至今 轻舟出行科技有限公司 高级 UI/UX 设计师\n负责 App 端首页、下单链路与会员中心改版，重构 12 个核心交互流程，推动下单转化率提升 14%，客诉率下降\n22%。\n搭建并维护团队 Figma Design System 组件库，沉淀 180 个标准化组件，设计交付效率提升 40%。\n2022.07 - 2023.04 微光互娱有限公司 UI 设计师\n参与社交 App 日常活动页与图标体系设计，配合前端完成 iOS/Android 双端切图标注与走查。\n专业技能：熟练使用 Figma、Sketch、MasterGo、Photoshop、After Effects；了解基础 HTML/CSS 规范。", "target_jd": "岗位名称：3D 引擎视觉与 WebGL 交互设计师\n公司：某 3D 工业软件公司（深圳·南山区）\n薪资：25-40K·14薪\n\n岗位职责：\n1. 负责工业数字孪生平台 3D 场景视觉风格设定、模型资产渲染与 WebGL 实时光影调优；\n2. 协同图形引擎研发团队落地 Three.js / Unity 实时交互动效与着色器规范。\n\n任职要求：\n1. 本科及以上学历，3 年以上 3D 视觉或工业软件设计经验；\n2. 精通 Blender / C4D / Unreal 或 Three.js，必须提供 3D 渲染与实时引擎作品集。"}, {"id": "b2b_sales", "tab_label": "B2B 政企大客户销售", "tag": "4.5分 · 680万回款+证件照", "verdict_type": "good", "theme_label": "classic · 商务黑灰", "summary_note": "非技术大客户销售实测：采用沉稳商务黑灰模板 + 右上角标准一寸照，精准突出 680 万回款、132% 完成率与 91% 续费率。", "report_url": "reports/case_b2b_sales.html", "img_main": "assets/case_b2b_sales.png", "img_anon": "assets/case_b2b_sales_anon.png", "raw_resume": "周明轩\n男 | 29岁 | 135-8899-6655 | zhoumx_sales@example.com | 北京 | 4年B2B大客户销售经验\n教育背景：2015.09 - 2019.06 首都经济贸易大学 市场营销 本科\n工作经历：\n2022.05 - 至今  华信企服科技有限公司  政企大客户经理（北京）\n1. 负责华北区制造业与政务客户 SaaS 数字化解决方案开拓，2025 年度完成回款 680 万元，年度业绩完成率 132%，团队排名第 1。\n2. 独立维护 35 家 KA 核心客户，平均客单价 45 万元，年度续费率保持在 91% 以上，成功推动 6 家老客户增购二期模块。\n3. 协同售前顾问完成 18 次招投标方案宣讲与高层商务谈判，缩短大单成交周期约 20%。\n2020.06 - 2022.04  智联云数科技有限公司  客户经理\n1. 负责中小企业 CRM 产品电销与面访转化，连续 4 个季度超额完成业绩目标，累计签约客户 85 家，回款 210 万元。\n2. 建立线索分级跟进表，将商机到签约转化率从 12% 提升至 19%。\n专业技能：熟悉 SPIN 顾问式销售、政企招投标全流程、CRM（纷享销客/Salesforce）、商务谈判与大客户关系维护；持有 C1 驾照，适应高频出差。", "target_jd": "岗位名称：政企大客户经理（KA）\n公司：华东数智集团（北京·朝阳区）\n薪资：22-35K + 季度回款提成\n\n岗位职责：\n1. 负责华北区政务与制造业中大型客户 SaaS 数字化解决方案开拓，完成年度回款指标；\n2. 维护既有 KA 客户关系，提升年度续费率并推动二期模块增购；\n3. 协同售前团队完成政企招投标方案宣讲与高层商务谈判。\n\n任职要求：\n1. 本科及以上学历，3 年以上 B2B 政企大客户销售经验，具备 500 万以上年度回款实绩者优先；\n2. 熟悉 SPIN 顾问式销售与政企招投标流程，适应高频出差。"}];
+let curCase = CASES[0];
+let curView = 'compare';
+let showAnon = false;
 
-function switchTab(id, btn) {
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-  btn.classList.add('active');
-  document.getElementById('tab-' + id).classList.add('active');
+function renderCaseButtons() {
+  const grid = document.getElementById('caseGrid');
+  grid.innerHTML = '';
+  CASES.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'case-btn' + (c.id === curCase.id ? ' active' : '');
+    btn.innerHTML = `<span class="cname">${c.tab_label}</span><span class="ctag ${c.verdict_type}">${c.tag}</span>`;
+    btn.onclick = () => selectCase(c.id);
+    grid.appendChild(btn);
+  });
 }
 
-function showTheme(key, btn) {
-  document.querySelectorAll('.th-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  document.getElementById('previewImg').src = THEMES[key].src;
-  document.getElementById('previewCap').textContent = THEMES[key].cap;
+function selectCase(id) {
+  curCase = CASES.find(x => x.id === id) || CASES[0];
+  showAnon = false;
+  renderCaseButtons();
+  updateCaseUI();
+}
+
+function updateCaseUI() {
+  document.getElementById('caseNote').textContent = curCase.summary_note;
+  document.getElementById('rawPre').textContent = curCase.raw_resume;
+  document.getElementById('jdPre').textContent = curCase.target_jd;
+  document.getElementById('pdfTitle').textContent = `输出 · 靶向定制单页 PDF（${curCase.theme_label}）`;
+  document.getElementById('pdfImg').src = showAnon ? curCase.img_anon : curCase.img_main;
+  document.getElementById('btnFormal').classList.toggle('active', !showAnon);
+  document.getElementById('btnAnon').classList.toggle('active', showAnon);
+  document.getElementById('reportFrame').src = curCase.report_url;
+}
+
+function setAnon(flag) {
+  showAnon = flag;
+  document.getElementById('pdfImg').src = showAnon ? curCase.img_anon : curCase.img_main;
+  document.getElementById('btnFormal').classList.toggle('active', !showAnon);
+  document.getElementById('btnAnon').classList.toggle('active', showAnon);
+}
+
+function switchView(v) {
+  curView = v;
+  document.getElementById('vtab-compare').classList.toggle('active', v === 'compare');
+  document.getElementById('vtab-report').classList.toggle('active', v === 'report');
+  document.getElementById('view-compare').classList.toggle('active', v === 'compare');
+  document.getElementById('view-report').classList.toggle('active', v === 'report');
 }
 
 function copyInstall(btn) {
@@ -154,6 +261,9 @@ function copyInstall(btn) {
     document.execCommand('copy'); document.body.removeChild(ta); ok();
   }
 }
+
+renderCaseButtons();
+updateCaseUI();
 </script>
 </body>
 </html>

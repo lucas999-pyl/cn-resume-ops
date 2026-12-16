@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>求职作战看板 · 某股份制银行总行 - 金融管培生</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", -apple-system, sans-serif;
+    background: #F8FAFC; color: #0F172A; line-height: 1.65; padding: 24px 16px 64px;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+  .toolbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    background: #0F172A; color: #F8FAFC; padding: 12px 20px; border-radius: 14px;
+  }
+  .prog-info { font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 12px; }
+  .prog-bar { width: 140px; height: 8px; background: rgba(255,255,255,0.18); border-radius: 999px; overflow: hidden; }
+  .prog-fill { height: 100%; width: 0%; background: #34D399; transition: width 0.2s; }
+  .tb-btns { display: flex; gap: 8px; }
+  .tb-btn {
+    border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.08); color: #FFF;
+    padding: 6px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  .tb-btn:hover { background: #2563EB; border-color: #2563EB; }
+  .card {
+    background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 16px;
+    padding: 24px 28px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+  }
+  .hero { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .hero h1 { font-size: 22px; font-weight: 800; color: #0F172A; }
+  .hero .sub { color: #64748B; font-size: 14px; margin-top: 4px; }
+  .score-box { text-align: right; }
+  .score-num { font-size: 40px; font-weight: 900; line-height: 1; }
+  .score-box.good .score-num { color: #059669; }
+  .score-box.warn .score-num { color: #D97706; }
+  .score-box.bad .score-num { color: #DC2626; }
+  .verdict-pill { display: inline-block; margin-top: 6px; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+  .good .verdict-pill { background: #ECFDF5; color: #047857; }
+  .warn .verdict-pill { background: #FFFBEB; color: #B45309; }
+  .bad .verdict-pill { background: #FEF2F2; color: #B91C1C; }
+  .verdict-reason { margin-top: 16px; padding: 12px 16px; background: #F1F5F9; border-radius: 10px; font-size: 15px; font-weight: 600; color: #1E293B; }
+  h2 { font-size: 17px; font-weight: 800; margin-bottom: 14px; color: #0F172A; }
+  .dim-layout { display: grid; grid-template-columns: 310px 1fr; gap: 24px; align-items: center; }
+  @media (max-width: 780px) { .dim-layout { grid-template-columns: 1fr; } .radar-wrap { text-align: center; } }
+  .dim-row { margin-bottom: 13px; }
+  .dim-row:last-child { margin-bottom: 0; }
+  .dim-head { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; margin-bottom: 5px; }
+  .dim-head small { color: #64748B; font-weight: 500; }
+  .dim-score { color: #1D4ED8; }
+  .bar-track { height: 8px; background: #E2E8F0; border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #2563EB, #0EA5E9); border-radius: 999px; }
+  .dim-comment { font-size: 13px; color: #475569; margin-top: 4px; }
+  .flag-card { border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; border: 1px solid #E2E8F0; }
+  .flag-card:last-child { margin-bottom: 0; }
+  .flag-high { background: #FEF2F2; border-color: #FECACA; }
+  .flag-medium { background: #FFFBEB; border-color: #FDE68A; }
+  .flag-info { background: #EFF6FF; border-color: #BFDBFE; }
+  .flag-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .flag-badge { font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 6px; background: #0F172A; color: #FFF; }
+  .flag-high .flag-badge { background: #DC2626; }
+  .flag-medium .flag-badge { background: #D97706; }
+  .stage-badge { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: #FFFFFF; color: #334155; border: 1px solid #CBD5E1; }
+  .flag-quote { font-size: 13px; font-weight: 700; color: #1E293B; }
+  .flag-risk, .flag-q { font-size: 13.5px; color: #334155; margin-top: 4px; }
+  .prep-chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: #475569; cursor: pointer; background: #FFF; padding: 2px 8px; border-radius: 6px; border: 1px solid #CBD5E1; }
+  .empty-ok { padding: 12px 16px; background: #ECFDF5; color: #047857; border-radius: 10px; font-weight: 600; }
+  .gap-list { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: #334155; }
+  .diff-card { border: 1px solid #E2E8F0; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+  .diff-sec { font-size: 13px; font-weight: 800; color: #1D4ED8; margin-bottom: 8px; }
+  .diff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 700px) { .diff-grid { grid-template-columns: 1fr; } }
+  .diff-before { background: #FEF2F2; padding: 10px 12px; border-radius: 8px; font-size: 13.5px; }
+  .diff-after { background: #ECFDF5; padding: 10px 12px; border-radius: 8px; font-size: 13.5px; }
+  .dl { font-size: 12px; font-weight: 800; color: #475569; margin-bottom: 4px; }
+  .diff-why { margin-top: 8px; font-size: 13px; color: #475569; }
+  .boss-card { border: 1px solid #E2E8F0; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; background: #F8FAFC; }
+  .boss-extra { background: #F0FDF4; border-color: #BBF7D0; }
+  .boss-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .boss-style { font-size: 13px; font-weight: 800; color: #1D4ED8; background: #EFF6FF; padding: 3px 10px; border-radius: 6px; }
+  .extra-tag { color: #047857; background: #DCFCE7; }
+  .boss-len { font-size: 12px; color: #64748B; margin-right: auto; }
+  .copy-btn { border: none; background: #0F172A; color: #FFF; padding: 5px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+  .copy-btn:hover { background: #1D4ED8; }
+  .boss-text { font-size: 14.5px; color: #0F172A; }
+  .qa-card { border: 1px solid #E2E8F0; border-radius: 12px; padding: 12px 16px; margin-bottom: 10px; }
+  .qa-card summary { cursor: pointer; font-weight: 700; font-size: 14.5px; color: #0F172A; list-style: none; display: flex; align-items: center; gap: 8px; }
+  .qa-qtext { flex: 1; }
+  .qa-num { display: inline-block; background: #1D4ED8; color: #FFF; font-size: 12px; padding: 1px 7px; border-radius: 5px; flex-shrink: 0; }
+  .qa-body { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #E2E8F0; font-size: 13.5px; color: #334155; display: flex; flex-direction: column; gap: 6px; }
+  .qa-follow { background: #EFF6FF; padding: 8px 10px; border-radius: 8px; color: #1E3A8A; }
+  .qa-redline { background: #FEF2F2; padding: 8px 10px; border-radius: 8px; color: #991B1B; }
+  @media print {
+    body { background: #FFF; padding: 0; }
+    .no-print { display: none !important; }
+    .card { box-shadow: none; break-inside: avoid; border: 1px solid #CBD5E1; margin-bottom: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="toolbar no-print">
+    <div class="prog-info">
+      <span id="progText">面试备战进度：0 / 0</span>
+      <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+    </div>
+    <div class="tb-btns">
+      <button class="tb-btn" onclick="toggleAllQA(true)">展开全部面试题</button>
+      <button class="tb-btn" onclick="toggleAllQA(false)">收起全部</button>
+      <button class="tb-btn" onclick="printStudySheet()">打印 / 导出背题 PDF</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="hero">
+      <div>
+        <h1>求职作战看板 · 某股份制银行总行</h1>
+        <div class="sub">候选人：赵清扬 ｜ 目标岗位：金融管培生 ｜ 生成时间：2026-12-10</div>
+      </div>
+      <div class="score-box good">
+        <div class="score-num">4.6<span style="font-size:18px;color:#94A3B8;"> / 5.0</span></div>
+        <div class="verdict-pill">强烈建议投递</div>
+      </div>
+    </div>
+    <div class="verdict-reason">985 金融硕士 + 中共党员 + 国有总行对公尽调实习 + CFA 二级，银行总行管培生第一梯队画像。</div>
+  </div>
+
+  <div class="card">
+    <h2>一、五维匹配度雷达拆解</h2>
+    <div class="dim-layout">
+      <div class="radar-wrap"><svg viewBox="0 0 310 290" width="310" height="290" class="radar-svg" role="img" aria-label="五维匹配雷达图"><polygon points="155.0,126.6 172.5,139.3 165.8,159.9 144.2,159.9 137.5,139.3" fill="none" stroke="#E2E8F0" stroke-width="1" /><polygon points="155.0,108.2 190.0,133.6 176.6,174.8 133.4,174.8 120.0,133.6" fill="none" stroke="#E2E8F0" stroke-width="1" /><polygon points="155.0,89.8 207.5,127.9 187.4,189.7 122.6,189.7 102.5,127.9" fill="none" stroke="#E2E8F0" stroke-width="1" /><polygon points="155.0,71.4 225.0,122.3 198.3,204.5 111.7,204.5 85.0,122.3" fill="none" stroke="#E2E8F0" stroke-width="1" /><polygon points="155.0,53.0 242.5,116.6 209.1,219.4 100.9,219.4 67.5,116.6" fill="none" stroke="#E2E8F0" stroke-width="1" /><line x1="155" y1="145" x2="155.0" y2="53.0" stroke="#E2E8F0" stroke-width="1" /><line x1="155" y1="145" x2="242.5" y2="116.6" stroke="#E2E8F0" stroke-width="1" /><line x1="155" y1="145" x2="209.1" y2="219.4" stroke="#E2E8F0" stroke-width="1" /><line x1="155" y1="145" x2="100.9" y2="219.4" stroke="#E2E8F0" stroke-width="1" /><line x1="155" y1="145" x2="67.5" y2="116.6" stroke="#E2E8F0" stroke-width="1" /><polygon points="155.0,60.4 237.2,118.3 203.7,212.0 106.3,212.0 71.0,117.7" fill="rgba(37, 99, 235, 0.18)" stroke="#1D4ED8" stroke-width="2.2" /><circle cx="155.0" cy="60.4" r="4" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.5" /><circle cx="237.2" cy="118.3" r="4" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.5" /><circle cx="203.7" cy="212.0" r="4" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.5" /><circle cx="106.3" cy="212.0" r="4" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.5" /><circle cx="71.0" cy="117.7" r="4" fill="#1D4ED8" stroke="#FFFFFF" stroke-width="1.5" /><text x="155.0" y="33.0" text-anchor="middle" dominant-baseline="middle" font-size="11.5" font-weight="700" fill="#334155">核心技能</text><text x="265.3" y="110.4" text-anchor="start" dominant-baseline="middle" font-size="11.5" font-weight="700" fill="#334155">业务场景</text><text x="223.2" y="235.6" text-anchor="start" dominant-baseline="middle" font-size="11.5" font-weight="700" fill="#334155">职级年限</text><text x="86.8" y="235.6" text-anchor="end" dominant-baseline="middle" font-size="11.5" font-weight="700" fill="#334155">量化成果</text><text x="44.7" y="110.4" text-anchor="end" dominant-baseline="middle" font-size="11.5" font-weight="700" fill="#334155">硬性门槛</text></svg></div>
+      <div>
+        <div class="dim-row">
+          <div class="dim-head">
+            <span class="dim-name">核心技能命中率 <small>(30%)</small></span>
+            <span class="dim-score">4.6 / 5.0</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:92.0%"></div></div>
+          <div class="dim-comment">财报分析、Wind、CFA二级全命中。</div>
+        </div>
+        <div class="dim-row">
+          <div class="dim-head">
+            <span class="dim-name">业务场景契合度 <small>(25%)</small></span>
+            <span class="dim-score">4.7 / 5.0</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:94.0%"></div></div>
+          <div class="dim-comment">总行公司金融尽调与行研实习高度对口。</div>
+        </div>
+        <div class="dim-row">
+          <div class="dim-head">
+            <span class="dim-name">职级年限匹配 <small>(20%)</small></span>
+            <span class="dim-score">4.5 / 5.0</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:90.0%"></div></div>
+          <div class="dim-comment">2027届应届硕士完全契合校招窗口。</div>
+        </div>
+        <div class="dim-row">
+          <div class="dim-head">
+            <span class="dim-name">量化成果稀缺度 <small>(15%)</small></span>
+            <span class="dim-score">4.5 / 5.0</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:90.0%"></div></div>
+          <div class="dim-comment">12份授信报告、1.5亿审批支持实据清晰。</div>
+        </div>
+        <div class="dim-row">
+          <div class="dim-head">
+            <span class="dim-name">硬性门槛合规度 <small>(10%)</small></span>
+            <span class="dim-score">4.8 / 5.0</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:96.0%"></div></div>
+          <div class="dim-comment">名校硕士、中共党员、CET-6 615分。</div>
+        </div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>二、国内 JD 暗坑排雷雷达（附提问轮次）</h2>
+    <div class="empty-ok">✓ 未在 JD 原文中发现明显的 996、外包壳或薪资陷阱隐语。</div>
+  </div>
+
+  <div class="card">
+    <h2>三、简历核心短板与待补强数据（严守零编造）</h2>
+    <div class="empty-ok">✓ 当前简历经历与目标 JD 无明显硬性短板。</div>
+  </div>
+
+  <div class="card">
+    <h2>四、简历改写前后对比（Diff）</h2>
+    
+        <div class="diff-card">
+          <div class="diff-sec">校招模式切换</div>
+          <div class="diff-grid">
+            <div class="diff-before"><div class="dl">改前（原简历）</div><p>无结构</p></div>
+            <div class="diff-after"><div class="dl">改后（靶向重构 · 严守零编造）</div><p>教育背景置顶 + 实习经历命名 + 党员/证件照支持</p></div>
+          </div>
+          <div class="diff-why">改动逻辑：完全贴合银行国企校招网申标准。</div>
+        </div>
+  </div>
+
+  <div class="card">
+    <h2>五、BOSS直聘全链路话术包（一键复制）</h2>
+    
+        <div class="boss-card">
+          <div class="boss-head">
+            <span class="boss-style">校招内推直球</span>
+            <span class="boss-len">67 字</span>
+            <button class="copy-btn no-print" data-orig="一键复制" onclick="copyMsg('boss-msg-0', this)">一键复制</button>
+          </div>
+          <p class="boss-text" id="boss-msg-0">您好，南京大学 2027 届金融硕士（中共党员，CFA 二级），有国有总行公司金融尽调与华泰行研实习，想投总行管培生，方便发份简历吗？</p>
+        </div>
+  </div>
+
+  <div class="card">
+    <h2>六、针对短板的 5 道面试拷打题（含二连追问与防穿帮红线）</h2>
+    
+        <details class="qa-card" open>
+          <summary>
+            <span class="qa-num">Q1</span>
+            <span class="qa-qtext">尽调制造业企业时，你最看重哪 3 个财务风险信号？</span>
+            <label class="prep-chk no-print" onclick="event.stopPropagation();"><input type="checkbox" data-chk="qa-1" /><span>已掌握</span></label>
+          </summary>
+          <div class="qa-body">
+            <div class="qa-trap"><strong>面试官真实意图 / 陷阱：</strong>测试是否真懂财报而非打杂。</div>
+            <div class="qa-star"><strong>STAR 高分应答框架：</strong>应收账款周转、经营现金流与短期偿债缺口结合真实案例讲透。</div>
+            <div class="qa-follow"><strong>面试官二连追问：</strong>如果利润表好看但现金流连续为负怎么判断？</div>
+            <div class="qa-redline"><strong>防穿帮红线：</strong>不编造未参与过的信贷审批决策。</div>
+          </div>
+        </details>
+  </div>
+</div>
+<script>
+const STORE_KEY = "cn_resume_ops_某股份制银行总行_金融管培生";
+
+function copyMsg(id, btn) {
+  const el = document.getElementById(id);
+  const txt = el ? el.innerText : '';
+  const orig = btn.dataset.orig || '一键复制';
+  const ok = () => {
+    btn.innerText = '✓ 已复制';
+    clearTimeout(btn._tmr);
+    btn._tmr = setTimeout(() => btn.innerText = orig, 1500);
+  };
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try {
+      if (document.execCommand('copy')) ok();
+      else alert('浏览器限制了自动复制，请手动选中文字 Ctrl+C 复制');
+    } finally { document.body.removeChild(ta); }
+  };
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(txt).then(ok).catch(fallback);
+  } else { fallback(); }
+}
+
+function toggleAllQA(open) {
+  document.querySelectorAll('details.qa-card').forEach(d => d.open = open);
+}
+
+function printStudySheet() {
+  toggleAllQA(true);
+  setTimeout(() => window.print(), 80);
+}
+
+(function initChecklist() {
+  const boxes = Array.from(document.querySelectorAll('input[data-chk]'));
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch (e) {}
+  const refresh = () => {
+    const done = boxes.filter(b => b.checked).length;
+    const total = boxes.length;
+    document.getElementById('progText').textContent = `面试备战进度：${done} / ${total}`;
+    document.getElementById('progFill').style.width = total ? (done / total * 100).toFixed(0) + '%' : '0%';
+  };
+  boxes.forEach(b => {
+    b.checked = !!saved[b.dataset.chk];
+    b.addEventListener('change', () => {
+      saved[b.dataset.chk] = b.checked;
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(saved)); } catch (e) {}
+      refresh();
+    });
+  });
+  refresh();
+})();
+</script>
+</body>
+</html>
