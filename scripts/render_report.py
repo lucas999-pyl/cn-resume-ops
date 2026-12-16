@@ -184,8 +184,9 @@ def render_html(data: dict) -> str:
           <div class="diff-why">改动逻辑：{esc(df.get('why'))}</div>
         </div>""")
 
-    # 5. BOSS messages + extra scripts
+    # 5. BOSS / Multi-channel outreach messages + extra scripts
     boss_html = []
+    outreach_list = safe_list(data.get("outreach_messages"))
     for idx, bm in enumerate(safe_list(data.get("boss_messages"))):
         bm = safe_dict(bm)
         msg_txt = str(bm.get("message") or "")
@@ -197,6 +198,22 @@ def render_html(data: dict) -> str:
             <button class="copy-btn no-print" data-orig="一键复制" onclick="copyMsg('boss-msg-{idx}', this)">一键复制</button>
           </div>
           <p class="boss-text" id="boss-msg-{idx}">{esc(msg_txt)}</p>
+        </div>""")
+
+    for idx, om in enumerate(outreach_list):
+        om = safe_dict(om)
+        chan = str(om.get("channel") or "多渠道")
+        style = str(om.get("style") or "")
+        tag_label = f"{chan} · {style}" if style else chan
+        msg_txt = str(om.get("message") or "")
+        boss_html.append(f"""
+        <div class="boss-card">
+          <div class="boss-head">
+            <span class="boss-style">{esc(tag_label)}</span>
+            <span class="boss-len">{len(msg_txt)} 字</span>
+            <button class="copy-btn no-print" data-orig="一键复制" onclick="copyMsg('outreach-msg-{idx}', this)">一键复制</button>
+          </div>
+          <p class="boss-text" id="outreach-msg-{idx}">{esc(msg_txt)}</p>
         </div>""")
 
     for idx, ex in enumerate(safe_list(data.get("extra_scripts"))):
@@ -211,6 +228,7 @@ def render_html(data: dict) -> str:
           </div>
           <p class="boss-text" id="extra-msg-{idx}">{esc(msg_txt)}</p>
         </div>""")
+    outreach_title = "五、多渠道求职与沟通话术包（一键复制）" if outreach_list else "五、BOSS直聘全链路话术包（一键复制）"
 
     # 6. Interview Q&A (with follow_up + red_line + prep checkbox)
     qa_html = []
@@ -385,7 +403,7 @@ def render_html(data: dict) -> str:
   </div>
 
   <div class="card">
-    <h2>五、BOSS直聘全链路话术包（一键复制）</h2>
+    <h2>{outreach_title}</h2>
     {''.join(boss_html)}
   </div>
 
@@ -501,11 +519,18 @@ def render_md(data: dict) -> str:
             f"  - 逻辑：{df.get('why', '')}"
         )
 
-    lines.append("\n## 五、BOSS直聘全链路话术包")
+    outreach_md = safe_list(data.get("outreach_messages"))
+    lines.append("\n## 五、多渠道求职与沟通话术包" if outreach_md else "\n## 五、BOSS直聘全链路话术包")
     for bm in safe_list(data.get("boss_messages")):
         bm = safe_dict(bm)
         msg = str(bm.get("message") or "")
         lines.append(f"### {bm.get('style', '')}（{len(msg)}字）\n{md_quote(msg)}\n")
+    for om in outreach_md:
+        om = safe_dict(om)
+        msg = str(om.get("message") or "")
+        chan = om.get("channel", "多渠道")
+        st = om.get("style", "")
+        lines.append(f"### {chan} · {st}（{len(msg)}字）\n{md_quote(msg)}\n")
     for ex in safe_list(data.get("extra_scripts")):
         ex = safe_dict(ex)
         msg = str(ex.get("message") or "")

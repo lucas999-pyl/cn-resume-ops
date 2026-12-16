@@ -608,6 +608,161 @@ def build_cases():
                 "interview_qa": [{"question": "日均 150 万笔对账从 45 分钟压到 8 分钟，核心瓶颈在哪？", "trap": "核验分片与索引设计。", "star_outline": "拆解按商户分片并行+内存哈希比对+游标分页。", "follow_up": "对账中途宕机怎么保证幂等续跑？", "red_line": "只讲真实上线过的方案。"}],
             },
         },
+        {
+            "id": "c07_medical_2page_academic",
+            "domain": "医疗/科研学术 (2页A4+自定义论文专利+衍生换算+多渠道话术)",
+            "raw_file": os.path.join(BENCH, "c07_medical_raw.txt"),
+            "raw_text": """沈知微
+中共党员 | 137-6408-9921 | shenzw.med@example.edu.cn | 上海 | 博士后即将出站
+求职意向：临床科研副研究员 / 三甲医院专职科研岗
+教育背景：
+2019.09 - 2023.06 上海交通大学医学院 肿瘤学 医学博士（国家奖学金、上海市优秀毕业生）
+2014.09 - 2019.06 浙江大学医学院 临床医学 医学学士（竺可桢奖学金提名）
+工作与科研经历：
+2023.07 - 至今 复旦大学附属某三甲医院（肿瘤研究所） 专职科研博士后（上海）
+1. 围绕非小细胞肺癌免疫治疗耐药机制开展队列采集与多组学分析，年度临床入组目标 120 人，实际累计入组临床组织与外周血样本 180 人。
+2. 独立设计并执行体内外功能验证实验，协同临床科室建立标准化生物样本库与随访电子病历队列，覆盖 3 家合作分中心。
+3. 协助导师指导 4 名硕博研究生完成实验设计、生信绘图及英文论文润色，所在课题组年度考核优秀。
+4. 负责科室月度文献精读会与科研伦理申报材料审校，累计协助完成 6 项临床研究伦理审批与注册登记。
+2019.09 - 2023.06 上海交通大学医学院（分子医学重点实验室） 博士课题研究助理（上海）
+1. 负责肝癌代谢重编程方向分子机制研究，搭建 CRISPR/Cas9 基因编辑稳转株筛选平台，支撑 2 项国自然面上项目结题。
+2. 完成动物成瘤与药物联合治疗评价实验 12 批次，撰写标准化 SOP 规范实验室流式细胞术与免疫组化流程。
+3. 协助维护实验室生物信息分析服务器与公共测序数据集，整理 15 套标准分析脚本供新入组研究生复用。
+主持与参与科研项目：
+2024.01 - 2026.12 国家自然科学基金青年科学基金项目（编号 8240XXXX） 项目主持人（资助经费 30 万元）
+1. 探索肿瘤相关巨噬细胞代谢重编程介导 PD-1 耐药的调控轴，已完成单细胞测序建库与核心靶点小鼠体内验证。
+2. 阶段性成果已整理成文投稿至国际主流肿瘤学期刊，并申请国家发明专利 1 项。
+2023.09 - 2025.12 上海市卫健委临床多中心队列转化研究专项 核心执行骨干
+1. 统筹 3 家合作医院临床基线数据清洗与生存分析（KM / Cox 回归），建立预测疗效的 6 基因特征评分模型（AUC 0.84）。
+2. 负责跨院区样本冷链转运质控与随访失访率管控，保障多中心数据一致性。
+代表性学术论文（第一/共一作者）：
+1. Shen Z, Wang L, et al. Metabolic reprogramming of tumor-associated macrophages drives PD-1 blockade resistance in NSCLC. Journal of Hematology & Oncology, 2025, IF=14.8（JCR Q1，独立一作）.
+2. Shen Z#, Li H#, et al. Single-cell transcriptomic landscape reveals immunosuppressive niches in hepatocellular carcinoma. Cancer Research, 2023, IF=12.5（JCR Q1，共同一作排第1）.
+3. Shen Z, Chen Y, et al. Targeting lactate transport sensitizes solid tumors to immunotherapy. Oncogene, 2022, IF=8.0（JCR Q1，独立一作）.
+4. Shen Z, Zhou M, et al. Multi-omics profiling identifies metabolic biomarkers for early recurrence in liver cancer. Clinical and Translational Medicine, 2021, IF=7.9（JCR Q1，独立一作）.
+5. Li H#, Shen Z#, et al. Spatial transcriptomics reveals myeloid-T cell crosstalk in solid tumors. Nature Communications, 2024, IF=14.7（JCR Q1，共一第二）.
+发明专利与学术荣誉：
+1. 国家发明专利：《一种用于预测肺癌免疫治疗疗效的生物标志物组合及试剂盒》（实审阶段，第二发明人）。
+2. 2024 年中国肿瘤学大会（CCO）青年优秀论文壁报汇报奖；担任 Frontiers in Oncology 审稿人。
+专业技能与资质：
+CRISPR/Cas9、ChIP-seq、Co-IP、多色流式细胞术、原代细胞培养、PDX 动物模型；R（Seurat / DESeq2 / survival）、Python、SPSS、GraphPad Prism；持有执业医师资格证、GCP 药物临床试验质量管理规范证书、英语 CET-6（612分）。""",
+            "photo": None,
+            "resume": {
+                "theme": "classic",
+                "candidate_type": "experienced",
+                "max_pages": 2,
+                "basic": {
+                    "name": "沈知微",
+                    "target_role": "临床科研副研究员 / 三甲医院专职科研岗",
+                    "years_of_exp": "博士后出站 · 6年科研",
+                    "education_brief": "医学博士·肿瘤学",
+                    "political_status": "中共党员",
+                    "city": "上海",
+                    "status": "博士后即将出站",
+                    "phone": "137-6408-9921",
+                    "email": "shenzw.med@example.edu.cn",
+                    "links": [],
+                },
+                "summary": "肿瘤学医学博士、临床医学博士后（中共党员），深耕单细胞多组学与免疫微环境耐药机制；第一/共一发表 **SCI 论文 5 篇**（单篇最高 IF **14.8**），主持国家自然科学基金青年项目 **1 项**（30 万元）。",
+                "experience": [
+                    {
+                        "company": "复旦大学附属某三甲医院（肿瘤研究所）",
+                        "role": "专职科研博士后",
+                        "period": "2023.07 - 至今",
+                        "location": "上海",
+                        "bullets": [
+                            "围绕非小细胞肺癌免疫治疗耐药机制推进队列建设与多组学研究，年度临床入组达成 **180 人**（较目标 120 人完成率达 **150%**）。",
+                            "独立设计并执行体内外功能验证实验，协同临床科室搭建覆盖 **3 家**合作分中心的标准化生物样本库与随访电子病历队列。",
+                            "协助导师指导 **4 名**硕博研究生完成实验设计、生信绘图及英文论文润色，所在课题组年度考核优秀。",
+                            "负责科室文献精读会与科研伦理申报材料审校，累计协助完成 **6 项**临床研究伦理审批与临床试验注册登记。",
+                        ],
+                    },
+                    {
+                        "company": "上海交通大学医学院（分子医学重点实验室）",
+                        "role": "博士课题研究助理",
+                        "period": "2019.09 - 2023.06",
+                        "location": "上海",
+                        "bullets": [
+                            "开展肝癌代谢重编程分子机制研究，搭建 CRISPR/Cas9 基因编辑稳转株筛选平台，支撑 **2 项**国自然面上项目顺利结题。",
+                            "完成动物成瘤与药物联合治疗评价实验 **12 批次**，撰写标准化 SOP 规范实验室多色流式细胞术与免疫组化流程。",
+                            "协助维护实验室生物信息分析服务器与公共测序数据集，沉淀 **15 套**标准分析脚本供新入组研究生复用。",
+                        ],
+                    },
+                ],
+                "projects": [
+                    {
+                        "name": "国家自然科学基金青年科学基金项目（编号 8240XXXX）",
+                        "role": "项目主持人",
+                        "period": "2024.01 - 2026.12",
+                        "tech_stack": "资助经费 30 万元",
+                        "bullets": [
+                            "系统解析肿瘤相关巨噬细胞代谢重编程介导 PD-1 耐药的分子调控轴，已完成单细胞测序建库与核心靶点小鼠体内功能验证。",
+                            "阶段性成果已整理成文投稿至国际主流肿瘤学期刊，并同步申请国家发明专利 **1 项**。",
+                        ],
+                    },
+                    {
+                        "name": "上海市卫健委临床多中心队列转化研究专项",
+                        "role": "核心执行骨干",
+                        "period": "2023.09 - 2025.12",
+                        "tech_stack": "多中心队列 · R/Seurat · Cox 回归",
+                        "bullets": [
+                            "统筹 **3 家**合作医院临床基线数据清洗与生存分析（KM / Cox 回归），构建预测免疫疗效的 6 基因特征评分模型（AUC **0.84**）。",
+                            "负责跨院区样本冷链转运质控与随访失访率管控，保障多中心队列数据一致性与可复现性。",
+                        ],
+                    },
+                ],
+                "skills": [
+                    {"category": "分子与细胞实验", "items": "熟练掌握 CRISPR/Cas9、ChIP-seq、Co-IP、多色流式细胞术、原代细胞培养与 PDX 动物模型"},
+                    {"category": "生物信息与统计", "items": "熟练使用 R（Seurat / DESeq2 / survival）、Python、SPSS、GraphPad Prism"},
+                    {"category": "临床与语言资质", "items": "持有执业医师资格证、GCP 药物临床试验质量管理规范证书、英语 CET-6（612 分）"},
+                ],
+                "education": [
+                    {"school": "上海交通大学医学院", "degree": "医学博士", "major": "肿瘤学", "period": "2019.09 - 2023.06", "honors": "国家奖学金 · 上海市优秀毕业生"},
+                    {"school": "浙江大学医学院", "degree": "医学学士", "major": "临床医学", "period": "2014.09 - 2019.06", "honors": "竺可桢奖学金提名"},
+                ],
+                "custom_sections": [
+                    {
+                        "title": "代表性学术论文（第一 / 共一作者）",
+                        "items": [
+                            "**Shen Z**, Wang L, et al. Metabolic reprogramming of tumor-associated macrophages drives PD-1 blockade resistance in NSCLC. Journal of Hematology & Oncology, 2025, IF=14.8（JCR Q1，独立一作）.",
+                            "**Shen Z**#, Li H#, et al. Single-cell transcriptomic landscape reveals immunosuppressive niches in hepatocellular carcinoma. Cancer Research, 2023, IF=12.5（JCR Q1，共同一作排第1）.",
+                            "**Shen Z**, Chen Y, et al. Targeting lactate transport sensitizes solid tumors to immunotherapy. Oncogene, 2022, IF=8.0（JCR Q1，独立一作）.",
+                            "**Shen Z**, Zhou M, et al. Multi-omics profiling identifies metabolic biomarkers for early recurrence in liver cancer. Clinical and Translational Medicine, 2021, IF=7.9（JCR Q1，独立一作）.",
+                            "Li H#, **Shen Z**#, et al. Spatial transcriptomics reveals myeloid-T cell crosstalk in solid tumors. Nature Communications, 2024, IF=14.7（JCR Q1，共一第二）.",
+                        ],
+                    },
+                    {
+                        "title": "发明专利与学术荣誉",
+                        "items": [
+                            "国家发明专利：《一种用于预测肺癌免疫治疗疗效的生物标志物组合及试剂盒》（实审阶段，第二发明人）。",
+                            "2024 年中国肿瘤学大会（CCO）青年优秀论文壁报汇报奖；担任 Frontiers in Oncology 审稿人。",
+                        ],
+                    },
+                ],
+            },
+            "report": {
+                "meta": {"candidate_name": "沈知微", "target_company": "某三甲医院肿瘤转化研究中心", "target_role": "临床科研副研究员", "generated_at": "2026-12-16"},
+                "overall_score": 4.7,
+                "verdict": "强烈建议投递",
+                "verdict_reason": "国自然青年项目主持 + 5 篇一作/共一 Q1 SCI（最高 IF 14.8）+ 执业医师与多中心队列实战，完全满足三甲医院副研究员引进标准。",
+                "dimensions": [
+                    {"name": "核心技能命中率", "weight": "30%", "score": 4.8, "comment": "单细胞多组学、湿实验与临床转化队列全栈命中。"},
+                    {"name": "业务场景契合度", "weight": "25%", "score": 4.7, "comment": "肿瘤免疫耐药研究与临床多中心队列高度贴合科室方向。"},
+                    {"name": "职级年限匹配", "weight": "20%", "score": 4.6, "comment": "博士后出站+国自然青基符合副研申报条件。"},
+                    {"name": "量化成果稀缺度", "weight": "15%", "score": 4.8, "comment": "5 篇 Q1 SCI（IF 14.8/14.7/12.5）稀缺度极高。"},
+                    {"name": "硬性门槛合规度", "weight": "10%", "score": 4.5, "comment": "医学博士、执业医师证、GCP 资质齐全。"},
+                ],
+                "red_flags": [],
+                "gaps_and_placeholders": [],
+                "diff_highlights": [{"section": "2页学术版式 + 自定义论文模块", "before": "纯文本堆砌", "after": "双页 A4 学术排版 + 独立 SCI 论文与发明专利板块", "why": "科研/三甲医院评审专家必查代表作清单与国自然立项编号，2 页布局更利于从容展示。"}],
+                "outreach_messages": [
+                    {"channel": "邮件自荐", "style": "课题组 PI / 人事处正式邮件", "message": "尊敬的课题组负责人/人事处老师：您好！我是沈知微，上海交通大学医学院肿瘤学博士，目前在复旦附属三甲医院从事临床科研博士后工作。近 5 年聚焦单细胞多组学与肿瘤免疫耐药机制，以第一/共一作者发表 JCR Q1 SCI 论文 5 篇（单篇最高 IF 14.8），主持国自然青年项目 1 项并持有执业医师证与 GCP 证书。冒昧致信，希望能应聘贵中心临床科研副研究员岗位，附件为个人简历及代表作清单，期待您的指教与面试机会！"},
+                    {"channel": "网申开放题", "style": "未来 3 年科研规划简述", "message": "拟依托中心临床肿瘤队列优势，延续国自然青年项目方向，重点推进免疫耐药生物标志物多中心验证与机制转化研究，力争 3 年内申报国自然面上项目并产出 2-3 篇高影响力临床转化论文。"},
+                ],
+                "extra_scripts": [],
+                "interview_qa": [{"question": "如果加入本院后首年暂无现成临床队列样本，你的课题推进方案是什么？", "trap": "考察独立建队与跨科室协作能力。", "star_outline": "结合过往搭建 3 家分中心生物样本库与 6 项伦理审批的真实经验，先依托公共单细胞数据与回顾性蜡块切入，同步推进前瞻性伦理与入组。", "follow_up": "申请国自然面上项目的核心创新点怎么与青基做区分？", "red_line": "不夸大尚在 Under Review 稿件的录用确定性。"}],
+            },
+        },
     ]
 
     for c in cases:
@@ -615,6 +770,51 @@ def build_cases():
             with open(c["raw_file"], "w", encoding="utf-8") as f:
                 f.write(c["raw_text"])
     return cases
+
+
+def run_image_pdf_fallback_check() -> bool:
+    """Verify v2.0 scanned image-only PDF -> PNG fallback and direct image resume handling."""
+    from PIL import Image, ImageDraw
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmpd:
+        img_p = os.path.join(tmpd, "scan_page.png")
+        pdf_p = os.path.join(tmpd, "scanned_only.pdf")
+        out_imgs = os.path.join(tmpd, "rendered_pages")
+
+        im = Image.new("RGB", (600, 850), (255, 255, 255))
+        draw = ImageDraw.Draw(im)
+        draw.rectangle([40, 40, 560, 120], fill=(30, 58, 95))
+        draw.text((60, 70), "Scanned Resume Image Only", fill=(255, 255, 255))
+        im.save(img_p)
+
+        doc = fitz.open()
+        pg = doc.new_page(width=595, height=842)
+        pg.insert_image(fitz.Rect(20, 20, 575, 822), filename=img_p)
+        doc.save(pdf_p)
+        doc.close()
+
+        r_pdf = subprocess.run(
+            [PY, os.path.join(SCRIPTS, "extract_resume.py"), pdf_p, "--images-dir", out_imgs],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        pdf_ok = (
+            r_pdf.returncode == 0
+            and "[IMAGE_ONLY_PDF]" in r_pdf.stdout
+            and os.path.isfile(os.path.join(out_imgs, "page_1.png"))
+        )
+
+        r_img = subprocess.run(
+            [PY, os.path.join(SCRIPTS, "extract_resume.py"), img_p],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        img_ok = r_img.returncode == 0 and "[IMAGE_RESUME]" in r_img.stdout
+        print(f"[{'PASS' if (pdf_ok and img_ok) else 'FAIL'}] V2_IMAGE_FALLBACK (scanned_pdf={pdf_ok}, direct_image={img_ok})")
+        if not pdf_ok:
+            print("   PDF OUT:", r_pdf.stdout, r_pdf.stderr)
+        if not img_ok:
+            print("   IMG OUT:", r_img.stdout, r_img.stderr)
+        return pdf_ok and img_ok
 
 
 def run_benchmark():
@@ -673,18 +873,18 @@ def run_benchmark():
         if not gates["G4_VERIFY_GATE"]:
             notes.append("G4_VERIFY: " + " | ".join(l for l in r4.stdout.splitlines() if "[FAIL]" in l or "[WARN]" in l))
 
-        # G8: Anonymize Gate (0 leak + 0 images!)
+        # G8: Anonymize Gate (0 leak + 0 images across ALL pages!)
         r5 = subprocess.run([PY, os.path.join(SCRIPTS, "render_pdf.py"), res_json, "--out", anon_pdf, "--anonymize"] + (["--photo", c["photo"]] if c.get("photo") else []), capture_output=True, text=True, encoding="utf-8", errors="replace")
         anon_ok = False
         if r5.returncode == 0 and os.path.isfile(anon_pdf):
             with fitz.open(anon_pdf) as adoc:
-                atxt = adoc[0].get_text()
-                aimgs = adoc[0].get_images()
+                atxt = "\n".join(pg.get_text() for pg in adoc)
+                aimgs = sum(len(pg.get_images()) for pg in adoc)
                 real_name = c["resume"]["basic"]["name"]
                 real_phone = c["resume"]["basic"]["phone"]
-                anon_ok = (real_name not in atxt) and (real_phone not in atxt) and (len(aimgs) == 0)
+                anon_ok = (real_name not in atxt) and (real_phone not in atxt) and (aimgs == 0)
                 if not anon_ok:
-                    notes.append(f"G8_ANON_LEAK: name_in={real_name in atxt}, phone_in={real_phone in atxt}, imgs={len(aimgs)}")
+                    notes.append(f"G8_ANON_LEAK: name_in={real_name in atxt}, phone_in={real_phone in atxt}, imgs={aimgs}")
         gates["G8_ANONYMIZE"] = anon_ok
 
         # G9: Tracker Upsert + CSV injection check
@@ -694,23 +894,27 @@ def run_benchmark():
         passed = all(gates.values())
         summary.append({"id": cid, "domain": c["domain"], "passed": passed, "gates": gates, "notes": notes})
         status_str = "PASS" if passed else "FAIL"
-        print(f"[{status_str}] {cid:24s} ({c['domain']})")
+        print(f"[{status_str}] {cid:28s} ({c['domain']})")
         for n in notes:
             print(f"       -> {n}")
 
-    # Verify tracker CSV integrity across all 6 cases
+    # Verify tracker CSV integrity across all cases + scanned image PDF fallback
     raw_csv = open(tracker_csv, "rb").read()
     bom_cnt = raw_csv.count(b"\xef\xbb\xbf")
     csv_txt = raw_csv.decode("utf-8-sig")
     csv_lines = [l for l in csv_txt.splitlines() if l.strip()]
     formula_escaped = "'+1智能云生态伙伴" in csv_txt
-    print("\n=== TRACKER GLOBAL CHECK ===")
+    tracker_ok = (bom_cnt == 1) and (len(csv_lines) - 1 == len(cases)) and formula_escaped
+    print("\n=== TRACKER & IMAGE FALLBACK GLOBAL CHECK ===")
     print(f"BOM count={bom_cnt} (expect 1) | Rows={len(csv_lines)-1} (expect {len(cases)}) | Formula escaped={formula_escaped}")
+    img_fallback_ok = run_image_pdf_fallback_check()
 
     pass_cnt = sum(1 for x in summary if x["passed"])
     print(f"\n=== BENCHMARK PASS RATE: {pass_cnt}/{len(cases)} ({pass_cnt/len(cases)*100:.1f}%) ===")
     with open(os.path.join(BENCH, "benchmark_results.json"), "w", encoding="utf-8") as f:
         json.dump(summary, f, ensure_ascii=False, indent=2)
+    if pass_cnt < len(cases) or not tracker_ok or not img_fallback_ok:
+        sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -117,9 +117,87 @@ def extract_quant_numbers(text: str) -> set:
     return expanded
 
 
-def verify(pdf_path: str, json_path: str, raw_path: str = None, report_path: str = None, jd_path: str = None, preview_png: str = None, draft_mode: bool = False) -> int:
+UNIT_DIM = {
+    "亿": ("scale", 1e8),
+    "万": ("scale", 1e4),
+    "w": ("scale", 1e4),
+    "千": ("scale", 1e3),
+    "k": ("scale", 1e3),
+    "百": ("scale", 1e2),
+    "小时": ("time", 3600.0),
+    "h": ("time", 3600.0),
+    "分钟": ("time", 60.0),
+    "min": ("time", 60.0),
+    "秒": ("time", 1.0),
+    "s": ("time", 1.0),
+    "毫秒": ("time", 1e-3),
+    "ms": ("time", 1e-3),
+    "天": ("day", 1.0),
+    "个": ("item", 1.0),
+    "次": ("times", 1.0),
+    "条": ("entry", 1.0),
+    "题": ("entry", 1.0),
+    "份": ("copy", 1.0),
+    "套": ("set", 1.0),
+    "家": ("org", 1.0),
+    "人": ("person", 1.0),
+    "%": ("pct", 1.0),
+}
+
+
+def extract_dim_values(text: str) -> dict:
+    """Group numeric values from raw resume by physical/unit dimension for safe derived-ratio checks."""
+    cleaned = unicodedata.normalize("NFKC", str(text or ""))
+    cleaned = re.sub(r"\[待补充[:：][^\]]+\]", "", cleaned)
+    cleaned = re.sub(r"1[3-9]\d[\-\s]?\d{4}[\-\s]?\d{4}", "", cleaned)
+    cleaned = re.sub(r"(?<!\d)(?:19|20)\d{2}(?:[\.\-/年]\d{1,2})?", "", cleaned)
+    by_dim = {}
+    for m in re.finditer(
+        r"(\d+(?:\.\d+)?)\s*(%|亿|万|千|百|小时|分钟|毫秒|秒|ms|min|s|h|天|个|次|条|题|份|套|家|人|k|K|w|W)",
+        cleaned,
+    ):
+        num = float(m.group(1))
+        unit = m.group(2).lower()
+        if unit in UNIT_DIM and num > 0:
+            dim, mult = UNIT_DIM[unit]
+            by_dim.setdefault(dim, []).append(num * mult)
+    return by_dim
+
+
+def is_derived_quant(tok: str, raw_dim_vals: dict) -> bool:
+    """Allow arithmetic ratios/deltas strictly derived from TWO same-dimension raw numbers (e.g. 680万/500万 -> 136% or 36%)."""
+    m = re.match(r"^(\d+(?:\.\d+)?)(%|倍)$", tok)
+    if not m:
+        return False
+    val = float(m.group(1))
+    kind = m.group(2)
+    for dim, vals in raw_dim_vals.items():
+        if len(vals) < 2:
+            continue
+        uniq = sorted(set(vals))
+        for i in range(len(uniq)):
+            for j in range(len(uniq)):
+                if i == j:
+                    continue
+                a, b = uniq[i], uniq[j]
+                if a <= 0:
+                    continue
+                if kind == "%":
+                    cands = [b / a * 100.0, abs(b - a) / a * 100.0]
+                    tol = max(1.0, abs(val) * 0.015)
+                else:
+                    cands = [b / a]
+                    tol = max(0.08, abs(val) * 0.02)
+                for c in cands:
+                    if abs(c - val) <= tol:
+                        return True
+    return False
+
+
+def verify(pdf_path: str, json_path: str, raw_path: str = None, report_path: str = None, jd_path: str = None, preview_png: str = None, draft_mode: bool = False, max_pages: int = None) -> int:
     errors = []
     warnings = []
+    infos = []
 
     if not os.path.isfile(pdf_path):
         print(f"[FAIL] PDF 不存在: {pdf_path}")
@@ -129,19 +207,35 @@ def verify(pdf_path: str, json_path: str, raw_path: str = None, report_path: str
         return 1
 
     try:
+        with open(json_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if not isinstance(data, dict):
+            errors.append("tailored_resume.json 根节点不是 JSON 对象")
+            data = {}
+    except Exception as e:
+        errors.append(f"tailored_resume.json 解析失败: {e}")
+        data = {}
+
+    if max_pages is None:
+        max_pages = 2 if int(data.get("max_pages") or 1) >= 2 else 1
+
+    try:
         with fitz.open(pdf_path) as doc:
             page_count = len(doc)
             full_text = "\n".join(p.get_text("text") for p in doc).strip()
             if preview_png and page_count >= 1:
                 os.makedirs(os.path.dirname(os.path.abspath(preview_png)), exist_ok=True)
                 doc[0].get_pixmap(dpi=180).save(preview_png)
+                if page_count >= 2:
+                    stem, ext = os.path.splitext(preview_png)
+                    doc[1].get_pixmap(dpi=180).save(f"{stem}_p2{ext or '.png'}")
     except Exception as e:
         print(f"[FAIL] 无法打开或解析 PDF: {e}")
         return 1
 
-    # 1. Strict 1-page check
-    if page_count != 1:
-        errors.append(f"PDF 页数为 {page_count} 页（要求严格 1 页 A4！）")
+    # 1. Page-count check (1-page strict or 2-page senior/academic)
+    if page_count < 1 or page_count > max_pages:
+        errors.append(f"PDF 页数为 {page_count} 页（要求 ≤ {max_pages} 页 A4！）")
 
     # 2. ATS selectability check
     cjk_chars = len(re.findall(r"[\u4e00-\u9fff]", full_text))
@@ -165,16 +259,6 @@ def verify(pdf_path: str, json_path: str, raw_path: str = None, report_path: str
             errors.append(msg)
 
     # 5. Deep Zero-Hallucination & Anti-Inflation Gate
-    try:
-        with open(json_path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        if not isinstance(data, dict):
-            errors.append("tailored_resume.json 根节点不是 JSON 对象")
-            data = {}
-    except Exception as e:
-        errors.append(f"tailored_resume.json 解析失败: {e}")
-        data = {}
-
     if not raw_path or not os.path.isfile(raw_path):
         warnings.append("未提供原始简历 (--raw)，已跳过零编造与防拔高校验！")
     else:
@@ -185,6 +269,7 @@ def verify(pdf_path: str, json_path: str, raw_path: str = None, report_path: str
         tailored_lower = unicodedata.normalize("NFKC", full_text).lower()
         raw_years = extract_years(raw_txt)
         raw_quants = extract_quant_numbers(raw_txt)
+        raw_dim_vals = extract_dim_values(raw_txt)
 
         for exp in safe_list(data.get("experience")):
             exp = safe_dict(exp)
@@ -219,10 +304,19 @@ def verify(pdf_path: str, json_path: str, raw_path: str = None, report_path: str
             if re.search(pat, tailored_lower) and not re.search(pat, raw_n_lower):
                 errors.append(f"防隐性拔高拦截：原简历未出现 '{label}'，定制简历擅自拔高使用了该词！")
 
-        # Normalized quant metric diff
-        new_quants = sorted(q for q in extract_quant_numbers(full_text) if q not in raw_quants)
-        if new_quants:
-            errors.append(f"量化数据一致性拦截：以下量化指标未在原简历中出现（严禁捏造，如为真实数据请先写入原简历）: {new_quants}")
+        # Normalized quant metric diff (with same-dimension derived-ratio awareness)
+        cand_new = sorted(q for q in extract_quant_numbers(full_text) if q not in raw_quants)
+        derived_ok = []
+        truly_new = []
+        for q in cand_new:
+            if is_derived_quant(q, raw_dim_vals):
+                derived_ok.append(q)
+            else:
+                truly_new.append(q)
+        if derived_ok:
+            infos.append(f"检测到基于原简历同量纲数字换算的衍生指标（已自动放行）: {derived_ok}")
+        if truly_new:
+            errors.append(f"量化数据一致性拦截：以下量化指标未在原简历中出现（严禁捏造，如为真实数据请先写入原简历）: {truly_new}")
 
         # Tech-stack hallucination check (English tech tokens in skills / tech_stack)
         tech_blob = " ".join(
@@ -284,7 +378,7 @@ def verify(pdf_path: str, json_path: str, raw_path: str = None, report_path: str
                     if not frags or not all(f in jd_n for f in frags):
                         errors.append(f"JD暗坑原文核验拦截：引文「{quote}」未出现在目标 JD 原文中（禁止 AI 脑补假暗坑）！")
 
-        # BOSS messages & extra_scripts check
+        # BOSS messages, multi-channel outreach_messages & extra_scripts check
         for bm in safe_list(rep.get("boss_messages")):
             bm = safe_dict(bm)
             msg_txt = safe_str(bm.get("message"))
@@ -296,6 +390,18 @@ def verify(pdf_path: str, json_path: str, raw_path: str = None, report_path: str
             if re.search(r"(?:XX|待补充)", msg_txt):
                 errors.append(f"BOSS直聘话术包含未替换占位符: {msg_txt}")
 
+        for om in safe_list(rep.get("outreach_messages")):
+            om = safe_dict(om)
+            chan = safe_str(om.get("channel"))
+            msg_txt = safe_str(om.get("message"))
+            if "boss" in chan.lower() and len(msg_txt) > 120:
+                errors.append(f"多渠道话术({chan}·{om.get('style')})长达 {len(msg_txt)} 字，违反 BOSS <=120 字红线！")
+            for fw in FORBIDDEN_BOSS_WORDS:
+                if fw in msg_txt:
+                    errors.append(f"多渠道话术({chan})包含穿帮词 '{fw}'！")
+            if re.search(r"(?:XX|待补充)", msg_txt):
+                errors.append(f"多渠道话术({chan})包含未替换占位符: {msg_txt}")
+
         for ex in safe_list(rep.get("extra_scripts")):
             ex = safe_dict(ex)
             msg_txt = safe_str(ex.get("message"))
@@ -303,9 +409,11 @@ def verify(pdf_path: str, json_path: str, raw_path: str = None, report_path: str
                 errors.append(f"进阶话术「{ex.get('scene')}」包含未替换占位符（易导致复制误发社死），请改为自然表达或引导公式！")
 
     print(f"=== RESUME VERIFICATION: {os.path.basename(pdf_path)} ===")
-    print(f"Pages: {page_count} | Extractable chars: {len(full_text)} (CJK: {cjk_chars})")
+    print(f"Pages: {page_count}/{max_pages} | Extractable chars: {len(full_text)} (CJK: {cjk_chars})")
     if preview_png:
         print(f"Preview PNG: {preview_png}")
+    for info in infos:
+        print(f"[INFO] {info}")
     for w in warnings:
         print(f"[WARN] {w}")
     for e in errors:
@@ -313,22 +421,23 @@ def verify(pdf_path: str, json_path: str, raw_path: str = None, report_path: str
 
     if errors:
         return 1
-    print("[PASS] 单页控制、ATS可读性、零编造、防拔高、算分与话术规范全部验收通过！")
+    print("[PASS] 页数控制、ATS可读性、零编造、防拔高、算分与话术规范全部验收通过！")
     return 0
 
 
 def main():
     setup_utf8_console()
-    ap = argparse.ArgumentParser(description="校验定制简历 PDF 与诊断报告的完整性、单页性与零编造红线")
+    ap = argparse.ArgumentParser(description="校验定制简历 PDF 与诊断报告的完整性、页数合规与零编造红线")
     ap.add_argument("--pdf", required=True)
     ap.add_argument("--json", required=True)
     ap.add_argument("--raw", default=None)
     ap.add_argument("--report", default=None)
     ap.add_argument("--jd", default=None, help="目标 JD 原文路径（核验 red_flags[].quote 真实出自 JD）")
     ap.add_argument("--preview", default=None)
+    ap.add_argument("--max-pages", type=int, choices=[1, 2], default=None, help="允许最大页数（默认读取 JSON max_pages，缺省为 1）")
     ap.add_argument("--draft", action="store_true", help="草稿预览模式（允许 [待补充] 占位符）")
     args = ap.parse_args()
-    sys.exit(verify(args.pdf, args.json, args.raw, args.report, args.jd, args.preview, args.draft))
+    sys.exit(verify(args.pdf, args.json, args.raw, args.report, args.jd, args.preview, args.draft, max_pages=args.max_pages))
 
 
 if __name__ == "__main__":

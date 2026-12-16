@@ -39,6 +39,11 @@
     font-weight: 800; font-size: 13px; text-decoration: none;
   }
   .gh-link:hover { background: #E2E8F0; }
+  .studio-link {
+    padding: 9px 18px; border-radius: 9px; background: linear-gradient(135deg, #10B981, #059669); color: #FFFFFF;
+    font-weight: 800; font-size: 13.5px; text-decoration: none; box-shadow: 0 6px 18px rgba(16,185,129,0.32);
+  }
+  .studio-link:hover { filter: brightness(1.08); }
 
   .main { max-width: 1180px; margin: 22px auto 64px; padding: 0 16px; }
   .case-selector-title {
@@ -134,19 +139,20 @@
   <section class="hero">
     <div class="hero-inner">
       <div class="badges">
-        <span class="badge green">100% 本地运行 · 零隐私上传</span>
-        <span class="badge">7 项代码级零编造 &amp; JD引文门禁</span>
-        <span class="badge">严格单页 A4 中文 ATS PDF</span>
-        <span class="badge">MIT 开源免费</span>
+        <span class="badge green">v2.0 · 100% 本地隐私 · 零上传</span>
+        <span class="badge">5 大行业规则包 + 7 项零编造门禁</span>
+        <span class="badge">1–2 页自适应 ATS 中文 PDF</span>
+        <span class="badge">零安装纯浏览器在线 Studio</span>
       </div>
       <h1>CN-Resume-Ops · 5 大行业全链路实测在线体验</h1>
-      <p>不只是简历模板！任选下方 1 个行业真实样本，完整查看<strong>「原始简历 + 目标岗位 JD ⟶ 五维雷达排雷作战看板 + 靶向定制单页 PDF + 一键脱敏版」</strong>端到端产出。</p>
+      <p>不只是简历模板！任选下方 1 个行业真实样本，完整查看<strong>「原始简历 + 目标岗位 JD ⟶ 五维雷达排雷作战看板 + 靶向定制 PDF + 一键脱敏版」</strong>端到端产出，或直接打开零安装在线 Studio 免费排版导出 PDF。</p>
       <div class="cmd-row">
+        <a class="studio-link" href="studio.html">✨ 免安装在线 Studio（浏览器直接排版导 PDF）</a>
         <div class="cmd-box">
           <span id="installCmd">npx skills add Lucas999-Pyl/cn-resume-ops -g -y</span>
           <button class="cmd-btn" onclick="copyInstall(this)">复制安装命令</button>
         </div>
-        <a class="gh-link" href="https://github.com/Lucas999-Pyl/cn-resume-ops" target="_blank" rel="noopener">GitHub 源码 / 点个 Star</a>
+        <a class="gh-link" href="https://github.com/Lucas999-Pyl/cn-resume-ops" target="_blank" rel="noopener">GitHub 源码 / Star</a>
       </div>
     </div>
   </section>

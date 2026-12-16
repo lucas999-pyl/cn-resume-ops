@@ -1,76 +1,75 @@
 ---
 name: cn-resume-ops
-description: 中国本土化求职靶向简历与 JD 排雷技能。读取用户现有中文简历（PDF/Word/Markdown/文本）与目标岗位 JD（BOSS直聘/拉勾/大厂官网），严守“零编造与防隐性拔高”契约，按岗位独立归档输出：(1) 1-5分五维匹配体检与国内JD暗坑排雷报告（区分一面/HR面提问轮次）；(2) 严格控在一页A4、ATS可选中文字的中文商务定制版PDF简历（支持社招/校招模式与脱敏模式）；(3) BOSS直聘全链路话术包（开场白+已读不回捞人+防压薪）；(4) 5道针对简历短板的面试拷打题与STAR框架；(5) 自动求职台账 tracker.csv。
+description: 中国本土化全行业求职靶向简历与 JD 排雷技能。支持 PDF/Word/Markdown/图片/扫描件简历及全经历主档案（Master Profile），按需加载 5 大行业规则包，严守“零编造与防隐性拔高”契约，按岗位独立归档输出：(1) 1-5分五维匹配体检与国内JD暗坑排雷报告；(2) 1页/2页自适应、ATS可选中文字的中文PDF简历（4套皮肤+证件照+自定义模块+一键脱敏）；(3) 多渠道求职话术包（BOSS直聘/邮件自荐/网申开放题）；(4) 5道面试拷打题；(5) 求职台账 tracker.csv。
 ---
 
-# CN-Resume-Ops：中文求职靶向简历与排雷工作流
+# CN-Resume-Ops v2.0：中文全行业靶向简历与排雷工作流
 
-本 Skill 将本地 AI Agent（Antigravity / Claude Code / Cursor / Codex）转化为**中文求职参谋与单页 PDF 简历工坊**，专为中国国内招聘环境深度适配。
+本 Skill 将本地 AI Agent（Antigravity / Claude Code / Cursor / Codex）转化为**中国全行业求职参谋与 ATS PDF 简历工坊**。
 
-> **路径约定**：下文中的 `<SKILL_DIR>` 指本 `SKILL.md` 所在的绝对目录路径。执行脚本时**必须**使用双引号包裹路径以兼容中文和空格。
+> **路径约定**：`<SKILL_DIR>` 指本 `SKILL.md` 所在的绝对目录。执行脚本时**必须**用双引号包裹路径以兼容中文与空格。
 
 ## 核心铁律（不可违背）
 
 1. **零编造与防隐性拔高契约（Zero-Hallucination & Anti-Inflation）**：
-   - **严禁捏造**：禁止虚构原简历不存在的公司名、职位、在职起止年份、学历、技术栈或量化数据。
-   - **严禁隐性拔高**：
-     - 禁止把“了解 / 熟悉 / 熟练”升级为 **`精通`**；
-     - 禁止把“参与 / 核心开发”升级为 **`主导`** 或 **`独立负责`**；
-     - 禁止擅自篡改指标口径（如把 `平均响应` 偷偷改成 `P50/P99`）；
-     - 禁止把“会写简单前端联调”吹成 **`全栈交付能力`**。
-   - **严禁在正式 PDF 中留草稿占位符**：若某条经历缺量化数据，PDF 正文必须写成**自然、诚实、可直接投递的定性表述**（绝不输出 `[待补充]` 黄色块防止用户误投社死），将“建议补齐的数据”统一收敛在诊断报告的「待补强项」中提醒用户。
-2. **禁止信息复读与篇幅失衡**：
-   - **严格模块分工**：「核心优势」限 2 行（定位 + 核心栈 + 1 组最硬数据）；「工作经历」写**职责边界、业务规模与团队协作**；「核心项目」写**技术攻坚、选型与量化结果**，禁止同一项目在工作经历和项目经历中重复铺陈细节。每条 bullet 控制在 **≤2 行**。
-3. **按岗位独立归档 + 规范中文命名**：
-   - 每次分析输出到独立子目录 `output/<公司名>_<岗位名>_<YYYYMMDD>/`，避免多岗位投递互相覆盖；
-   - 正式 PDF 命名为 `<姓名>-<目标岗位>-<公司名>.pdf`（直接可用于 BOSS直聘/邮箱附件投递）。
+   - **严禁捏造**：禁止虚构原简历不存在的公司名、职位、在职起止年份、学历、证书、论文、技术栈或量化数据。允许基于原简历数字做简单换算（如 `680万 / 500万 → 完成率 136%`），但严禁无中生有。
+   - **严禁隐性拔高**：禁止把“了解/熟悉/熟练”升级为 **`精通`**；禁止把“参与/协助”升级为 **`主导`**；禁止擅自改指标口径（如平均耗时改 **`P50/P99`**）；禁止虚构 **`全栈/架构师/技术专家/百万级`**。
+   - **正式 PDF 零草稿占位符**：缺失量化数据时，PDF 正文写自然诚实的定性表述（绝不输出 `[待补充]` 块），待补强数据统一收敛在诊断报告中提醒用户。
+2. **按需加载行业包（不污染上下文）**：
+   - 根据目标岗位所属行业，**仅读取对应的 1 个规则包**，切勿一次性全读：
+     | 目标行业 / 岗位方向 | 读取规则包 | 推荐皮肤 | 默认页数 |
+     |---|---|---|---|
+     | 互联网研发 / AI / 算法 / 测试 / 产品 | `<SKILL_DIR>/packs/internet_tech.md` | `tech` / `classic` | 1 页（5年+ 可 2 页） |
+     | 运营 / 新媒体 / 市场 / 设计 / 跨境电商 | `<SKILL_DIR>/packs/ops_design_media.md` | `minimal` / `classic` | 1 页 |
+     | 销售 / 政企大客户 / BD / 客户成功 | `<SKILL_DIR>/packs/sales_bd.md` | `classic` / `tech` | 1 页 |
+     | 财务 / 审计 / 法务 / 制造 / 供应链 / 工程 | `<SKILL_DIR>/packs/finance_legal_eng.md` | `classic` / `formal` | 1 页（资深可 2 页） |
+     | 国企 / 银行 / 医疗 / 科研学术 / 教师 / 体制内 | `<SKILL_DIR>/packs/soe_bank_academic.md` | `formal` / `classic` | 1 页（科研/医学可 2 页） |
+   - 若用户提供的是全经历主档案（参考 `<SKILL_DIR>/examples/master_profile_template.md`），先按目标 JD 裁剪保留最相关的经历与项目，再进入写作。
+3. **禁止复读 + 独立归档 + 规范命名**：
+   - 模块分工：「核心优势」≤2 行；「工作经历」写职责边界与业务规模；「核心项目」写攻坚方法与量化结果；每条 bullet 控制在 **≤2 行**。
+   - 独立归档到 `output/<公司名>_<岗位名>_<YYYYMMDD>/`，正式 PDF 命名为 `<姓名>-<目标岗位>-<公司名>.pdf`。
 
 ---
 
 ## 标准执行流程（5 步闭环）
 
-### 第 1 步：解析原始简历并准备归档目录
-将原始简历提取为纯文本并保存到本次岗位归档目录 `<OUT_DIR>`（如 `output/某科技公司_AI_Agent工程师_20261210`）：
+### 第 1 步：解析原始简历（兼容 PDF / DOCX / 图片 / 扫描件）
 ```bash
-python "<SKILL_DIR>/scripts/extract_resume.py" "<原始简历路径>" --out "<OUT_DIR>/raw_resume.txt"
+python "<SKILL_DIR>/scripts/extract_resume.py" "<原始简历路径>" --out "<OUT_DIR>/raw_resume.txt" --images-dir "<OUT_DIR>/resume_pages"
 ```
-若用户直接粘贴了简历文本，写入 `<OUT_DIR>/raw_resume.txt`。同时将目标 JD 保存至 `<OUT_DIR>/target_jd.txt`。
+- **若输出 `[IMAGE_ONLY_PDF]` 或 `[IMAGE_RESUME]`**：说明原简历是纯图片/扫描件/Canva 导出图，脚本已自动转为高清 PNG 落盘；请直接用视觉读取工具查看这些图片，将其中的完整真实信息转写并保存到 `<OUT_DIR>/raw_resume.txt` 后继续流程。
+- 若用户直接粘贴文本或上传 JD 截图，同样先落盘到 `<OUT_DIR>/raw_resume.txt` 与 `<OUT_DIR>/target_jd.txt`。
 
 ### 第 2 步：五维匹配体检与国内 JD 暗坑排雷
-- **五维加权评分（1.0–5.0）**：核心技能命中率(30%)、业务与项目契合度(25%)、职级/年限匹配(20%)、量化成果稀缺度(15%)、硬性门槛合规度(10%)。综合 `< 3.5` 时必须建议谨慎投递/跳过。
-- **国内 JD 暗坑雷达**：仅在 JD 原文出现明确线索时触发，必须标明 **`ask_stage`（建议提问轮次：`业务/技术面` 或 `HR面/谈薪环节`）**——**严禁建议求职者在技术一面问薪资结构或加班调休**！反问话术必须采用“正向切入 + 借业务问边界”的高情商表达。
+- **五维加权评分（1.0–5.0）**：核心技能/资质命中率(30%)、业务与项目契合度(25%)、职级/年限匹配(20%)、量化成果稀缺度(15%)、硬性门槛合规度(10%)。综合 `< 3.5` 时必须建议谨慎投递或跳过。
+- **国内 JD 暗坑雷达**：仅引用 JD 原文明确线索，标明 **`ask_stage`**（`业务/技术面` 或 `HR面/谈薪环节`，严禁建议在业务一面问薪资/加班），并给出高情商反问话术。
 
-### 第 3 步：生成结构化 JSON（严格遵循字段类型）
+### 第 3 步：生成结构化 JSON
 1. `<OUT_DIR>/tailored_resume.json`：
-   - `theme` (`string`): `"classic"`（商务黑灰）| `"tech"`（深海蓝）| `"minimal"`（雅致青灰）| `"formal"`（国企/银行经典表格式）
-   - `candidate_type` (`string`): `"experienced"`（社招：经历优先）| `"campus"`（校招/应届生：教育背景自动置顶，工作经历自动改为“实习经历”）
-   - `basic` (`object`): `{name, target_role, years_of_exp, education_brief, phone, email, city, status, links: string[]}`（社招务必填写 `years_of_exp` 与 `education_brief` 方便 HR 前 6 秒初筛；可选 `age`、`expected_salary`、`political_status`、`photo`；未提供照片路径时严禁虚构 `photo`）
-   - `summary` (`string`): 严格 ≤2 行，严禁隐性拔高
-   - `experience` (`array`): `[{company, role, period, location, bullets: string[]}]`
-   - `projects` (`array`): `[{name, role, period, tech_stack: string, bullets: string[]}]`
-   - `skills` (`array`): `[{category: string, items: string}]`（外语能力单独归类或放教育/其他，不混入后端框架）
-   - `education` (`array`): `[{school, degree, major, period, honors: string}]`
+   - `theme`: `"classic"` | `"tech"` | `"minimal"` | `"formal"`
+   - `candidate_type`: `"experienced"` | `"campus"`（校招自动教育置顶、“工作经历”改“实习经历”）
+   - `max_pages`: `1`（默认，≤5 年及校招严控 1 页）或 `2`（资深专家/管理岗/医疗科研学术）
+   - `basic`: `{name, target_role, years_of_exp, education_brief, phone, email, city, status, links: string[]}`（可选 `age`、`expected_salary`、`political_status`、`photo`；未提供照片时严禁虚构 `photo`）
+   - `summary` (`string`), `experience` (`[{company, role, period, location, bullets}]`), `projects` (`[{name, role, period, tech_stack, bullets}]`), `skills` (`[{category, items}]`), `education` (`[{school, degree, major, period, honors}]`)
+   - `custom_sections`（可选，多行业扩展）: `[{title: "代表论文 / 专利与软著 / 资格证书 / 作品集", items: string[]}]`
 2. `<OUT_DIR>/report_data.json`：
    - `meta`: `{candidate_name, target_company, target_role, generated_at}`
-   - `overall_score` (`number`), `verdict` (`string`), `verdict_reason` (`string`)
-   - `dimensions`: `[{name, weight, score, comment}]`
-   - `red_flags`: `[{level: "high"|"medium"|"info", ask_stage: "业务/技术面"|"HR面/谈薪环节", quote, risk, verify_question}]`
-   - `gaps_and_placeholders`: `[{gap, action}]`
-   - `diff_highlights`: `[{section, before, after, why}]`
-   - `boss_messages`: 3 条严格 **≤120 字** 的开场白 `[{style, message}]`（按收件人区分：**发给 HR ≤80 字 / 发给技术 Leader ≤100 字 / 极简破冰 ≤60 字**；严禁出现 `定制简历`、`符合贵司要求` 等穿帮/油腻词）
-   - `extra_scripts`: `[{scene, message}]`（附赠 1 条“24小时已读不回体面捞人话术” + 1 条“防压薪期望薪资应答话术”）
-   - `interview_qa`: 5 道针对简历短板的拷打题 `[{question, trap, star_outline}]`
+   - `overall_score` (`number`), `verdict`, `verdict_reason`, `dimensions`, `red_flags` (`[{level, ask_stage, quote, risk, verify_question}]`), `gaps_and_placeholders`, `diff_highlights`
+   - `boss_messages`（可选，BOSS直聘 3 条开场白，**每条 ≤120 字**，严禁 `定制简历` 等穿帮词）
+   - `outreach_messages`（可选，非互联网/多渠道话术：`[{channel: "BOSS直聘"|"邮件自荐"|"网申开放题"|"内推私信", style, message}]`）
+   - `extra_scripts` (`[{scene, message}]`：已读不回捞人 + 防压薪应答)
+   - `interview_qa`（5 道短板拷打题，含 `question`、`trap`、`star_outline`，推荐附 `follow_up` 与 `red_line`）
 
-### 第 4 步：渲染单页中文 PDF、交互报告并更新求职台账
+### 第 4 步：渲染 PDF、交互报告并更新求职台账
 ```bash
 python "<SKILL_DIR>/scripts/render_pdf.py" "<OUT_DIR>/tailored_resume.json" --out "<OUT_DIR>/<姓名>-<目标岗位>-<公司名>.pdf"
 python "<SKILL_DIR>/scripts/render_report.py" "<OUT_DIR>/report_data.json" --html "<OUT_DIR>/job_fit_report.html" --md "<OUT_DIR>/job_fit_report.md"
 python "<SKILL_DIR>/scripts/update_tracker.py" --report "<OUT_DIR>/report_data.json" --pdf "<OUT_DIR>/<姓名>-<目标岗位>-<公司名>.pdf" --tracker "output/tracker.csv"
 ```
-*(如需发小红书/牛客请人帮看简历，可加 `--anonymize` 额外渲染脱敏预览版；可用 `--theme classic|tech|minimal|formal` 一键切换皮肤；用户想手动微调措辞或换证件照，可提示运行 `python "<SKILL_DIR>/scripts/studio.py" "<OUT_DIR>/tailored_resume.json"` 打开本地可视化微调器。)*
+*(可用 `--pages 1|2` 显式指定页数上限、`--theme` 切皮肤、`--photo` 贴证件照、`--anonymize` 生成脱敏分享版；用户想手动微调可打开 `python "<SKILL_DIR>/scripts/studio.py" "<OUT_DIR>/tailored_resume.json"` 或零安装在线 Studio `https://lucas999-pyl.github.io/cn-resume-ops/studio.html`。)*
 
 ### 第 5 步：自动化质检与视觉验收（强制阻断门禁）
 ```bash
 python "<SKILL_DIR>/scripts/verify_resume.py" --pdf "<OUT_DIR>/<姓名>-<目标岗位>-<公司名>.pdf" --json "<OUT_DIR>/tailored_resume.json" --raw "<OUT_DIR>/raw_resume.txt" --report "<OUT_DIR>/report_data.json" --jd "<OUT_DIR>/target_jd.txt" --preview "<OUT_DIR>/resume_preview.png"
 ```
-必须返回退出码 `0`（严格 1 页、ATS 可提取、无残留符号、无草稿占位符、无虚假事实/隐性拔高、JD 暗坑引文均出自原文、BOSS 话术 ≤120 字且无穿帮词），并用图像查看工具确认 `resume_preview.png` 视觉无瑕疵后再交付用户。
+必须返回退出码 `0`（页数合规、ATS 可提取、无残留符号与占位符、零编造/防拔高、算分一致、JD 暗坑引文真出自原文、话术合规），并用图像查看工具确认渲染预览图视觉无瑕疵后再交付。

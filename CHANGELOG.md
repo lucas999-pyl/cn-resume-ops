@@ -2,6 +2,15 @@
 
 All notable changes to **CN-Resume-Ops** will be documented in this file.
 
+## [v2.0.0] - 2026-12-16
+### Added
+- **零安装纯浏览器在线 Studio (`docs/studio.html`)**：打开 GitHub Pages 即可免费使用，100% 运行在本地浏览器（零数据上传、无需安装 Python/Playwright）。内置 5 大行业起手模板、4 套主题实时切换、1/2 页模式、自定义模块、本地证件照上传、一键脱敏、`localStorage` 自动保存、JSON 导入导出与原生高清 ATS PDF 打印导出。
+- **5 大行业按需规则包 (`packs/`) + 全经历主档案模板 (`examples/master_profile_template.md`)**：按目标岗位仅按需加载对应 1 个行业包（互联网研发 / 运营新媒体设计 / 销售政企BD / 财务法务工程 / 国企银行医疗科研），不污染大模型上下文。
+- **双页资深/学术模式 (`--pages 1|2` / `max_pages`) 与自定义扩展模块 (`custom_sections`)**：支持论文、发明专利、科研课题、执业证书、作品集等非标模块；2 页模式自动附带舒适页边距、防孤立标题断页控制与页码页脚（`第 X 页 / 共 Y 页`）。
+- **扫描件 PDF 与图片简历无缝兜底 (`scripts/extract_resume.py`)**：自动识别纯图片/Canva 导出 PDF 并渲染高清 PNG 页面（`--images-dir` + `[IMAGE_ONLY_PDF]` 标记），同时原生接收 `.png/.jpg/.webp` 简历截图（`[IMAGE_RESUME]`），交由多模态 Agent 视觉转写。
+- **多渠道话术 (`outreach_messages`) 与智能同量纲衍生换算核验**：`verify_resume.py` 与 `render_report.py` 支持 BOSS直聘 / 邮件自荐 / 网申开放题等多渠道话术；零编造门禁自动识别基于原简历同量纲数字换算的衍生指标（如 `180人/120人 -> 150%`）避免误杀，同时仍 100% 拦截凭空捏造的数字。
+- **扩充至 7 大行业基准回归 + 图片/扫描件兜底自检**：新增 Case 07（医学博士/三甲医院 2 页科研简历 + 论文专利模块 + 衍生换算 + 多渠道话术），回归 7/7 通过、反作弊对抗 7/7 全拦截。
+
 ## [v1.1.0] - 2026-12-16
 ### Added
 - **本地可视化微调器 `scripts/studio.py`**：零第三方 Web 框架依赖，一条命令在浏览器中可视化修改简历、实时预览单页 A4 排版、上传一寸证件照并一键导出正式/脱敏 PDF。

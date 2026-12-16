@@ -3,6 +3,8 @@ import os
 import sys
 import zipfile
 
+IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
+
 
 def setup_utf8_console():
     for stream in (sys.stdout, sys.stderr):
@@ -13,10 +15,29 @@ def setup_utf8_console():
                 pass
 
 
-def extract_pdf(path: str) -> str:
+def render_pdf_pages_to_images(path: str, images_dir: str, max_pages: int = 4, dpi: int = 180) -> list:
+    """Render pages of an image-only / scanned PDF to PNGs for multimodal AI Agent reading."""
+    import fitz  # PyMuPDF
+
+    os.makedirs(images_dir, exist_ok=True)
+    rendered = []
+    with fitz.open(path) as doc:
+        if doc.needs_pass and not doc.authenticate(""):
+            raise RuntimeError("该 PDF 受密码保护，请先解除密码保护后再试。")
+        total = min(len(doc), max(1, max_pages))
+        for idx in range(total):
+            out_img = os.path.abspath(os.path.join(images_dir, f"page_{idx + 1}.png"))
+            doc[idx].get_pixmap(dpi=dpi).save(out_img)
+            rendered.append(out_img)
+    return rendered
+
+
+def extract_pdf(path: str, images_dir: str = None, max_image_pages: int = 4) -> tuple:
+    """Return (mode, text, image_paths). mode is 'text' or 'image_pdf'."""
     pymupdf_error = None
     try:
         import fitz  # PyMuPDF
+
         with fitz.open(path) as doc:
             if doc.needs_pass:
                 if not doc.authenticate(""):
@@ -26,10 +47,19 @@ def extract_pdf(path: str) -> str:
                 txt = page.get_text("text", sort=True).strip()
                 if txt:
                     pages.append(f"--- Page {idx + 1} ---\n{txt}")
-        if pages:
-            return "\n\n".join(pages)
+            combined = "\n\n".join(pages).strip()
+            if len(combined) >= 30:
+                return ("text", combined, [])
+
+            # Image-only / Canva / scanned PDF fallback: render PNG pages for multimodal Agent
+            if images_dir:
+                imgs = render_pdf_pages_to_images(path, images_dir, max_pages=max_image_pages)
+                if imgs:
+                    return ("image_pdf", combined, imgs)
+
         raise RuntimeError(
-            "该 PDF 未提取到可选中文字（疑似纯图片扫描件或 Canva 导出的图片版 PDF）。请先转为可复制文字的 PDF/Word，或直接粘贴简历文字。"
+            "该 PDF 未提取到足够可选中文字（疑似纯图片扫描件或 Canva 导出图片版 PDF）。"
+            "请传入 --images-dir 自动转为高清图片供多模态 Agent 读取，或先转为可复制文字的 PDF/Word。"
         )
     except ImportError as e:
         pymupdf_error = e
@@ -41,6 +71,7 @@ def extract_pdf(path: str) -> str:
 
     try:
         from pypdf import PdfReader
+
         reader = PdfReader(path)
         if reader.is_encrypted:
             try:
@@ -53,9 +84,10 @@ def extract_pdf(path: str) -> str:
             txt = (page.extract_text() or "").strip()
             if txt:
                 pages.append(f"--- Page {idx + 1} ---\n{txt}")
-        if not pages:
-            raise RuntimeError("该 PDF 未提取到可选中文字（疑似纯图片扫描件）。")
-        return "\n\n".join(pages)
+        combined = "\n\n".join(pages).strip()
+        if len(combined) < 30:
+            raise RuntimeError("该 PDF 未提取到可选中文字（疑似纯图片扫描件，且缺少 PyMuPDF 无法转图片）。")
+        return ("text", combined, [])
     except ImportError:
         raise RuntimeError(f"缺少 PDF 解析库，请运行: pip install pymupdf（原因: {pymupdf_error}）")
     except RuntimeError:
@@ -173,37 +205,72 @@ def extract_text_file(path: str) -> str:
     raise RuntimeError(f"无法识别文本文件编码: {path}")
 
 
-def extract_resume(path: str) -> str:
+def extract_resume_with_fallback(path: str, images_dir: str = None, max_image_pages: int = 4) -> tuple:
+    """Return (mode, text, image_paths) where mode in {'text', 'image_pdf', 'image_file'}."""
     if not os.path.isfile(path):
         raise FileNotFoundError(f"找不到简历文件（请确认路径指向具体文件而非文件夹）: {path}")
     ext = os.path.splitext(path)[1].lower()
+    if ext in IMAGE_EXTS:
+        return ("image_file", "", [os.path.abspath(path)])
     if ext == ".pdf":
-        text = extract_pdf(path)
-    elif ext == ".docx":
-        text = extract_docx(path)
+        return extract_pdf(path, images_dir=images_dir, max_image_pages=max_image_pages)
+    if ext == ".docx":
+        text = extract_docx(path).strip()
     elif ext == ".doc":
         raise ValueError("旧版 .doc 格式暂不支持直接解析，请用 Word/WPS 另存为 .docx 或 .pdf 后重试。")
     elif ext in (".txt", ".md", ".markdown"):
-        text = extract_text_file(path)
+        text = extract_text_file(path).strip()
     else:
-        raise ValueError(f"暂不支持的文件格式: {ext}（支持 .pdf / .docx / .md / .txt）")
+        raise ValueError(f"暂不支持的文件格式: {ext}（支持 .pdf / .docx / .md / .txt / .png / .jpg / .webp）")
 
-    text = text.strip()
     if len(text) < 30:
         raise RuntimeError(
-            "提取到的简历文字过少（少于 30 字）。如果是纯图片扫描版 PDF，请先转为可复制文字的 PDF/Word 或直接粘贴文本。"
+            "提取到的简历文字过少（少于 30 字）。如果是纯图片简历或扫描版 PDF，请直接传入图片或使用 --images-dir。"
         )
+    return ("text", text, [])
+
+
+def extract_resume(path: str) -> str:
+    mode, text, _ = extract_resume_with_fallback(path, images_dir=None)
+    if mode != "text":
+        raise RuntimeError("输入为图片简历，请使用 extract_resume_with_fallback 或命令行模式交由多模态 Agent 读取。")
     return text
 
 
 def main():
     setup_utf8_console()
-    parser = argparse.ArgumentParser(description="提取中文简历文本 (PDF/DOCX/MD/TXT)")
+    parser = argparse.ArgumentParser(description="提取中文简历文本 (PDF/DOCX/MD/TXT，自动兼容扫描版 PDF 与图片简历)")
     parser.add_argument("input_path", help="原始简历文件路径")
     parser.add_argument("--out", help="输出纯文本文件路径（可选，不填则打印到 stdout）")
+    parser.add_argument(
+        "--images-dir",
+        default=None,
+        help="当 PDF 为纯图片/扫描件时，渲染高清 PNG 页面的输出目录（默认跟随 --out 同级 resume_pages/）",
+    )
+    parser.add_argument("--max-image-pages", type=int, default=4, help="纯图片 PDF 最多渲染的页数（默认 4）")
     args = parser.parse_args()
 
-    text = extract_resume(args.input_path)
+    images_dir = args.images_dir
+    if not images_dir:
+        base_dir = os.path.dirname(os.path.abspath(args.out)) if args.out else os.path.dirname(os.path.abspath(args.input_path))
+        images_dir = os.path.join(base_dir, "resume_pages")
+
+    mode, text, img_paths = extract_resume_with_fallback(
+        args.input_path, images_dir=images_dir, max_image_pages=args.max_image_pages
+    )
+
+    if mode == "image_file":
+        print(f"[IMAGE_RESUME] {img_paths[0]}")
+        print("提示：输入为图片简历，请直接调用多模态视觉读取工具查看上述图片并转写为 raw_resume.txt 后继续流程。")
+        return
+
+    if mode == "image_pdf":
+        print(f"[IMAGE_ONLY_PDF] Rendered {len(img_paths)} page image(s):")
+        for p in img_paths:
+            print(f"  - {p}")
+        print("提示：该 PDF 为纯图片/扫描件，已自动渲染高清 PNG；请用视觉读取工具查看上述页面并转写为 raw_resume.txt 后继续流程。")
+        return
+
     if args.out:
         os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
         with open(args.out, "w", encoding="utf-8") as f:

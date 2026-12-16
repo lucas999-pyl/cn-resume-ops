@@ -122,6 +122,12 @@ STUDIO_HTML = r"""<!DOCTYPE html>
               <option value="campus">校招/应届生（教育置顶）</option>
             </select>
           </label>
+          <label class="fld">目标页数
+            <select id="f_pages" onchange="syncAndPreview()">
+              <option value="1">严格 1 页 A4（校招 / 5年以内推荐）</option>
+              <option value="2">允许 2 页 A4（资深管理 / 医疗 / 科研）</option>
+            </select>
+          </label>
         </div>
         <div class="switch-row">
           <label><input type="checkbox" id="f_anon" onchange="syncAndPreview()" /> 预览脱敏效果</label>
@@ -170,6 +176,11 @@ STUDIO_HTML = r"""<!DOCTYPE html>
         <h3>教育背景 <button class="mini-btn" onclick="addEdu()">+ 新增学历</button></h3>
         <div id="eduList" style="display:flex;flex-direction:column;gap:8px;"></div>
       </div>
+
+      <div class="panel">
+        <h3>自定义扩展模块（论文/专利/证书/作品集） <button class="mini-btn" onclick="addCustomSec()">+ 新增模块</button></h3>
+        <div id="customList" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
     </div>
 
     <div class="preview-pane">
@@ -199,6 +210,7 @@ async function loadInitial() {
 function populateForm() {
   document.getElementById('f_theme').value = DATA.theme || 'tech';
   document.getElementById('f_ctype').value = DATA.candidate_type || 'experienced';
+  document.getElementById('f_pages').value = String(Number(DATA.max_pages) >= 2 ? 2 : 1);
   const b = DATA.basic || {};
   ['name','target_role','years_of_exp','education_brief','city','political_status','phone','email','status'].forEach(k => {
     document.getElementById('b_' + k).value = b[k] || '';
@@ -209,6 +221,7 @@ function populateForm() {
   renderProjList();
   renderSkillList();
   renderEduList();
+  renderCustomList();
 }
 
 function renderExpList() {
@@ -293,14 +306,33 @@ function renderEduList() {
   });
 }
 
+function renderCustomList() {
+  const box = document.getElementById('customList');
+  box.innerHTML = '';
+  (DATA.custom_sections || []).forEach((c, i) => {
+    const div = document.createElement('div');
+    div.className = 'item-box';
+    const lines = (c.items || []).map(x => typeof x === 'string' ? x : ((x.heading || '') + ' ' + (x.period || ''))).join('\n');
+    div.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <input type="text" style="flex:1;" placeholder="模块标题（如：代表论文与专利 / 资格证书）" value="${escVal(c.title)}" oninput="DATA.custom_sections[${i}].title=this.value;debouncedPreview()" />
+        <button class="mini-btn danger" onclick="DATA.custom_sections.splice(${i},1);renderCustomList();syncAndPreview();">删除</button>
+      </div>
+      <textarea placeholder="每行一条内容，支持 **加粗**" oninput="DATA.custom_sections[${i}].items=this.value.split('\\n').filter(Boolean);debouncedPreview()">${lines}</textarea>`;
+    box.appendChild(div);
+  });
+}
+
 function addExp() { (DATA.experience = DATA.experience || []).push({company:'',role:'',period:'',location:'',bullets:['']}); renderExpList(); }
 function addProj() { (DATA.projects = DATA.projects || []).push({name:'',role:'',period:'',tech_stack:'',bullets:['']}); renderProjList(); }
 function addSkill() { (DATA.skills = DATA.skills || []).push({category:'',items:''}); renderSkillList(); }
 function addEdu() { (DATA.education = DATA.education || []).push({school:'',degree:'',major:'',period:'',honors:''}); renderEduList(); }
+function addCustomSec() { (DATA.custom_sections = DATA.custom_sections || []).push({title:'资格证书与荣誉',items:['']}); renderCustomList(); }
 
 function collectTopFields() {
   DATA.theme = document.getElementById('f_theme').value;
   DATA.candidate_type = document.getElementById('f_ctype').value;
+  DATA.max_pages = Number(document.getElementById('f_pages').value) >= 2 ? 2 : 1;
   DATA.basic = DATA.basic || {};
   ['name','target_role','years_of_exp','education_brief','city','political_status','phone','email','status'].forEach(k => {
     DATA.basic[k] = document.getElementById('b_' + k).value.trim();

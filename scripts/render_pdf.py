@@ -313,12 +313,56 @@ def build_formal_resume_html(data: dict, photo_uri: str = "") -> str:
                 rows.append(f'<div class="skill-row">{fmt_inline(sk)}</div>')
         return sec_block("专业技能与资格证书", f'<div class="skills-box">{"".join(rows)}</div>')
 
+    def render_custom_sections():
+        csecs = [c for c in safe_list(data.get("custom_sections")) if isinstance(c, dict)]
+        if not csecs:
+            return ""
+        blocks = []
+        for cs in csecs:
+            title = safe_str(cs.get("title")) or "附加信息"
+            items = safe_list(cs.get("items"))
+            if not items:
+                continue
+            str_bullets = []
+            rich_items = []
+            for it in items:
+                if isinstance(it, dict):
+                    hd = safe_str(it.get("heading") or it.get("title") or it.get("name"))
+                    mt = safe_str(it.get("meta") or it.get("role"))
+                    pd = safe_str(it.get("period") or it.get("date"))
+                    bl = "".join(f"<li>{fmt_inline(b)}</li>" for b in safe_list(it.get("bullets")) if safe_str(b))
+                    mt_html = f'<span class="role-sep">·</span><span class="item-role">{html.escape(mt)}</span>' if mt else ""
+                    rich_items.append(
+                        f'<div class="item"><div class="item-head"><div class="item-left">'
+                        f'<span class="item-org">{html.escape(hd)}</span>{mt_html}</div>'
+                        f'<div class="item-date">{html.escape(pd)}</div></div>'
+                        f'{f"<ul class=\"bullets\">{bl}</ul>" if bl else ""}</div>'
+                    )
+                elif safe_str(it):
+                    str_bullets.append(f"<li>{fmt_inline(it)}</li>")
+            body_parts = []
+            if rich_items:
+                body_parts.append("".join(rich_items))
+            if str_bullets:
+                body_parts.append(f'<ul class="bullets">{"".join(str_bullets)}</ul>')
+            if body_parts:
+                blocks.append(sec_block(title, "".join(body_parts)))
+        return "".join(blocks)
+
     order = (
-        [render_education, render_summary, render_experience, render_projects, render_skills]
+        [render_education, render_summary, render_experience, render_projects, render_skills, render_custom_sections]
         if is_campus
-        else [render_summary, render_experience, render_projects, render_skills, render_education]
+        else [render_summary, render_experience, render_projects, render_skills, render_education, render_custom_sections]
     )
     body_rows = "".join(fn() for fn in order)
+    is_multi = int(data.get("max_pages") or 1) >= 2
+    page_css = (
+        "@page { size: A4 portrait; margin: 13mm 14mm 15mm 14mm; }"
+        if is_multi
+        else "@page { size: A4 portrait; margin: 0; }"
+    )
+    body_w_css = "width: 100%;" if is_multi else "width: 210mm;"
+    page_pad_css = "width: 100%; padding: 0;" if is_multi else "width: 210mm; padding: var(--pad-v) var(--pad-h);"
 
     return f"""<!DOCTYPE html>
 <html lang="zh-CN">
@@ -326,7 +370,7 @@ def build_formal_resume_html(data: dict, photo_uri: str = "") -> str:
 <meta charset="UTF-8" />
 <title>{html.escape(safe_str(basic.get('name')) or '个人简历')} - 个人简历</title>
 <style>
-  @page {{ size: A4 portrait; margin: 0; }}
+  {page_css}
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   :root {{
     --primary: #0F172A;
@@ -340,13 +384,13 @@ def build_formal_resume_html(data: dict, photo_uri: str = "") -> str:
     --pad-h: 14mm;
   }}
   html, body {{
-    width: 210mm; background: #FFFFFF; color: var(--primary);
+    {body_w_css} background: #FFFFFF; color: var(--primary);
     font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", sans-serif;
     font-size: var(--base-fs); line-height: var(--line-h);
     font-variant-numeric: tabular-nums;
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }}
-  .page {{ width: 210mm; padding: var(--pad-v) var(--pad-h); }}
+  .page {{ {page_pad_css} }}
   .doc-title {{
     text-align: center; font-size: 16.5pt; font-weight: 800; letter-spacing: 8px;
     color: var(--accent); margin-bottom: 10px;
@@ -370,7 +414,7 @@ def build_formal_resume_html(data: dict, photo_uri: str = "") -> str:
   }}
   td.sec-cell {{ padding: 8px 11px; vertical-align: top; }}
   .summary {{ text-align: justify; color: #1F2937; }}
-  .item {{ margin-bottom: var(--item-gap); }}
+  .item {{ margin-bottom: var(--item-gap); break-inside: avoid; page-break-inside: avoid; }}
   .item:last-child {{ margin-bottom: 0; }}
   .item-head {{ display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 3px; }}
   .item-left {{ display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px; }}
@@ -464,7 +508,7 @@ def build_resume_html(data: dict, photo_uri: str = "") -> str:
               {honors}
             </div>""")
         return f"""
-        <section class="sec">
+        <section class="sec edu-sec">
           <h2 class="sec-title">教育背景</h2>
           {''.join(edu_html)}
         </section>"""
@@ -553,12 +597,60 @@ def build_resume_html(data: dict, photo_uri: str = "") -> str:
           <div class="skills-box">{''.join(sk_rows)}</div>
         </section>"""
 
+    def render_custom_sections():
+        csecs = [c for c in safe_list(data.get("custom_sections")) if isinstance(c, dict)]
+        if not csecs:
+            return ""
+        out_html = []
+        for cs in csecs:
+            title = safe_str(cs.get("title")) or "附加信息"
+            items = safe_list(cs.get("items"))
+            if not items:
+                continue
+            str_bullets = []
+            rich_items = []
+            for it in items:
+                if isinstance(it, dict):
+                    hd = safe_str(it.get("heading") or it.get("title") or it.get("name"))
+                    mt = safe_str(it.get("meta") or it.get("role"))
+                    pd = safe_str(it.get("period") or it.get("date"))
+                    bl = "".join(f"<li>{fmt_inline(b)}</li>" for b in safe_list(it.get("bullets")) if safe_str(b))
+                    mt_html = f'<span class="role-sep">·</span><span class="item-role">{html.escape(mt)}</span>' if mt else ""
+                    rich_items.append(
+                        f'<div class="item"><div class="item-head"><div class="item-left">'
+                        f'<span class="item-org">{html.escape(hd)}</span>{mt_html}</div>'
+                        f'<div class="item-date">{html.escape(pd)}</div></div>'
+                        f'{f"<ul class=\"bullets\">{bl}</ul>" if bl else ""}</div>'
+                    )
+                elif safe_str(it):
+                    str_bullets.append(f"<li>{fmt_inline(it)}</li>")
+            body_parts = []
+            if rich_items:
+                body_parts.append("".join(rich_items))
+            if str_bullets:
+                body_parts.append(f'<ul class="bullets">{"".join(str_bullets)}</ul>')
+            if body_parts:
+                out_html.append(f"""
+        <section class="sec">
+          <h2 class="sec-title">{html.escape(title)}</h2>
+          {''.join(body_parts)}
+        </section>""")
+        return "".join(out_html)
+
     order = (
-        [render_education, render_summary, render_experience, render_projects, render_skills]
+        [render_education, render_summary, render_experience, render_projects, render_skills, render_custom_sections]
         if is_campus
-        else [render_summary, render_experience, render_projects, render_skills, render_education]
+        else [render_summary, render_experience, render_projects, render_skills, render_education, render_custom_sections]
     )
     sections_html = "".join(fn() for fn in order)
+    is_multi = int(data.get("max_pages") or 1) >= 2
+    page_css = (
+        "@page { size: A4 portrait; margin: 14mm 15mm 16mm 15mm; }"
+        if is_multi
+        else "@page { size: A4 portrait; margin: 0; }"
+    )
+    body_w_css = "width: 100%;" if is_multi else "width: 210mm;"
+    page_pad_css = "width: 100%; padding: 0;" if is_multi else "width: 210mm; padding: var(--pad-v) var(--pad-h);"
 
     return f"""<!DOCTYPE html>
 <html lang="zh-CN">
@@ -566,7 +658,7 @@ def build_resume_html(data: dict, photo_uri: str = "") -> str:
 <meta charset="UTF-8" />
 <title>{html.escape(safe_str(basic.get('name')) or '简历')} - {html.escape(target_role)}</title>
 <style>
-  @page {{ size: A4 portrait; margin: 0; }}
+  {page_css}
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   :root {{
     --primary: {t['primary']};
@@ -583,7 +675,7 @@ def build_resume_html(data: dict, photo_uri: str = "") -> str:
     --pad-h: 15mm;
   }}
   html, body {{
-    width: 210mm;
+    {body_w_css}
     background: #FFFFFF;
     color: var(--primary);
     font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Microsoft YaHei UI", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "WenQuanYi Micro Hei", -apple-system, sans-serif;
@@ -594,8 +686,7 @@ def build_resume_html(data: dict, photo_uri: str = "") -> str:
     print-color-adjust: exact;
   }}
   .page {{
-    width: 210mm;
-    padding: var(--pad-v) var(--pad-h);
+    {page_pad_css}
   }}
   .header {{
     border-bottom: 2px solid var(--rule);
@@ -655,6 +746,7 @@ def build_resume_html(data: dict, photo_uri: str = "") -> str:
   }}
   .sec {{ margin-bottom: var(--sec-gap); }}
   .sec:last-child {{ margin-bottom: 0; }}
+  .edu-sec {{ break-inside: avoid; page-break-inside: avoid; }}
   .sec-title {{
     font-size: 10.9pt;
     font-weight: 800;
@@ -663,9 +755,11 @@ def build_resume_html(data: dict, photo_uri: str = "") -> str:
     padding-bottom: 3px;
     margin-bottom: 7px;
     letter-spacing: 0.6px;
+    break-after: avoid;
+    page-break-after: avoid;
   }}
   .summary {{ color: #1F2937; text-align: justify; overflow-wrap: anywhere; }}
-  .item {{ margin-bottom: var(--item-gap); }}
+  .item {{ margin-bottom: var(--item-gap); break-inside: avoid; page-break-inside: avoid; }}
   .item:last-child {{ margin-bottom: 0; }}
   .item-head {{
     display: flex;
@@ -731,13 +825,27 @@ def build_resume_html(data: dict, photo_uri: str = "") -> str:
 </html>"""
 
 
-def render_pdf(json_path: str, out_pdf: str, theme_override: str = None, photo_override: str = None, anonymize: bool = False, strict_one_page: bool = True, debug_html: bool = False):
+def _count_pdf_pages(pdf_path: str) -> int:
+    try:
+        import fitz
+        with fitz.open(pdf_path) as doc:
+            return len(doc)
+    except Exception:
+        return 1
+
+
+def render_pdf(json_path: str, out_pdf: str, theme_override: str = None, photo_override: str = None, anonymize: bool = False, strict_one_page: bool = True, debug_html: bool = False, pages_override: int = None):
     with open(json_path, "r", encoding="utf-8") as f:
         data = json.load(f)
     if not isinstance(data, dict):
         raise ValueError("tailored_resume.json 根节点必须是 JSON 对象")
     if theme_override:
         data["theme"] = theme_override
+    if pages_override in (1, 2):
+        data["max_pages"] = pages_override
+    max_pages = 2 if int(data.get("max_pages") or 1) >= 2 else 1
+    data["max_pages"] = max_pages
+
     if photo_override:
         if not isinstance(data.get("basic"), dict):
             data["basic"] = {}
@@ -761,6 +869,7 @@ def render_pdf(json_path: str, out_pdf: str, theme_override: str = None, photo_o
         launch_kwargs["args"] = ["--no-sandbox"]
 
     A4_MAX_PX = 1110
+    actual_pages = 1
 
     try:
         with sync_playwright() as p:
@@ -770,53 +879,99 @@ def render_pdf(json_path: str, out_pdf: str, theme_override: str = None, photo_o
                 page.emulate_media(media="print")
                 page.set_content(html_str, wait_until="load")
 
-                # Bidirectional auto-fit: handles BOTH concise (campus/2yr) AND dense (6yr+) resumes gracefully
-                presets = [
-                    (10.8, 1.66, 22, 14.0, 18, 16),
-                    (10.6, 1.60, 18, 12.0, 16, 15.5),
-                    (10.4, 1.55, 15, 10.0, 15, 15),
-                    (10.2, 1.51, 13, 9.0,  14, 15),
-                    (9.9,  1.46, 11, 7.5,  12.5, 15),
-                    (9.6,  1.41, 10, 6.5,  11.5, 14.5),
-                    (9.3,  1.37, 8.5, 5.5, 10.5, 14),
-                    (9.0,  1.33, 7.5, 4.5, 9.5, 13.5),
-                    (8.7,  1.29, 6.5, 4.0, 8.5, 13),
-                ]
-                used = presets[3]
-                final_h = 0
-                for idx, (fs, lh, sg, ig, pv, ph) in enumerate(presets):
-                    page.evaluate(
-                        """([fs, lh, sg, ig, pv, ph]) => {
-                            const r = document.documentElement.style;
-                            r.setProperty('--base-fs', fs + 'pt');
-                            r.setProperty('--line-h', String(lh));
-                            r.setProperty('--sec-gap', sg + 'px');
-                            r.setProperty('--item-gap', ig + 'px');
-                            r.setProperty('--pad-v', pv + 'mm');
-                            r.setProperty('--pad-h', ph + 'mm');
-                        }""",
-                        [fs, lh, sg, ig, pv, ph],
+                if max_pages == 1:
+                    # Bidirectional auto-fit: handles BOTH concise (campus/2yr) AND dense (6yr+) resumes gracefully
+                    presets = [
+                        (10.8, 1.66, 22, 14.0, 18, 16),
+                        (10.6, 1.60, 18, 12.0, 16, 15.5),
+                        (10.4, 1.55, 15, 10.0, 15, 15),
+                        (10.2, 1.51, 13, 9.0,  14, 15),
+                        (9.9,  1.46, 11, 7.5,  12.5, 15),
+                        (9.6,  1.41, 10, 6.5,  11.5, 14.5),
+                        (9.3,  1.37, 8.5, 5.5, 10.5, 14),
+                        (9.0,  1.33, 7.5, 4.5, 9.5, 13.5),
+                        (8.7,  1.29, 6.5, 4.0, 8.5, 13),
+                    ]
+                    used = presets[3]
+                    final_h = 0
+                    for idx, (fs, lh, sg, ig, pv, ph) in enumerate(presets):
+                        page.evaluate(
+                            """([fs, lh, sg, ig, pv, ph]) => {
+                                const r = document.documentElement.style;
+                                r.setProperty('--base-fs', fs + 'pt');
+                                r.setProperty('--line-h', String(lh));
+                                r.setProperty('--sec-gap', sg + 'px');
+                                r.setProperty('--item-gap', ig + 'px');
+                                r.setProperty('--pad-v', pv + 'mm');
+                                r.setProperty('--pad-h', ph + 'mm');
+                            }""",
+                            [fs, lh, sg, ig, pv, ph],
+                        )
+                        final_h = page.evaluate("() => document.getElementById('resumePage').scrollHeight")
+                        used = (fs, lh, sg, ig, pv, ph)
+                        if idx < 2 and final_h <= 1045:
+                            break
+                        if idx >= 2 and final_h <= A4_MAX_PX:
+                            break
+
+                    if debug_html:
+                        dbg_path = os.path.splitext(out_pdf)[0] + ".debug.html"
+                        with open(dbg_path, "w", encoding="utf-8") as f:
+                            f.write(page.content())
+
+                    page.pdf(
+                        path=out_pdf,
+                        format="A4",
+                        print_background=True,
+                        margin={"top": "0mm", "right": "0mm", "bottom": "0mm", "left": "0mm"},
+                        prefer_css_page_size=True,
                     )
-                    final_h = page.evaluate("() => document.getElementById('resumePage').scrollHeight")
-                    used = (fs, lh, sg, ig, pv, ph)
-                    # Spacious presets only accepted if they comfortably stay <= 1060px; standard presets <= A4_MAX_PX
-                    if idx < 2 and final_h <= 1045:
-                        break
-                    if idx >= 2 and final_h <= A4_MAX_PX:
-                        break
-
-                if debug_html:
-                    dbg_path = os.path.splitext(out_pdf)[0] + ".debug.html"
-                    with open(dbg_path, "w", encoding="utf-8") as f:
-                        f.write(page.content())
-
-                page.pdf(
-                    path=out_pdf,
-                    format="A4",
-                    print_background=True,
-                    margin={"top": "0mm", "right": "0mm", "bottom": "0mm", "left": "0mm"},
-                    prefer_css_page_size=True,
-                )
+                    actual_pages = _count_pdf_pages(out_pdf)
+                else:
+                    # Comfortable 2-page A4 layout with clean margins & subtle page-number footer
+                    presets_2p = [
+                        (10.2, 1.54, 14, 9.5),
+                        (9.8,  1.48, 12, 8.0),
+                        (9.4,  1.42, 10, 6.5),
+                        (9.0,  1.36, 8.5, 5.5),
+                    ]
+                    used = (10.2, 1.54, 14, 9.5, 14, 15)
+                    final_h = 0
+                    footer_tpl = (
+                        '<div style="width:100%;font-size:8.5px;color:#94A3B8;text-align:center;'
+                        'font-family:\'Microsoft YaHei\',\'PingFang SC\',sans-serif;">'
+                        '第 <span class="pageNumber"></span> 页 / 共 <span class="totalPages"></span> 页</div>'
+                    )
+                    for fs, lh, sg, ig in presets_2p:
+                        page.evaluate(
+                            """([fs, lh, sg, ig]) => {
+                                const r = document.documentElement.style;
+                                r.setProperty('--base-fs', fs + 'pt');
+                                r.setProperty('--line-h', String(lh));
+                                r.setProperty('--sec-gap', sg + 'px');
+                                r.setProperty('--item-gap', ig + 'px');
+                            }""",
+                            [fs, lh, sg, ig],
+                        )
+                        final_h = page.evaluate("() => document.getElementById('resumePage').scrollHeight")
+                        used = (fs, lh, sg, ig, 14, 15)
+                        page.pdf(
+                            path=out_pdf,
+                            format="A4",
+                            print_background=True,
+                            display_header_footer=True,
+                            header_template="<div></div>",
+                            footer_template=footer_tpl,
+                            margin={"top": "14mm", "right": "15mm", "bottom": "16mm", "left": "15mm"},
+                            prefer_css_page_size=False,
+                        )
+                        actual_pages = _count_pdf_pages(out_pdf)
+                        if actual_pages <= 2:
+                            break
+                    if debug_html:
+                        dbg_path = os.path.splitext(out_pdf)[0] + ".debug.html"
+                        with open(dbg_path, "w", encoding="utf-8") as f:
+                            f.write(page.content())
             finally:
                 browser.close()
     except Exception as e:
@@ -825,11 +980,11 @@ def render_pdf(json_path: str, out_pdf: str, theme_override: str = None, photo_o
         )
 
     print(
-        f"OK: rendered {out_pdf} (height={final_h}px/{A4_MAX_PX}px, font={used[0]}pt, theme={data.get('theme', 'tech')}, photo={bool(photo_uri)}, anonymize={anonymize})"
+        f"OK: rendered {out_pdf} (pages={actual_pages}/{max_pages}, height={final_h}px, font={used[0]}pt, theme={data.get('theme', 'tech')}, photo={bool(photo_uri)}, anonymize={anonymize})"
     )
-    if final_h > A4_MAX_PX:
+    if (max_pages == 1 and (final_h > A4_MAX_PX or actual_pages > 1)) or (max_pages == 2 and actual_pages > 2):
         print(
-            f"[FAIL] 内容高度 {final_h}px 仍超出单页 A4 ({A4_MAX_PX}px)，请精简 bullets 字数后重渲！",
+            f"[FAIL] 内容页数 ({actual_pages}页) 超出上限 ({max_pages}页 A4)，请精简 bullets 字数后重渲！",
             file=sys.stderr,
         )
         if strict_one_page:
@@ -838,10 +993,11 @@ def render_pdf(json_path: str, out_pdf: str, theme_override: str = None, photo_o
 
 def main():
     setup_utf8_console()
-    ap = argparse.ArgumentParser(description="将 tailored_resume.json 渲染为单页 A4 中文 ATS 简历 PDF")
+    ap = argparse.ArgumentParser(description="将 tailored_resume.json 渲染为 1-2 页 A4 中文 ATS 简历 PDF")
     ap.add_argument("json_path", help="tailored_resume.json 路径")
     ap.add_argument("--out", required=True, help="输出 PDF 路径")
     ap.add_argument("--theme", choices=["classic", "tech", "minimal", "formal"], default=None)
+    ap.add_argument("--pages", type=int, choices=[1, 2], default=None, help="目标页数上限（1=单页严格自适应，2=资深/学术双页）")
     ap.add_argument("--photo", default=None, help="可选一寸证件照本地路径（JPG/PNG/WebP <=5MB）")
     ap.add_argument("--anonymize", action="store_true", help="输出脱敏分享版（全局打码并隐藏证件照）")
     ap.add_argument("--allow-overflow", action="store_true", help="允许超页时不返回非0退出码")
@@ -849,7 +1005,7 @@ def main():
     args = ap.parse_args()
     render_pdf(
         args.json_path, args.out, args.theme, args.photo, args.anonymize,
-        strict_one_page=not args.allow_overflow, debug_html=args.debug_html
+        strict_one_page=not args.allow_overflow, debug_html=args.debug_html, pages_override=args.pages
     )
 
 
