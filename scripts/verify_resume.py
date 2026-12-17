@@ -21,20 +21,26 @@ CN_INFLATION_WORDS = [
 ]
 
 DEGREE_GROUPS = [
-    ("博士", ("博士", "phd", "ph.d")),
-    ("硕士", ("硕士", "研究生", "mba", "mpa", "master")),
-    ("本科", ("本科", "学士", "bachelor")),
-    ("大专", ("大专", "专科", "高职")),
+    ("博士", ("博士", "phd", "ph.d", "doctorate", "dphil", "m.d"), r"(?<![a-z])(?:ph\.?d|m\.?d)(?![a-z])"),
+    ("硕士", ("硕士", "研究生", "mba", "mpa", "master", "m.s", "m.sc", "msc", "m.eng", "meng", "m.a"), r"(?<![a-z])(?:m\.?s\.?c?|m\.?a|m\.?eng|mba|mpa)(?![a-z])"),
+    ("本科", ("本科", "学士", "bachelor", "b.s", "b.sc", "bsc", "b.eng", "beng", "b.a"), r"(?<![a-z])(?:b\.?s\.?c?|b\.?a|b\.?eng)(?![a-z])"),
+    ("大专", ("大专", "专科", "高职", "associate"), None),
 ]
 
 
-def _degree_matches_raw(deg: str, raw_n: str) -> bool:
+def _has_cjk(text: str) -> bool:
+    return bool(re.search(r"[\u4e00-\u9fff]", str(text or "")))
+
+
+def _degree_matches_raw(deg: str, raw_n: str, raw_lower: str = "") -> bool:
     dn = norm(deg)
     if not dn or dn in raw_n:
         return True
-    for _, aliases in DEGREE_GROUPS:
-        if any(a in dn for a in aliases):
-            return any(a in raw_n for a in aliases)
+    deg_low = unicodedata.normalize("NFKC", str(deg or "")).lower()
+    for _, aliases, pat in DEGREE_GROUPS:
+        deg_hit = any(a in dn for a in aliases) or (bool(pat) and bool(re.search(pat, deg_low)))
+        if deg_hit:
+            return any(a in raw_n for a in aliases) or (bool(pat) and bool(re.search(pat, raw_lower)))
     return False
 
 
@@ -117,6 +123,7 @@ def normalize_unit_token(tok: str) -> str:
 
 def extract_quant_numbers(text: str) -> set:
     cleaned = unicodedata.normalize("NFKC", str(text or ""))
+    cleaned = re.sub(r"(\d),(\d{3})\b", r"\1\2", cleaned)
     cleaned = re.sub(r"\[待补充[:：][^\]]+\]", "", cleaned)
     cleaned = re.sub(r"1[3-9]\d[\-\s]?\d{4}[\-\s]?\d{4}", "", cleaned)
     cleaned = re.sub(r"(?<!\d)(?:19|20)\d{2}(?:[\.\-/年]\d{1,2})?", "", cleaned)
@@ -280,9 +287,14 @@ def verify(pdf_path: str, json_path: str, raw_path: str = None, report_path: str
     if page_count < 1 or page_count > max_pages:
         errors.append(f"PDF 页数为 {page_count} 页（要求 ≤ {max_pages} 页 A4！）")
 
-    # 2. ATS selectability check
+    # 2. ATS selectability check (bilingual zh/en aware)
+    is_en_resume = safe_str(data.get("lang")).lower() == "en"
     cjk_chars = len(re.findall(r"[\u4e00-\u9fff]", full_text))
-    if len(full_text) < 200 or cjk_chars < 30:
+    latin_words = len(re.findall(r"[A-Za-z]{2,}", full_text))
+    if is_en_resume:
+        if len(full_text) < 200 or latin_words < 30:
+            errors.append(f"ATS 英文文本提取异常（总字数={len(full_text)}, 英文词数={latin_words}）")
+    elif len(full_text) < 200 or cjk_chars < 30:
         errors.append(f"ATS 文本提取异常（总字数={len(full_text)}, 中文字数={cjk_chars}）")
 
     # 3. Artifact leak check
@@ -313,12 +325,22 @@ def verify(pdf_path: str, json_path: str, raw_path: str = None, report_path: str
         raw_years = extract_years(raw_txt)
         raw_quants = extract_quant_numbers(raw_txt)
         raw_dim_vals = extract_dim_values(raw_txt)
+        raw_plain_nums = [
+            float(x)
+            for x in re.findall(r"\d+(?:\.\d+)?", re.sub(r"(\d),(\d{3})\b", r"\1\2", unicodedata.normalize("NFKC", raw_txt)))
+            if float(x) >= 100
+        ]
+        is_cross_lang_en = safe_str(data.get("lang")).lower() == "en" and _has_cjk(raw_txt)
+        cross_lang_exempted = False
 
         for exp in safe_list(data.get("experience")):
             exp = safe_dict(exp)
             comp = safe_str(exp.get("company"))
             if comp and not _company_matches_raw(comp, raw_n):
-                errors.append(f"零编造拦截：公司名 '{comp}' 未出现在原始简历中！")
+                if is_cross_lang_en and not _has_cjk(comp):
+                    cross_lang_exempted = True
+                else:
+                    errors.append(f"零编造拦截：公司名 '{comp}' 未出现在原始简历中！")
             for y in extract_years(safe_str(exp.get("period"))):
                 if y not in raw_years:
                     errors.append(f"零编造拦截：工作时间年份 '{y}' 未出现在原始简历中！")
@@ -328,12 +350,17 @@ def verify(pdf_path: str, json_path: str, raw_path: str = None, report_path: str
             sch = safe_str(edu.get("school"))
             deg = safe_str(edu.get("degree"))
             if sch and norm(sch) not in raw_n:
-                errors.append(f"零编造拦截：学校名 '{sch}' 未出现在原始简历中！")
-            if deg and not _degree_matches_raw(deg, raw_n):
+                if is_cross_lang_en and not _has_cjk(sch):
+                    cross_lang_exempted = True
+                else:
+                    errors.append(f"零编造拦截：学校名 '{sch}' 未出现在原始简历中！")
+            if deg and not _degree_matches_raw(deg, raw_n, raw_n_lower):
                 errors.append(f"零编造拦截：学历 '{deg}' 未出现在原始简历中！")
             for y in extract_years(safe_str(edu.get("period"))):
                 if y not in raw_years:
                     errors.append(f"零编造拦截：教育时间年份 '{y}' 未出现在原始简历中！")
+        if cross_lang_exempted:
+            infos.append("跨语种翻译模式（中→英）：英文公司/学校译名已免字面比对，仍严格校验年份、学位与量化指标。")
 
         # Chinese anti-inflation check (with safe exclusions & genuine senior ownership evidence)
         for w, excl, raw_ev in CN_INFLATION_WORDS:
@@ -353,7 +380,12 @@ def verify(pdf_path: str, json_path: str, raw_path: str = None, report_path: str
         derived_ok = []
         truly_new = []
         for q in cand_new:
-            if is_derived_quant(q, raw_dim_vals):
+            m_plain = re.match(r"^(\d+(?:\.\d+)?)(k|w|千|万|亿)$", q)
+            plain_ok = False
+            if m_plain and m_plain.group(2) in UNIT_DIM:
+                target_v = float(m_plain.group(1)) * UNIT_DIM[m_plain.group(2)][1]
+                plain_ok = any(abs(n - target_v) <= max(1.0, target_v * 0.01) for n in raw_plain_nums)
+            if is_derived_quant(q, raw_dim_vals) or plain_ok:
                 derived_ok.append(q)
             else:
                 truly_new.append(q)

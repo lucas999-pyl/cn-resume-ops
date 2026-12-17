@@ -16,18 +16,31 @@ const CN_INFLATION = [
 ];
 
 const DEGREE_GROUPS = [
-  ["博士", "phd", "ph.d"],
-  ["硕士", "研究生", "mba", "mpa", "master"],
-  ["本科", "学士", "bachelor"],
-  ["大专", "专科", "高职"],
+  ["博士", "phd", "ph.d", "doctorate", "dphil", "m.d"],
+  ["硕士", "研究生", "mba", "mpa", "master", "m.s", "m.sc", "msc", "m.eng", "meng", "m.a"],
+  ["本科", "学士", "bachelor", "b.s", "b.sc", "bsc", "b.eng", "beng", "b.a"],
+  ["大专", "专科", "高职", "associate"],
 ];
+const SHORT_DEG_RE = {
+  0: /(^|[^a-z])(ph\.?d|m\.?d)([^a-z]|$)/i,
+  1: /(^|[^a-z])(m\.?s\.?c?|m\.?a|m\.?eng|mba|mpa)([^a-z]|$)/i,
+  2: /(^|[^a-z])(b\.?s\.?c?|b\.?a|b\.?eng)([^a-z]|$)/i,
+};
 
-function degreeMatchesRaw(deg, rawN) {
+function hasCjk(s) {
+  return /[\u4e00-\u9fff]/.test(String(s || ""));
+}
+
+function degreeMatchesRaw(deg, rawN, rawLower = "") {
   const dn = normText(deg);
   if (!dn || rawN.includes(dn)) return true;
-  for (const aliases of DEGREE_GROUPS) {
-    if (aliases.some((a) => dn.includes(a))) {
-      return aliases.some((a) => rawN.includes(a));
+  const degLow = String(deg || "").normalize("NFKC").toLowerCase();
+  for (let idx = 0; idx < DEGREE_GROUPS.length; idx++) {
+    const aliases = DEGREE_GROUPS[idx];
+    const re = SHORT_DEG_RE[idx];
+    const degHit = aliases.some((a) => dn.includes(a)) || (re && re.test(degLow));
+    if (degHit) {
+      return aliases.some((a) => rawN.includes(a)) || (re && re.test(rawLower));
     }
   }
   return false;
@@ -111,6 +124,7 @@ function normUnitTok(tok) {
 function extractQuantTokens(s) {
   const c = String(s || "")
     .normalize("NFKC")
+    .replace(/(\d),(\d{3})\b/g, "$1$2")
     .replace(/\[待补充[:：][^\]]+\]/g, "")
     .replace(/1[3-9]\d[-\s]?\d{4}[-\s]?\d{4}/g, "")
     .replace(/(?:19|20)\d{2}(?:[.\-/年]\d{1,2})?/g, "");
@@ -120,6 +134,15 @@ function extractQuantTokens(s) {
   const pre = c.match(/(?:qps|tps|dau|mau|rt|sla|并发)\s*[:：]?\s*\d+(?:\.\d+)?%?/gi) || [];
   for (const m of pre) out.add(m.replace(/\s+/g, "").toLowerCase());
   return out;
+}
+
+function isPlainNumberEquiv(tok, rawPlainNums) {
+  const m = tok.match(/^(\d+(?:\.\d+)?)(k|w|千|万|亿)$/);
+  if (!m) return false;
+  const mult = UNIT_DIM[m[2]] ? UNIT_DIM[m[2]][1] : 0;
+  if (!mult) return false;
+  const target = parseFloat(m[1]) * mult;
+  return rawPlainNums.some((n) => Math.abs(n - target) <= Math.max(1, target * 0.01));
 }
 
 function extractDimVals(s) {
@@ -234,11 +257,18 @@ export function verifyBundle(resume, report, rawResume, targetJd) {
   const rawYears = extractYears(rawResume);
   const rawQuants = extractQuantTokens(rawResume);
   const rawDims = extractDimVals(rawResume);
+  const rawPlainNums = (String(rawResume || "").normalize("NFKC").replace(/(\d),(\d{3})\b/g, "$1$2").match(/\d+(?:\.\d+)?/g) || []).map(Number).filter((n) => n >= 100);
+  const isCrossLangEn = safeStr(resume?.lang).toLowerCase() === "en" && hasCjk(rawResume);
+  let crossLangExempted = false;
 
   for (const e of resume?.experience || []) {
     const comp = safeStr(e?.company);
     if (comp && !companyMatchesRaw(comp, rawN)) {
-      errors.push(`零编造拦截：公司名「${comp}」未出现在原始简历中。`);
+      if (isCrossLangEn && !hasCjk(comp)) {
+        crossLangExempted = true;
+      } else {
+        errors.push(`零编造拦截：公司名「${comp}」未出现在原始简历中。`);
+      }
     }
     for (const y of extractYears(e?.period)) {
       if (!rawYears.has(y)) errors.push(`零编造拦截：工作年份「${y}」未出现在原始简历中。`);
@@ -249,14 +279,21 @@ export function verifyBundle(resume, report, rawResume, targetJd) {
     const sch = safeStr(e?.school);
     const deg = safeStr(e?.degree);
     if (sch && !rawN.includes(normText(sch))) {
-      errors.push(`零编造拦截：学校名「${sch}」未出现在原始简历中。`);
+      if (isCrossLangEn && !hasCjk(sch)) {
+        crossLangExempted = true;
+      } else {
+        errors.push(`零编造拦截：学校名「${sch}」未出现在原始简历中。`);
+      }
     }
-    if (deg && !degreeMatchesRaw(deg, rawN)) {
+    if (deg && !degreeMatchesRaw(deg, rawN, rawLower)) {
       errors.push(`零编造拦截：学历「${deg}」未出现在原始简历中。`);
     }
     for (const y of extractYears(e?.period)) {
       if (!rawYears.has(y)) errors.push(`零编造拦截：教育年份「${y}」未出现在原始简历中。`);
     }
+  }
+  if (crossLangExempted) {
+    infos.push("跨语种翻译模式（中→英）：英文公司/学校译名已免字面比对，仍严格校验年份、学位与量化指标。");
   }
 
   for (const [w, excl, rawEv] of CN_INFLATION) {
@@ -278,7 +315,7 @@ export function verifyBundle(resume, report, rawResume, targetJd) {
   const trulyNew = [];
   for (const q of Array.from(extractQuantTokens(fullText)).sort()) {
     if (!rawQuants.has(q)) {
-      if (isDerivedQuant(q, rawDims)) derivedOk.push(q);
+      if (isDerivedQuant(q, rawDims) || isPlainNumberEquiv(q, rawPlainNums)) derivedOk.push(q);
       else trulyNew.push(q);
     }
   }

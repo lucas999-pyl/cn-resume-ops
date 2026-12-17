@@ -1,6 +1,6 @@
-# CN-Resume-Ops 公益在线体验版部署指南（Cloudflare Workers + KV + 阿里云百炼）
+# CN-Resume-Ops v3.0 免费在线体验版部署指南（Cloudflare Workers + KV + 阿里云百炼）
 
-本目录 `web/` 是面向**不装 Skill 的普通求职者**的零门槛在线网页版：
+本目录 `web/` 是面向**不装 Skill 的普通求职者**的零门槛在线网页版（支持 **22 个国内细分行业包 + 8 套差异化版式 × 6 配色 + 中英双语 + PDF / Word / 网申纯文本导出**）：
 - **零短信注册、零第三方数据库（自带免费 Cloudflare KV）、零服务器费用**；
 - 用户拖入 PDF/DOCX 简历 + 粘贴 JD → 一键调用你的阿里云百炼 API（默认最新高性价比 **`qwen3.8-flash`**，非思考 JSON 模式，500 次/天约 **¥3.5**、5,000 次/月硬封顶约 **¥35**，不会踩老版 `qwen-plus`/`qwen-flash` 2027 年初下线坑）→ 服务端自动跑 7 项零编造门禁与 1 次自动自修 → 直出《求职作战看板》与定制 ATS PDF；
 - **三道精准限额防刷**：默认 **单 IP 每天 5 次** + **全站每天 500 次** + **全站每月 5,000 次总熔断**（北京时间重置），单月单 Key 方案保证每次成功调用仅消耗 1 次 KV 写入，完全处于 Cloudflare 免费档（10 万次读/天 + 1,000 次写/天）内。
@@ -34,11 +34,12 @@
 2. **添加加密 Secret（阿里云百炼 Key）**：
    - 找到 **Variables and Secrets → Add**；
    - Type 选 **Secret**，Variable name 填 **`BAILIAN_API_KEY`**，Value 粘贴你的百炼 `sk-...` Key → 点 **Save**。
-   - *(可选调整)*：如需更改模型或限额，在同页面添加 Plaintext 变量覆盖默认值：
-     - `BAILIAN_MODEL`（默认 `qwen-plus`，可改 `qwen-turbo` / `deepseek-v3`）
+   - *(可选调整)*：如需更改模型或限额，在同页面添加 Plaintext 变量（或修改 `wrangler.toml`）覆盖默认值：
+     - `BAILIAN_MODEL`（默认 `qwen3.8-flash`，非思考 JSON 模式）
      - `PER_IP_DAILY_LIMIT`（默认 `5`）
      - `GLOBAL_DAILY_LIMIT`（默认 `500`）
-3. **阿里云百炼后台兜底**：建议同时在阿里云百炼控制台设置月度消费硬上限（如 ¥30/月），双保险更安心！
+     - `MONTHLY_GLOBAL_LIMIT`（默认 `5000`，月度硬熔断控费）
+3. **月度硬成本封顶说明**：百炼免费/按量账户暂不支持直接设月度消费封顶时，靠上述 `MONTHLY_GLOBAL_LIMIT` 即可在 Worker 侧实现硬性月度成本封顶（5,000 次约 ¥35/月）！
 
 ---
 

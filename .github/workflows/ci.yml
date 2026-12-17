@@ -37,3 +37,6 @@ jobs:
 
       - name: Run 7-case negative adversarial gate suite
         run: python benchmark/test_negative_gates.py
+
+      - name: Run v3.0 guards (22 packs, 8 layouts, DOCX, cross-lang gate & Py3.11 AST)
+        run: python benchmark/test_v3_features.py
