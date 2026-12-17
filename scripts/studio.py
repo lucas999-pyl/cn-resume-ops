@@ -13,6 +13,7 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
+import render_docx as rd  # noqa: E402
 import render_pdf as rp  # noqa: E402
 
 
@@ -98,8 +99,9 @@ STUDIO_HTML = r"""<!DOCTYPE html>
     <div class="actions">
       <span class="status" id="statusTxt">就绪</span>
       <button class="btn" onclick="saveJson()">保存 JSON</button>
-      <button class="btn primary" onclick="exportPdf(false)">导出单页正式 PDF</button>
-      <button class="btn green" onclick="exportPdf(true)">导出脱敏分享 PDF</button>
+      <button class="btn primary" onclick="exportPdf(false)">导出正式 PDF</button>
+      <button class="btn" onclick="exportDocx(false)">导出 Word (.docx)</button>
+      <button class="btn green" onclick="exportPdf(true)">导出脱敏 PDF</button>
     </div>
   </div>
 
@@ -108,12 +110,27 @@ STUDIO_HTML = r"""<!DOCTYPE html>
       <div class="panel">
         <h3>样式与模式</h3>
         <div class="grid2">
-          <label class="fld">视觉主题
+          <label class="fld">版式骨架（8 套）
             <select id="f_theme" onchange="syncAndPreview()">
-              <option value="tech">tech · 深海蓝（研发/AI/产品）</option>
-              <option value="classic">classic · 商务黑灰（通用/大厂）</option>
-              <option value="minimal">minimal · 雅致青灰（运营/设计）</option>
-              <option value="formal">formal · 经典表格（国企/银行）</option>
+              <option value="tech">tech · 现代单栏（研发/AI/产品）</option>
+              <option value="classic">classic · 经典居中衬线（金融/咨询/外企）</option>
+              <option value="minimal">minimal · 极简色块左杠（运营/品牌/设计）</option>
+              <option value="sidebar">sidebar · 现代双栏 30/70（全栈/设计/跨境）</option>
+              <option value="executive">executive · 高管深色通栏（总监/KA/战略）</option>
+              <option value="formal">formal · 经典全框表格（国企/央企/银行）</option>
+              <option value="academic">academic · 学术论文衬线（科研/高校/医学）</option>
+              <option value="compact">compact · 高密度单页（资深/硬科技）</option>
+            </select>
+          </label>
+          <label class="fld">商务主色板（6 色）
+            <select id="f_accent" onchange="syncAndPreview()">
+              <option value="">跟随版式默认</option>
+              <option value="blue">科技蓝 (#1D4ED8)</option>
+              <option value="slate">商务炭灰 (#1E293B)</option>
+              <option value="teal">雅致松青 (#0F766E)</option>
+              <option value="navy">投行藏青 (#0F294A)</option>
+              <option value="burgundy">学术勃艮第 (#7F1D1D)</option>
+              <option value="indigo">高级靛蓝 (#4338CA)</option>
             </select>
           </label>
           <label class="fld">求职类型
@@ -122,11 +139,17 @@ STUDIO_HTML = r"""<!DOCTYPE html>
               <option value="campus">校招/应届生（教育置顶）</option>
             </select>
           </label>
-          <label class="fld">目标页数
-            <select id="f_pages" onchange="syncAndPreview()">
-              <option value="1">严格 1 页 A4（校招 / 5年以内推荐）</option>
-              <option value="2">允许 2 页 A4（资深管理 / 医疗 / 科研）</option>
-            </select>
+          <label class="fld">简历语言 / 页数
+            <div style="display:flex;gap:6px;">
+              <select id="f_lang" onchange="syncAndPreview()" style="width:44%;">
+                <option value="zh">中文简历</option>
+                <option value="en">English</option>
+              </select>
+              <select id="f_pages" onchange="syncAndPreview()" style="flex:1;">
+                <option value="1">严格 1 页</option>
+                <option value="2">允许 2 页</option>
+              </select>
+            </div>
           </label>
         </div>
         <div class="switch-row">
@@ -209,6 +232,8 @@ async function loadInitial() {
 
 function populateForm() {
   document.getElementById('f_theme').value = DATA.theme || 'tech';
+  document.getElementById('f_accent').value = DATA.accent || '';
+  document.getElementById('f_lang').value = DATA.lang === 'en' ? 'en' : 'zh';
   document.getElementById('f_ctype').value = DATA.candidate_type || 'experienced';
   document.getElementById('f_pages').value = String(Number(DATA.max_pages) >= 2 ? 2 : 1);
   const b = DATA.basic || {};
@@ -331,6 +356,9 @@ function addCustomSec() { (DATA.custom_sections = DATA.custom_sections || []).pu
 
 function collectTopFields() {
   DATA.theme = document.getElementById('f_theme').value;
+  const acc = document.getElementById('f_accent').value;
+  if (acc) DATA.accent = acc; else delete DATA.accent;
+  DATA.lang = document.getElementById('f_lang').value;
   DATA.candidate_type = document.getElementById('f_ctype').value;
   DATA.max_pages = Number(document.getElementById('f_pages').value) >= 2 ? 2 : 1;
   DATA.basic = DATA.basic || {};
@@ -407,7 +435,31 @@ async function exportPdf(anonymize) {
   a.download = (anonymize ? `${nm[0] || '候'}同学-脱敏分享版` : `${nm}-${role}`).replace(/[\\/:*?"<>|]/g, '_') + '.pdf';
   document.body.appendChild(a); a.click(); a.remove();
   URL.revokeObjectURL(url);
-  setStatus('✓ 单页 PDF 已下载');
+  setStatus('✓ PDF 已下载');
+}
+
+async function exportDocx(anonymize) {
+  collectTopFields();
+  setStatus('正在导出 Word (.docx)...');
+  const res = await fetch('/api/export_docx', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({data: DATA, anonymize: anonymize, photo_data_uri: PHOTO_DATA_URI})
+  });
+  if (!res.ok) {
+    setStatus('Word 导出失败: ' + await res.text());
+    return;
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const nm = (DATA.basic && DATA.basic.name) || 'resume';
+  const role = (DATA.basic && DATA.basic.target_role) || '简历';
+  a.href = url;
+  a.download = `${nm}-${role}`.replace(/[\\/:*?"<>|]/g, '_') + '.docx';
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+  setStatus('✓ Word (.docx) 已下载');
 }
 
 function fitScale() {
@@ -498,6 +550,34 @@ def make_handler(json_path: str):
                         with open(tmp_pdf, "rb") as pf:
                             pdf_bytes = pf.read()
                     self._send(200, pdf_bytes, "application/pdf")
+                except Exception as e:
+                    self._send(500, str(e).encode("utf-8"), "text/plain; charset=utf-8")
+
+            elif path == "/api/export_docx":
+                data = payload.get("data") or {}
+                anon = bool(payload.get("anonymize"))
+                photo_data_uri = str(payload.get("photo_data_uri") or "")
+                try:
+                    with tempfile.TemporaryDirectory() as tmpd:
+                        tmp_json = os.path.join(tmpd, "resume.json")
+                        tmp_docx = os.path.join(tmpd, "out.docx")
+                        photo_file = None
+                        if photo_data_uri and not anon and photo_data_uri.startswith("data:image/"):
+                            header, b64 = photo_data_uri.split(",", 1)
+                            ext = ".png" if "png" in header else ".jpg"
+                            photo_file = os.path.join(tmpd, "photo" + ext)
+                            with open(photo_file, "wb") as pf:
+                                pf.write(base64.b64decode(b64))
+                        with open(tmp_json, "w", encoding="utf-8") as jf:
+                            json.dump(data, jf, ensure_ascii=False, indent=2)
+                        rd.render_docx(tmp_json, tmp_docx, photo_override=photo_file, anonymize=anon)
+                        with open(tmp_docx, "rb") as df:
+                            docx_bytes = df.read()
+                    self._send(
+                        200,
+                        docx_bytes,
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    )
                 except Exception as e:
                     self._send(500, str(e).encode("utf-8"), "text/plain; charset=utf-8")
             else:

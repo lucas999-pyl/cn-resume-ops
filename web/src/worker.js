@@ -1,4 +1,5 @@
 import { calibrateReportScore, verifyBundle } from "../lib/gate.js";
+import { resolvePack } from "../lib/packs.js";
 
 /**
  * CN-Resume-Ops Cloudflare Worker (Static Assets + KV Daily/Monthly Quota + Bailian qwen3.8-flash)
@@ -12,39 +13,6 @@ import { calibrateReportScore, verifyBundle } from "../lib/gate.js";
  */
 
 const memMonths = new Map();
-
-const PACK_RULES = {
-  internet_tech: {
-    name: "互联网研发 / AI / 算法 / 测试 / 产品",
-    theme: "tech",
-    rules:
-      "重点突出技术架构选型、并发/延迟/准确率等工程指标与业务闭环；严禁将“了解/熟悉”拔高为“精通”，严禁将平均耗时偷改为 P50/P99；排雷重点检查一人三岗、高绩效压底薪、大小周/隐性996。",
-  },
-  ops_design_media: {
-    name: "运营 / 新媒体 / 市场 / 设计 / 跨境电商",
-    theme: "minimal",
-    rules:
-      "重点突出爆文率、CTR/ROI/转化率与可复用 SOP；作品集放链接或 custom_sections；严禁把团队整体 GMV 吹成个人业绩；排雷重点检查无底薪纯提成、随时响应热点不调休。",
-  },
-  sales_bd: {
-    name: "销售 / 政企大客户 KA / BD / 客户成功",
-    theme: "classic",
-    rules:
-      "重点突出年度回款额、目标完成率、客单价、续费率与招投标控标；允许基于原简历同量纲数字做合法完成率换算；排雷重点检查提成阶梯不透明、画饼期权与无保底压力。",
-  },
-  finance_legal_eng: {
-    name: "财务 / 审计 / 法务 / 制造 / 供应链 / 工程",
-    theme: "classic",
-    rules:
-      "将 CPA/法考/中级会计师/一级建造师等硬资质放显眼位置或 custom_sections；重点突出合规零差错、账期/降本/良率/交付周期改善；严禁虚构未持有的执业证书。",
-  },
-  soe_bank_academic: {
-    name: "国企 / 银行 / 医疗 / 科研学术 / 教师",
-    theme: "formal",
-    rules:
-      "国企/银行校招默认 formal 表格式 + 教育置顶 + 政治面貌；医疗/科研学术可开启 2 页模式并在 custom_sections 单独列代表性论文（一作/共一/IF）、基金课题编号、发明专利与执业医师证；话术优先给邮件自荐/网申开放题。",
-  },
-};
 
 function getBeijingClock(now = new Date()) {
   const bj = new Date(now.getTime() + 8 * 3600000);
@@ -127,14 +95,15 @@ function formatQuota(dateStr, monthStr, backend, ipUsed, globalUsed, monthlyUsed
 }
 
 function buildSystemPrompt(packKey, candidateType, maxPages) {
-  const pack = PACK_RULES[packKey] || PACK_RULES.internet_tech;
-  const theme = packKey === "soe_bank_academic" && maxPages >= 2 ? "classic" : pack.theme;
-  return `你是 CN-Resume-Ops v2.0 中国本土化求职靶向简历与 JD 排雷专家。
-当前加载行业规则包：【${pack.name}】
+  const { key: resolvedKey, pack } = resolvePack(packKey);
+  const theme = resolvedKey === "soe_gov_campus" && maxPages >= 2 ? "classic" : pack.theme;
+  const lang = pack.lang === "en" ? "en" : "zh";
+  return `你是 CN-Resume-Ops v3.0 中国本土化求职靶向简历与 JD 排雷专家。
+当前加载细分行业规则包：【${pack.category} · ${pack.name}】
 ${pack.rules}
 
 【绝对不可违背的铁律】
-1. 零编造：严禁虚构原简历不存在的公司名、职位、学校、学历、起止年份、技术栈、证书或量化数据（允许基于原简历同量纲数字做合法换算，如 180人/120人=150%）。
+1. 零编造：严禁虚构原简历不存在的公司名、职位、学校、学历、起止年份、技术栈、证书或量化数据（允许基于原简历同量纲数字做合法换算，如 180人/120人=150% 或 62%→81% 推导 +19%）。
 2. 防隐性拔高：原简历没写时，严禁出现“精通 / 主导 / 全栈 / 架构师 / 技术专家 / 从0到1搭建 / 百万级 / 千万级 / 亿级 / P50 / P95 / P99”。
 3. 正式简历零草稿占位符：resume 正文绝不出现“[待补充] / TODO / XX%”；缺数据的建议放进 report.gaps_and_placeholders。
 4. JD 暗坑防脑补：report.red_flags[].quote 必须逐字摘自目标 JD 原文（无明显暗坑可返回空数组 []）；ask_stage 只能填 "业务/技术面" 或 "HR面/谈薪环节"（绝不建议技术一面问薪资或加班）。
@@ -143,6 +112,7 @@ ${pack.rules}
 {
   "resume": {
     "theme": "${theme}",
+    "lang": "${lang}",
     "candidate_type": "${candidateType}",
     "max_pages": ${maxPages},
     "basic": {"name":"","target_role":"","years_of_exp":"","education_brief":"","city":"","status":"","political_status":"","phone":"","email":"","links":[]},
@@ -259,7 +229,7 @@ export async function handleAnalyze(request, env, fetchImpl = fetch) {
 
   const rawResume = String(body?.raw_resume || "").trim();
   const targetJd = String(body?.target_jd || "").trim();
-  const pack = PACK_RULES[body?.pack] ? body.pack : "internet_tech";
+  const { key: pack } = resolvePack(body?.pack);
   const candidateType = body?.candidate_type === "campus" ? "campus" : "experienced";
   const maxPages = Number(body?.max_pages) >= 2 ? 2 : 1;
 

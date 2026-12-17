@@ -2,6 +2,14 @@
 
 All notable changes to **CN-Resume-Ops** will be documented in this file.
 
+## [v3.0.0] - 2026-12-17
+### Added
+- **6 大类 × 22 个深度细分行业规则包 (`packs/*.md`)**：由原来的 5 个粗粒度包全面拆解扩容至 22 个正交细分内行包（覆盖后端/AI算法/前端客户端/产品数分/新媒体品牌/国内与跨境电商/UI视觉设计/游戏影视/政企KA销售/客户成功/HR行政/管顾战投/财务审计/银行券商保险/法务合规/芯片汽车硬件/供应链制造/土木能源/国企体制/医疗医药/科研教培/外企双语），仍按需单包加载，零上下文膨胀。
+- **8 套真正不同骨架的专业 ATS 排版引擎 (`scripts/render_pdf.py`)**：在原有单栏与国企表格基础上，重磅新增 `sidebar`（左 30%/右 70% 现代双栏，保持 ATS 线性 DOM）、`executive`（深色通栏高管 Banner）、`academic`（学术衬线+教育置顶+论文悬挂缩进）、`compact`（高密度单页压缩版），并深度差异化 `classic`（居中衬线双线）与 `minimal`（浅色卡片+左侧色杠）。
+- **6 套商务主色板 (`--accent`) + 中英双语模式 (`--lang zh|en`)**：所有 8 套版式均支持 `blue/slate/teal/navy/burgundy/indigo`（或自定义 `#RRGGBB`）自由组合，并原生支持外企/海归全英文简历自动切换英文标题与西文字体栈。
+- **Word (`.docx`) 同步导出引擎 (`scripts/render_docx.py`)**：基于同一份 `tailored_resume.json` 导出猎头与网申友好的原生 `.docx`（支持 `**加粗**` 解析、右对齐时间制表位、主色边框、国企表格、证件照与 `--anonymize` 脱敏）。
+- **本地 Studio (`scripts/studio.py`) 与 Cloudflare 在线体验版 (`web/`) 全面同步 v3.0**：支持 6 大类 22 行业分组选择、8 套差异化版式实时切换、6 色点选、中英双语切换以及浏览器端一键下载 Word 文档与 ATS PDF。
+
 ## [v2.0.0] - 2026-12-16
 ### Added
 - **5 大行业按需规则包 (`packs/`) + 全经历主档案模板 (`examples/master_profile_template.md`)**：按目标岗位仅按需加载对应 1 个行业包（互联网研发 / 运营新媒体设计 / 销售政企BD / 财务法务工程 / 国企银行医疗科研），不污染大模型上下文。

@@ -67,13 +67,25 @@
     font-size: 14.5px; font-weight: 800; color: #0F172A; margin-bottom: 10px;
     display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
   }
-  .pack-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .cat-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; border-bottom: 1px solid #E2E8F0; padding-bottom: 10px; }
+  .cat-tab {
+    border: 1px solid #CBD5E1; background: #FFF; color: #475569; padding: 6px 13px;
+    border-radius: 9px; font-size: 12.8px; font-weight: 800; cursor: pointer; transition: all 0.14s;
+  }
+  .cat-tab:hover { border-color: #2563EB; color: #1D4ED8; }
+  .cat-tab.active { background: #1D4ED8; color: #FFFFFF; border-color: #1D4ED8; }
+  .pack-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
   .pack-pill {
-    border: 1.5px solid #CBD5E1; background: #F8FAFC; color: #334155; padding: 7px 14px;
-    border-radius: 999px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.14s;
+    border: 1.5px solid #CBD5E1; background: #F8FAFC; color: #334155; padding: 7px 13px;
+    border-radius: 999px; font-size: 12.8px; font-weight: 700; cursor: pointer; transition: all 0.14s;
   }
   .pack-pill:hover { border-color: #2563EB; color: #1D4ED8; }
   .pack-pill.active { background: #0F172A; color: #FFFFFF; border-color: #0F172A; }
+  .pack-tip { font-size: 12px; color: #475569; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 6px 11px; margin-bottom: 12px; }
+  .swatch-bar { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,255,255,0.08); padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.18); }
+  .swatch { width: 17px; height: 17px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.45); cursor: pointer; transition: transform 0.12s; padding: 0; }
+  .swatch:hover { transform: scale(1.15); }
+  .swatch.active { border-color: #FFFFFF; box-shadow: 0 0 0 2px #38BDF8; transform: scale(1.15); }
 
   .opts-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: 13px; color: #334155; font-weight: 600; }
   select {
@@ -238,14 +250,10 @@
     <!-- INPUT VIEW -->
     <div id="inputSection">
       <div class="card">
-        <h2>1. 选择目标岗位所属行业（按需匹配国内招聘口径与排雷雷达）</h2>
-        <div class="pack-row" id="packRow">
-          <button class="pack-pill active" data-pack="internet_tech" onclick="selectPack(this)">互联网研发 / AI / 产品</button>
-          <button class="pack-pill" data-pack="ops_design_media" onclick="selectPack(this)">运营 / 新媒体 / 设计</button>
-          <button class="pack-pill" data-pack="sales_bd" onclick="selectPack(this)">销售 / 政企大客户 KA</button>
-          <button class="pack-pill" data-pack="finance_legal_eng" onclick="selectPack(this)">财务 / 审计 / 法务 / 工程</button>
-          <button class="pack-pill" data-pack="soe_bank_academic" onclick="selectPack(this)">国企 / 银行 / 医疗 / 科研</button>
-        </div>
+        <h2>1. 选择细分行业规则包（6 大类 · 22 个国内深度细分赛道，精准匹配内行审阅口径与排雷雷达）</h2>
+        <div class="cat-row" id="catRow"></div>
+        <div class="pack-row" id="packRow"></div>
+        <div class="pack-tip" id="packTip">当前规则包：后端 / 架构 / 运维 / 测开 · 默认骨架 tech</div>
         <div class="opts-row">
           <label>求职阶段：
             <select id="optCtype">
@@ -321,11 +329,12 @@
       <div class="res-tabs">
         <div class="tab-group">
           <button class="rtab active" id="rtab-report" onclick="switchResTab('report')">📊 《求职作战看板》（五维雷达 / JD暗坑 / 话术 / 面试题）</button>
-          <button class="rtab" id="rtab-pdf" onclick="switchResTab('pdf')">📄 靶向定制 ATS PDF（4套皮肤 / 一键脱敏 / 导 PDF）</button>
+          <button class="rtab" id="rtab-pdf" onclick="switchResTab('pdf')">📄 靶向定制简历（8套差异化骨架 / 6色 / 中英 / PDF+Word）</button>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn dark" id="btnPrintRep" onclick="printReport()">打印 / 导出背题看板</button>
           <button class="btn primary" id="btnPrintPdf" style="display:none;padding:8px 16px;font-size:13px;" onclick="printPdf(false)">导出高清 ATS PDF</button>
+          <button class="btn" id="btnExportWord" style="display:none;" onclick="exportWordDoc()">导出 Word (.doc)</button>
           <button class="btn green" id="btnPrintAnon" style="display:none;" onclick="printPdf(true)">导出脱敏分享 PDF</button>
         </div>
       </div>
@@ -337,22 +346,39 @@
       <div class="rpanel" id="panel-pdf">
         <div class="pdf-stage">
           <div class="pdf-controls">
-            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">
               <select id="pdfTheme" style="background:#0F172A;color:#F8FAFC;border-color:rgba(255,255,255,0.25);" onchange="renderPdfPreview()">
-                <option value="tech">皮肤：tech 深海蓝（研发/AI）</option>
-                <option value="classic">皮肤：classic 商务黑灰（通用/学术）</option>
-                <option value="minimal">皮肤：minimal 雅致青灰（运营/设计）</option>
-                <option value="formal">皮肤：formal 经典表格（国企/银行）</option>
+                <option value="tech">骨架：tech 现代单栏（研发/AI/产品）</option>
+                <option value="classic">骨架：classic 经典居中衬线（金融/咨询/外企）</option>
+                <option value="minimal">骨架：minimal 极简色块左杠（运营/品牌/设计）</option>
+                <option value="sidebar">骨架：sidebar 现代双栏 30/70（全栈/设计/跨境）</option>
+                <option value="executive">骨架：executive 高管深色通栏（总监/KA/战略）</option>
+                <option value="formal">骨架：formal 经典全框表格（国企/银行）</option>
+                <option value="academic">骨架：academic 学术论文衬线（科研/医学）</option>
+                <option value="compact">骨架：compact 高密度单页（资深/硬科技）</option>
+              </select>
+              <div class="swatch-bar" id="accentSwatches" title="切换 6 套商务主色板">
+                <button class="swatch active" data-acc="" style="background:conic-gradient(#1D4ED8,#0F766E,#7F1D1D,#1E293B);" title="跟随版式默认" onclick="pickAccent(this)"></button>
+                <button class="swatch" data-acc="blue" style="background:#1D4ED8;" title="科技蓝" onclick="pickAccent(this)"></button>
+                <button class="swatch" data-acc="slate" style="background:#1E293B;" title="商务炭灰" onclick="pickAccent(this)"></button>
+                <button class="swatch" data-acc="teal" style="background:#0F766E;" title="雅致松青" onclick="pickAccent(this)"></button>
+                <button class="swatch" data-acc="navy" style="background:#0F294A;" title="投行藏青" onclick="pickAccent(this)"></button>
+                <button class="swatch" data-acc="burgundy" style="background:#7F1D1D;" title="学术勃艮第" onclick="pickAccent(this)"></button>
+                <button class="swatch" data-acc="indigo" style="background:#4338CA;" title="高级靛蓝" onclick="pickAccent(this)"></button>
+              </div>
+              <select id="pdfLang" style="background:#0F172A;color:#F8FAFC;border-color:rgba(255,255,255,0.25);" onchange="renderPdfPreview()">
+                <option value="zh">中文</option>
+                <option value="en">English</option>
               </select>
               <select id="pdfAnon" style="background:#0F172A;color:#F8FAFC;border-color:rgba(255,255,255,0.25);" onchange="renderPdfPreview()">
                 <option value="0">正式投递版</option>
-                <option value="1">一键脱敏求助版</option>
+                <option value="1">一键脱敏版</option>
               </select>
               <button class="btn" id="btnInlineEdit" style="padding:5px 10px;font-size:12px;" onclick="toggleInlineEdit()">✏️ 点简历直接改字</button>
               <label class="btn" style="padding:5px 10px;font-size:12px;cursor:pointer;">
-                上传一寸证件照 <input type="file" accept=".jpg,.jpeg,.png,.webp" style="display:none;" onchange="handlePhoto(this)" />
+                证件照 <input type="file" accept=".jpg,.jpeg,.png,.webp" style="display:none;" onchange="handlePhoto(this)" />
               </label>
-              <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="exportResumeJson()">下载 JSON</button>
+              <button class="btn" style="padding:5px 10px;font-size:12px;" onclick="exportResumeJson()">JSON</button>
             </div>
             <span id="pdfFitBadge" style="font-weight:700;color:#6EE7B7;">正在自适应排版...</span>
           </div>
@@ -411,11 +437,117 @@ const CREATOR_CONFIG = {
   promoDesc: "本在线体验版由作者自费承担 API 费用供大家免费试用（每人每天免费 5 次、全站每日 500 次，北京时间 0 点重置）。如果你常用 Claude Code / Cursor / Antigravity / Codex，本地安装开源 Skill 即可无限次离线运行。"
 };
 
-let SELECTED_PACK = "internet_tech";
+const PACK_CATALOG = [
+  {
+    cat: "互联网与科技",
+    items: [
+      { key: "tech_backend_infra", label: "后端 / 架构 / 运维 / 测开", theme: "tech", tip: "聚焦并发/延迟/可用性 SLA 与架构取舍，严查一人三岗与绩效压底薪" },
+      { key: "tech_ai_algorithm", label: "AI / 大模型 / Agent / 算法", theme: "tech", tip: "聚焦评测集口径/吞吐/成本与闭环，严查调包侠与无算力画饼" },
+      { key: "tech_frontend_mobile", label: "前端 / 客户端 / 小程序 / 跨端", theme: "sidebar", tip: "聚焦 FCP/LCP、包体积、帧率崩溃率与组件复用，推荐双栏骨架" },
+      { key: "product_data_pm", label: "产品经理 / 商业化 / 数据分析", theme: "tech", tip: "聚焦北极星指标、AB 实验与业务归因，严查画图工具人岗" }
+    ]
+  },
+  {
+    cat: "运营内容设计",
+    items: [
+      { key: "newmedia_brand_pr", label: "新媒体 / 私域 / 品牌 PR", theme: "minimal", tip: "聚焦自然流爆文率、CTR/CPL 与内容 SOP，严查全渠道一人包办" },
+      { key: "ecommerce_crossborder", label: "国内电商 / 直播 / 跨境亚马逊", theme: "minimal", tip: "聚焦类目客单、投流 ROI/ACOS、退货率与毛利，严查纯提成清库存坑" },
+      { key: "design_ui_visual", label: "UI / UX / 视觉 / 工业设计", theme: "sidebar", tip: "作品集置顶 + 业务转化指标驱动，严查免费比稿白嫖与杂活全包" },
+      { key: "game_media_video", label: "游戏策划 / 编导 / 后期 MCN", theme: "minimal", tip: "明确游戏品类/系统模块与留存付费、成片播放转化，严查骗策划案" }
+    ]
+  },
+  {
+    cat: "商业增长职能",
+    items: [
+      { key: "sales_ka_bd", label: "政企 KA / SaaS 销售 / 招投标", theme: "executive", tip: "聚焦年度回款、完成率、ACV 客单与控标，推荐高管通栏骨架" },
+      { key: "customer_success_ops", label: "客户成功 CSM / 实施 / 商家运营", theme: "tech", tip: "聚焦总 ARR、净留存 NDR、增购与交付周期，严查低薪背销售壳" },
+      { key: "hr_admin_org", label: "招聘 / HRBP / 薪酬 OD / 行政", theme: "classic", tip: "聚焦满编率/到岗周期/人效离职率改善与控本，严查裁员背锅打杂" },
+      { key: "consulting_strategy_vc", label: "管理咨询 / 战投 FA / 行研战略", theme: "classic", tip: "MECE 金字塔结构 + 财务建模尽调落地价值，严查 PPT 秘书岗" }
+    ]
+  },
+  {
+    cat: "金融财法合规",
+    items: [
+      { key: "finance_audit_tax", label: "财务总账 / FP&A / 四大审计 / 税务", theme: "classic", tip: "CPA/中级/CTA 硬资质前置，聚焦结账周期、合规零差错与节税" },
+      { key: "banking_securities_ins", label: "银行管培·客户经理 / 券商 / 精算", theme: "formal", tip: "聚焦 AUM/不良率/承做持牌，严查管培变长期柜员与拉存款壳" },
+      { key: "legal_compliance_ip", label: "企业法务 / 律所 / 数据合规 / 知产", theme: "classic", tip: "法考 A 证/专利代理师前置，聚焦标的额/胜诉减损与合规体系" }
+    ]
+  },
+  {
+    cat: "硬科技制造工程",
+    items: [
+      { key: "hardware_auto_chip", label: "芯片 IC / 嵌入式 / 智驾 / 机器人", theme: "compact", tip: "聚焦制程平台/量产节点/良率功耗与车规标准，推荐高密度单页" },
+      { key: "supply_chain_mfg", label: "供应链 / 采购 / PMC / 物流 / QA", theme: "classic", tip: "聚焦采购盘子与降本率、OTD 准时交付、ITO 周转与质量良率" },
+      { key: "civil_arch_energy", label: "土木建筑 / 机电造价 / 能源化工", theme: "formal", tip: "一建/造价/注安等执业证前置，聚焦工程体量/工期安全与回款" }
+    ]
+  },
+  {
+    cat: "体制医教外企",
+    items: [
+      { key: "soe_gov_campus", label: "国企 / 央企 / 事业单位 / 校招", theme: "formal", tip: "默认 formal 经典全框表格 + 政治面貌，严查三方派遣冒充正式编" },
+      { key: "medical_pharma_bio", label: "三甲医生 / 药企 MSL·CRA / 生医", theme: "academic", tip: "支持 2 页学术模式，论文/基金/专利/执业医师证独立成模块" },
+      { key: "academic_edu_teacher", label: "高校教职 / 博士后 / K12 教培", theme: "academic", tip: "academic 学术衬线 + 教育置顶 + 论文悬挂缩进，严查非升即走坑" },
+      { key: "mnc_bilingual_overseas", label: "外企全英文 / 海归 (English)", theme: "classic", tip: "自动生成地道英文 ATS 简历（诊断排雷报告保持中文方便阅读）", lang: "en" }
+    ]
+  }
+];
+
+let ACTIVE_CAT_IDX = 0;
+let SELECTED_PACK = "tech_backend_infra";
+let SELECTED_ACCENT = "";
 let LAST_RESUME = null;
 let LAST_REPORT = null;
 let PHOTO_URI = "";
 let QUOTA_STATE = null;
+
+function renderPackSelector() {
+  const catRow = document.getElementById("catRow");
+  const packRow = document.getElementById("packRow");
+  const tipEl = document.getElementById("packTip");
+  if (!catRow || !packRow) return;
+  catRow.innerHTML = PACK_CATALOG.map((c, idx) =>
+    `<button class="cat-tab${idx === ACTIVE_CAT_IDX ? " active" : ""}" onclick="selectCategory(${idx})">${escHtml(c.cat)} (${c.items.length})</button>`
+  ).join("");
+  const curCat = PACK_CATALOG[ACTIVE_CAT_IDX] || PACK_CATALOG[0];
+  packRow.innerHTML = curCat.items.map(it =>
+    `<button class="pack-pill${it.key === SELECTED_PACK ? " active" : ""}" data-pack="${it.key}" onclick="selectPack('${it.key}')">${escHtml(it.label)}</button>`
+  ).join("");
+  const found = curCat.items.find(x => x.key === SELECTED_PACK) || curCat.items[0];
+  if (found && tipEl) {
+    tipEl.innerHTML = `<strong>当前规则包：</strong>${escHtml(found.label)} · 推荐骨架 <code>${found.theme}</code> — ${escHtml(found.tip)}`;
+  }
+}
+
+function selectCategory(idx) {
+  ACTIVE_CAT_IDX = idx;
+  const curCat = PACK_CATALOG[idx];
+  if (curCat && curCat.items.length) {
+    SELECTED_PACK = curCat.items[0].key;
+  }
+  renderPackSelector();
+}
+
+function selectPack(key) {
+  SELECTED_PACK = key;
+  for (let i = 0; i < PACK_CATALOG.length; i++) {
+    const it = PACK_CATALOG[i].items.find(x => x.key === key);
+    if (it) {
+      ACTIVE_CAT_IDX = i;
+      if (key === "medical_pharma_bio" || key === "academic_edu_teacher") {
+        document.getElementById("optPages").value = "2";
+      }
+      break;
+    }
+  }
+  renderPackSelector();
+}
+
+function pickAccent(btn) {
+  document.querySelectorAll("#accentSwatches .swatch").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  SELECTED_ACCENT = btn.dataset.acc || "";
+  renderPdfPreview();
+}
 
 function toast(msg) {
   const el = document.getElementById("toast");
@@ -430,11 +562,6 @@ function safeStr(v, sep = " · ") {
 }
 function fmtInline(text) { return escHtml(safeStr(text)).replace(/\*\*([^\n*]+?)\*\*/g, "<strong>$1</strong>"); }
 
-function selectPack(btn) {
-  document.querySelectorAll(".pack-pill").forEach(b => b.classList.remove("active"));
-  btn.classList.add("active");
-  SELECTED_PACK = btn.dataset.pack;
-}
 function updateCounts() {
   document.getElementById("resumeCount").textContent = `${document.getElementById("rawResume").value.trim().length} 字`;
   document.getElementById("jdCount").textContent = `${document.getElementById("targetJd").value.trim().length} 字`;
@@ -667,7 +794,10 @@ function renderAllOutputs(data) {
     tt.textContent = `⚠ 质检提醒：仍检测到 ${cnt} 处需你人工复核项（${(data.gate?.errors || [])[0] || ""}） ${qHint}`;
   }
   document.getElementById("reportFrame").srcdoc = buildReportHtml(LAST_REPORT);
-  document.getElementById("pdfTheme").value = (LAST_RESUME && LAST_RESUME.theme) || "tech";
+  document.getElementById("pdfTheme").value = (LAST_RESUME && LAST_RESUME.theme && LAYOUT_DEFAULTS[LAST_RESUME.theme]) ? LAST_RESUME.theme : "tech";
+  document.getElementById("pdfLang").value = (LAST_RESUME && LAST_RESUME.lang === "en") ? "en" : "zh";
+  SELECTED_ACCENT = (LAST_RESUME && LAST_RESUME.accent && ACCENT_PALETTES[LAST_RESUME.accent]) ? LAST_RESUME.accent : "";
+  document.querySelectorAll("#accentSwatches .swatch").forEach(b => b.classList.toggle("active", (b.dataset.acc || "") === SELECTED_ACCENT));
   document.getElementById("pdfAnon").value = "0";
   switchResTab("report");
   renderPdfPreview();
@@ -685,6 +815,7 @@ function switchResTab(tab) {
   document.getElementById("panel-pdf").classList.toggle("active", tab === "pdf");
   document.getElementById("btnPrintRep").style.display = tab === "report" ? "inline-flex" : "none";
   document.getElementById("btnPrintPdf").style.display = tab === "pdf" ? "inline-flex" : "none";
+  document.getElementById("btnExportWord").style.display = tab === "pdf" ? "inline-flex" : "none";
   document.getElementById("btnPrintAnon").style.display = tab === "pdf" ? "inline-flex" : "none";
   if (tab === "pdf") setTimeout(fitScale, 60);
 }
@@ -705,13 +836,27 @@ function copyCmd() {
   else toast(txt);
 }
 
-/* ==================== Report & PDF Renderers (100% same quality as CLI scripts) ==================== */
-const THEMES = {
-  classic: { primary: "#111827", accent: "#1F2937", muted: "#4B5563", rule: "#111827", tag_bg: "#F3F4F6", tag_fg: "#111827" },
-  tech:    { primary: "#0F172A", accent: "#1D4ED8", muted: "#475569", rule: "#1D4ED8", tag_bg: "#EFF6FF", tag_fg: "#1E40AF" },
-  minimal: { primary: "#18181B", accent: "#0F766E", muted: "#52525B", rule: "#0F766E", tag_bg: "#F0FDFA", tag_fg: "#115E59" },
-  formal:  { primary: "#0F172A", accent: "#1E3A5F", muted: "#475569", rule: "#1E3A5F", tag_bg: "#F1F5F9", tag_fg: "#1E3A5F" }
+/* ==================== Report & 8-Layout Resume Renderers (Synced with render_pdf.py v3.0) ==================== */
+const ACCENT_PALETTES = {
+  blue:     { primary: "#0F172A", accent: "#1D4ED8", muted: "#475569", tag_bg: "#EFF6FF", tag_fg: "#1E40AF", side_bg: "#F1F5F9", banner_bg: "#0F172A" },
+  slate:    { primary: "#111827", accent: "#1E293B", muted: "#4B5563", tag_bg: "#F3F4F6", tag_fg: "#111827", side_bg: "#F3F4F6", banner_bg: "#111827" },
+  teal:     { primary: "#18181B", accent: "#0F766E", muted: "#52525B", tag_bg: "#F0FDFA", tag_fg: "#115E59", side_bg: "#F0FDFA", banner_bg: "#134E4A" },
+  navy:     { primary: "#0F172A", accent: "#0F294A", muted: "#475569", tag_bg: "#F1F5F9", tag_fg: "#0F294A", side_bg: "#EFF6FF", banner_bg: "#0F294A" },
+  burgundy: { primary: "#1C1917", accent: "#7F1D1D", muted: "#57534E", tag_bg: "#FEF2F2", tag_fg: "#7F1D1D", side_bg: "#FAF5F5", banner_bg: "#450A0A" },
+  indigo:   { primary: "#0F172A", accent: "#4338CA", muted: "#475569", tag_bg: "#EEF2FF", tag_fg: "#3730A3", side_bg: "#EEF2FF", banner_bg: "#1E1B4B" }
 };
+const LAYOUT_DEFAULTS = {
+  tech: "blue", classic: "slate", minimal: "teal", sidebar: "blue",
+  executive: "navy", formal: "navy", academic: "burgundy", compact: "slate"
+};
+const RES_LABELS = {
+  zh: { doc_title: "个人简历", target_prefix: "求职意向：", summary: "核心优势", summary_formal: "个人优势", education: "教育背景", experience: "工作经历", internship: "实习经历", projects: "核心项目", skills: "专业技能", skills_formal: "专业技能与资格证书", custom_default: "附加信息", contact: "联系方式", profile: "个人概览" },
+  en: { doc_title: "RESUME", target_prefix: "Target Role: ", summary: "PROFESSIONAL SUMMARY", summary_formal: "SUMMARY", education: "EDUCATION", experience: "WORK EXPERIENCE", internship: "INTERNSHIP EXPERIENCE", projects: "KEY PROJECTS", skills: "SKILLS & CERTIFICATIONS", skills_formal: "SKILLS & CERTIFICATIONS", custom_default: "ADDITIONAL INFORMATION", contact: "CONTACT", profile: "PROFILE" }
+};
+function resolvePalette(theme, accent) {
+  const key = (accent && ACCENT_PALETTES[accent]) ? accent : (LAYOUT_DEFAULTS[theme] || "blue");
+  return ACCENT_PALETTES[key] || ACCENT_PALETTES.blue;
+}
 
 function buildRadarSvg(dims) {
   const items = (dims || []).slice(0, 6), n = items.length;
@@ -911,49 +1056,97 @@ function anonymizeData(src) {
   return res;
 }
 
-function renderCustomItems(items) {
-  const sb = (items || []).filter(x => typeof x === "string" && x.trim()).map(x => `<li>${fmtInline(x)}</li>`).join("");
-  return sb ? `<ul class="bullets">${sb}</ul>` : "";
+function renderCustomItems(items, hanging = false) {
+  const sb = (items || []).map(x => {
+    if (typeof x === "string" && x.trim()) return `<li>${fmtInline(x)}</li>`;
+    if (x && typeof x === "object") {
+      const h = safeStr(x.heading || x.title || x.name), p = safeStr(x.period || x.date), d = safeStr(x.description || x.detail);
+      const bs = (x.bullets || []).filter(b => safeStr(b)).map(b => `<li>${fmtInline(b)}</li>`).join("");
+      return `<li>${h ? `<strong>${escHtml(h)}</strong>` : ""}${p ? ` (${escHtml(p)})` : ""}${d ? `：${fmtInline(d)}` : ""}${bs ? `<ul class="bullets">${bs}</ul>` : ""}</li>`;
+    }
+    return "";
+  }).filter(Boolean).join("");
+  return sb ? `<ul class="${hanging ? "pub-list" : "bullets"}">${sb}</ul>` : "";
 }
 
 function buildResumeHtml(data, photoUri) {
-  const tn = safeStr(data.theme || "tech").toLowerCase(), isCampus = safeStr(data.candidate_type||"experienced").toLowerCase() === "campus", isMulti = Number(data.max_pages||1) >= 2;
+  let tn = safeStr(data.theme || "tech").toLowerCase();
+  if (!LAYOUT_DEFAULTS[tn]) tn = "tech";
+  const lang = safeStr(data.lang).toLowerCase() === "en" ? "en" : "zh";
+  const lbl = RES_LABELS[lang];
+  const pal = resolvePalette(tn, data.accent);
+  const isCampus = safeStr(data.candidate_type || "experienced").toLowerCase() === "campus";
+  const isMulti = Number(data.max_pages || 1) >= 2;
   const basic = data.basic || {};
-  const validEdus = (data.education||[]).filter(e => e && (safeStr(e.school)||safeStr(e.major)||safeStr(e.degree)));
-  const validExps = (data.experience||[]).filter(e => e && (safeStr(e.company)||safeStr(e.role)||(e.bullets||[]).some(b=>safeStr(b))));
-  const validPrjs = (data.projects||[]).filter(p => p && (safeStr(p.name)||(p.bullets||[]).some(b=>safeStr(b))));
-  const validSkills = (data.skills||[]).filter(s => s && safeStr(s.items,"、"));
-  const validCustom = (data.custom_sections||[]).filter(c => c && safeStr(c.title) && (c.items||[]).some(x=>typeof x==="string"&&x.trim()));
+  const validEdus = (data.education || []).filter(e => e && (safeStr(e.school) || safeStr(e.major) || safeStr(e.degree)));
+  const validExps = (data.experience || []).filter(e => e && (safeStr(e.company) || safeStr(e.role) || (e.bullets || []).some(b => safeStr(b))));
+  const validPrjs = (data.projects || []).filter(p => p && (safeStr(p.name) || (p.bullets || []).some(b => safeStr(b))));
+  const validSkills = (data.skills || []).filter(s => s && (typeof s === "string" ? s.trim() : safeStr(s.items, "、")));
+  const validCustom = (data.custom_sections || []).filter(c => c && safeStr(c.title) && (c.items || []).some(x => (typeof x === "string" && x.trim()) || (x && typeof x === "object")));
+  const fontFam = lang === "en"
+    ? '"Inter","Helvetica Neue","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif'
+    : '"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif';
+  const sepCol = lang === "en" ? ": " : "：";
+  const joiner = lang === "en" ? ", " : "、";
+
   if (tn === "formal") {
-    const pairs = [["姓　　名",safeStr(basic.name)],["求职意向",safeStr(basic.target_role)],["学历背景",safeStr(basic.education_brief)],[isCampus?"到岗/状态":"工作状态",safeStr(basic.years_of_exp||basic.status)],["政治面貌",safeStr(basic.political_status||basic.age)],["所在城市",safeStr(basic.city)],["联系电话",safeStr(basic.phone)],["电子邮箱",safeStr(basic.email)]].filter(p=>p[1]);
+    const pairs = lang === "en"
+      ? [["Name", safeStr(basic.name)], ["Target Role", safeStr(basic.target_role)], ["Education", safeStr(basic.education_brief)], ["Experience", safeStr(basic.years_of_exp || basic.status)], ["Location", safeStr(basic.city)], ["Status", safeStr(basic.status)], ["Phone", safeStr(basic.phone)], ["Email", safeStr(basic.email)]].filter(p => p[1])
+      : [["姓　　名", safeStr(basic.name)], ["求职意向", safeStr(basic.target_role)], ["学历背景", safeStr(basic.education_brief)], [isCampus ? "到岗/状态" : "工作状态", safeStr(basic.years_of_exp || basic.status)], ["政治面貌", safeStr(basic.political_status || basic.age)], ["所在城市", safeStr(basic.city)], ["联系电话", safeStr(basic.phone)], ["电子邮箱", safeStr(basic.email)]].filter(p => p[1]);
     const rc = Math.max(1, Math.ceil(pairs.length / 2)), br = [];
     for (let i = 0; i < rc; i++) {
-      const p1 = pairs[i*2]||["",""], p2 = pairs[i*2+1], pt = (photoUri && i === 0) ? `<td class="photo-td" rowspan="${rc}"><img class="formal-avatar" src="${photoUri}" /></td>` : "";
+      const p1 = pairs[i * 2] || ["", ""], p2 = pairs[i * 2 + 1], pt = (photoUri && i === 0) ? `<td class="photo-td" rowspan="${rc}"><img class="formal-avatar" src="${photoUri}" /></td>` : "";
       br.push(p2 ? `<tr><th class="lbl">${escHtml(p1[0])}</th><td class="val">${escHtml(p1[1])}</td><th class="lbl">${escHtml(p2[0])}</th><td class="val">${escHtml(p2[1])}</td>${pt}</tr>` : `<tr><th class="lbl">${escHtml(p1[0])}</th><td class="val" colspan="3">${escHtml(p1[1])}</td>${pt}</tr>`);
     }
-    const cs = photoUri ? 5 : 4, sb = (t,b) => b ? `<tr><th class="sec-band" colspan="${cs}">${escHtml(t)}</th></tr><tr><td class="sec-cell" colspan="${cs}">${b}</td></tr>` : "";
-    const rSum = () => safeStr(data.summary) ? sb("个人优势", `<p class="summary">${fmtInline(data.summary)}</p>`) : "";
-    const rEdu = () => validEdus.length ? sb("教育背景", validEdus.map(e=>`<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(e.school))}</span><span class="role-sep">·</span><span class="item-role">${escHtml([safeStr(e.major),safeStr(e.degree)].filter(Boolean).join(" · "))}</span></div><div class="item-date">${escHtml(safeStr(e.period))}</div></div>${safeStr(e.honors)?`<div class="edu-honors">${fmtInline(e.honors)}</div>`:""}</div>`).join("")) : "";
-    const rExp = () => validExps.length ? sb(isCampus?"实习经历":"工作经历", validExps.map(e=>`<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(e.company))}</span><span class="role-sep">·</span><span class="item-role">${escHtml(safeStr(e.role))}</span></div><div class="item-date">${escHtml(safeStr(e.period))}${safeStr(e.location)?` · ${escHtml(safeStr(e.location))}`:""}</div></div><ul class="bullets">${(e.bullets||[]).filter(b=>safeStr(b)).map(b=>`<li>${fmtInline(b)}</li>`).join("")}</ul></div>`).join("")) : "";
-    const rPrj = () => validPrjs.length ? sb("核心项目", validPrjs.map(p=>`<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(p.name))}</span>${safeStr(p.role)?`<span class="role-sep">·</span><span class="item-role">${escHtml(safeStr(p.role))}</span>`:""}${safeStr(p.tech_stack)?`<span class="stack-pill">${escHtml(safeStr(p.tech_stack))}</span>`:""}</div><div class="item-date">${escHtml(safeStr(p.period))}</div></div><ul class="bullets">${(p.bullets||[]).filter(b=>safeStr(b)).map(b=>`<li>${fmtInline(b)}</li>`).join("")}</ul></div>`).join("")) : "";
-    const rSk = () => validSkills.length ? sb("专业技能与资格证书", `<div class="skills-box">${validSkills.map(s=>`<div class="skill-row">${safeStr(s.category)?`<span class="skill-cat">${escHtml(safeStr(s.category))}：</span>`:""}${fmtInline(safeStr(s.items,"、"))}</div>`).join("")}</div>`) : "";
-    const rCs = () => validCustom.map(c=>sb(safeStr(c.title)||"附加信息", renderCustomItems(c.items))).join("");
-    const ord = isCampus ? [rEdu,rSum,rExp,rPrj,rSk,rCs] : [rSum,rExp,rPrj,rSk,rEdu,rCs];
-    return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8" /><style>@page{size:A4 portrait;margin:${isMulti?"13mm 14mm 15mm 14mm":"0"};}*{box-sizing:border-box;margin:0;padding:0;}:root{--primary:#0F172A;--accent:#1E3A5F;--muted:#475569;--base-fs:10pt;--line-h:1.48;--sec-gap:10px;--item-gap:7px;--pad-v:13mm;--pad-h:14mm;}html,body{width:${isMulti?"100%":"210mm"};background:#FFF;color:var(--primary);font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;font-size:var(--base-fs);line-height:var(--line-h);-webkit-print-color-adjust:exact;print-color-adjust:exact;}.page{width:${isMulti?"100%":"210mm"};padding:${isMulti?"13mm 14mm":"var(--pad-v) var(--pad-h)"};}@media print{.page{padding:${isMulti?"0":"var(--pad-v) var(--pad-h)"};outline:none !important;}}.doc-title{text-align:center;font-size:16.5pt;font-weight:800;letter-spacing:8px;color:var(--accent);margin-bottom:10px;}table.formal-grid{width:100%;border-collapse:collapse;border:1.5px solid #1E3A5F;}table.formal-grid th,table.formal-grid td{border:1px solid #94A3B8;padding:5.5px 9px;vertical-align:middle;text-align:left;}th.lbl{width:14%;background:#F1F5F9;color:#1E3A5F;font-weight:700;text-align:center;white-space:nowrap;font-size:9.2pt;}td.val{width:29%;font-size:9.4pt;}td.photo-td{width:14%;text-align:center;padding:4px;}.formal-avatar{width:23mm;height:31mm;object-fit:cover;display:block;margin:0 auto;}th.sec-band{background:#E2E8F0;color:#1E3A5F;font-weight:800;font-size:10.2pt;letter-spacing:2px;padding:4.5px 10px;border-top:1.2px solid #1E3A5F;}td.sec-cell{padding:8px 11px;vertical-align:top;}.item{margin-bottom:var(--item-gap);break-inside:avoid;}.item:last-child{margin-bottom:0;}.item-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:3px;}.item-left{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px;}.item-org{font-weight:700;}.role-sep{color:#94A3B8;}.item-role{font-weight:600;color:#334155;font-size:9.5pt;}.stack-pill{font-size:8.2pt;font-weight:600;background:#F1F5F9;color:#1E3A5F;padding:1px 6px;border-radius:3px;}.item-date{font-size:9pt;color:var(--muted);white-space:nowrap;}.bullets{padding-left:16px;}.bullets li{margin-bottom:2.5px;text-align:justify;}.skills-box{display:flex;flex-direction:column;gap:3px;}.skill-cat{font-weight:700;color:#1E3A5F;}.edu-honors{font-size:9.1pt;color:var(--muted);margin-top:2px;}</style></head><body><div class="page" id="resumePage"><div class="doc-title">个人简历</div><table class="formal-grid">${br.join("")}${ord.map(f=>f()).join("")}</table></div></body></html>`;
+    const cs = photoUri ? 5 : 4, sb = (t, b) => b ? `<tr><th class="sec-band" colspan="${cs}">${escHtml(t)}</th></tr><tr><td class="sec-cell" colspan="${cs}">${b}</td></tr>` : "";
+    const rSum = () => safeStr(data.summary) ? sb(lbl.summary_formal, `<p class="summary">${fmtInline(data.summary)}</p>`) : "";
+    const rEdu = () => validEdus.length ? sb(lbl.education, validEdus.map(e => `<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(e.school))}</span><span class="role-sep">·</span><span class="item-role">${escHtml([safeStr(e.major), safeStr(e.degree)].filter(Boolean).join(" · "))}</span></div><div class="item-date">${escHtml(safeStr(e.period))}</div></div>${safeStr(e.honors) ? `<div class="edu-honors">${fmtInline(e.honors)}</div>` : ""}</div>`).join("")) : "";
+    const rExp = () => validExps.length ? sb(isCampus ? lbl.internship : lbl.experience, validExps.map(e => `<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(e.company))}</span><span class="role-sep">·</span><span class="item-role">${escHtml(safeStr(e.role))}</span></div><div class="item-date">${escHtml(safeStr(e.period))}${safeStr(e.location) ? ` · ${escHtml(safeStr(e.location))}` : ""}</div></div><ul class="bullets">${(e.bullets || []).filter(b => safeStr(b)).map(b => `<li>${fmtInline(b)}</li>`).join("")}</ul></div>`).join("")) : "";
+    const rPrj = () => validPrjs.length ? sb(lbl.projects, validPrjs.map(p => `<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(p.name))}</span>${safeStr(p.role) ? `<span class="role-sep">·</span><span class="item-role">${escHtml(safeStr(p.role))}</span>` : ""}${safeStr(p.tech_stack) ? `<span class="stack-pill">${escHtml(safeStr(p.tech_stack))}</span>` : ""}</div><div class="item-date">${escHtml(safeStr(p.period))}</div></div><ul class="bullets">${(p.bullets || []).filter(b => safeStr(b)).map(b => `<li>${fmtInline(b)}</li>`).join("")}</ul></div>`).join("")) : "";
+    const rSk = () => validSkills.length ? sb(lbl.skills_formal, `<div class="skills-box">${validSkills.map(s => typeof s === "string" ? `<div class="skill-row">${fmtInline(s)}</div>` : `<div class="skill-row">${safeStr(s.category) ? `<span class="skill-cat">${escHtml(safeStr(s.category))}${sepCol}</span>` : ""}${fmtInline(safeStr(s.items, joiner))}</div>`).join("")}</div>`) : "";
+    const rCs = () => validCustom.map(c => sb(safeStr(c.title) || lbl.custom_default, renderCustomItems(c.items))).join("");
+    const ord = isCampus ? [rEdu, rSum, rExp, rPrj, rSk, rCs] : [rSum, rExp, rPrj, rSk, rEdu, rCs];
+    return `<!DOCTYPE html><html lang="${lang === "en" ? "en" : "zh-CN"}"><head><meta charset="UTF-8" /><style>@page{size:A4 portrait;margin:${isMulti ? "13mm 14mm 15mm 14mm" : "0"};}*{box-sizing:border-box;margin:0;padding:0;}:root{--primary:${pal.primary};--accent:${pal.accent};--muted:${pal.muted};--tag-bg:${pal.tag_bg};--tag-fg:${pal.tag_fg};--base-fs:10pt;--line-h:1.48;--sec-gap:10px;--item-gap:7px;--pad-v:13mm;--pad-h:14mm;}html,body{width:${isMulti ? "100%" : "210mm"};background:#FFF;color:var(--primary);font-family:${fontFam};font-size:var(--base-fs);line-height:var(--line-h);-webkit-print-color-adjust:exact;print-color-adjust:exact;}.page{width:${isMulti ? "100%" : "210mm"};padding:${isMulti ? "13mm 14mm" : "var(--pad-v) var(--pad-h)"};}@media print{.page{padding:${isMulti ? "0" : "var(--pad-v) var(--pad-h)"};outline:none !important;}}.doc-title{text-align:center;font-size:16.5pt;font-weight:800;letter-spacing:8px;color:var(--accent);margin-bottom:10px;}table.formal-grid{width:100%;border-collapse:collapse;border:1.5px solid var(--accent);}table.formal-grid th,table.formal-grid td{border:1px solid #94A3B8;padding:5.5px 9px;vertical-align:middle;text-align:left;}th.lbl{width:14%;background:var(--tag-bg);color:var(--accent);font-weight:700;text-align:center;white-space:nowrap;font-size:9.2pt;}td.val{width:29%;font-size:9.4pt;}td.photo-td{width:14%;text-align:center;padding:4px;}.formal-avatar{width:23mm;height:31mm;object-fit:cover;display:block;margin:0 auto;}th.sec-band{background:#E2E8F0;color:var(--accent);font-weight:800;font-size:10.2pt;letter-spacing:2px;padding:4.5px 10px;border-top:1.2px solid var(--accent);}td.sec-cell{padding:8px 11px;vertical-align:top;}.item{margin-bottom:var(--item-gap);break-inside:avoid;}.item:last-child{margin-bottom:0;}.item-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:3px;}.item-left{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px;}.item-org{font-weight:700;}.role-sep{color:#94A3B8;}.item-role{font-weight:600;color:#334155;font-size:9.5pt;}.stack-pill{font-size:8.2pt;font-weight:600;background:var(--tag-bg);color:var(--tag-fg);padding:1px 6px;border-radius:3px;}.item-date{font-size:9pt;color:var(--muted);white-space:nowrap;}.bullets{padding-left:16px;}.bullets li{margin-bottom:2.5px;text-align:justify;}.skills-box{display:flex;flex-direction:column;gap:3px;}.skill-cat{font-weight:700;color:var(--accent);}.edu-honors{font-size:9.1pt;color:var(--muted);margin-top:2px;}</style></head><body><div class="page" id="resumePage"><div class="doc-title">${lbl.doc_title}</div><table class="formal-grid">${br.join("")}${ord.map(f => f()).join("")}</table></div></body></html>`;
   }
-  const t = THEMES[tn] || THEMES.tech;
-  const row1 = ["years_of_exp","education_brief","age","city","status","expected_salary","political_status"].map(k=>safeStr(basic[k])).filter(Boolean).map(escHtml).join(' <span class="sep">·</span> ');
-  const row2Parts = ["phone","email"].map(k=>safeStr(basic[k])).filter(Boolean).map(escHtml);
-  (basic.links||[]).forEach(l => { if (safeStr(l)) row2Parts.push(escHtml(safeStr(l))); });
+
+  const factKeys = lang === "en" ? ["years_of_exp", "education_brief", "city", "status", "expected_salary"] : ["years_of_exp", "education_brief", "age", "city", "status", "expected_salary", "political_status"];
+  const row1Parts = factKeys.map(k => safeStr(basic[k])).filter(Boolean).map(escHtml);
+  const row2Parts = ["phone", "email"].map(k => safeStr(basic[k])).filter(Boolean).map(escHtml);
+  (basic.links || []).forEach(l => { if (safeStr(l)) row2Parts.push(escHtml(safeStr(l))); });
+  const row1 = row1Parts.join(' <span class="sep">·</span> ');
   const row2 = row2Parts.join(' <span class="sep">·</span> ');
-  const rSum = () => safeStr(data.summary) ? `<section class="sec"><h2 class="sec-title">核心优势</h2><p class="summary">${fmtInline(data.summary)}</p></section>` : "";
-  const rEdu = () => validEdus.length ? `<section class="sec edu-sec"><h2 class="sec-title">教育背景</h2>${validEdus.map(e=>`<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(e.school))}</span><span class="role-sep">·</span><span class="item-role">${escHtml([safeStr(e.major),safeStr(e.degree)].filter(Boolean).join(" · "))}</span></div><div class="item-date">${escHtml(safeStr(e.period))}</div></div>${safeStr(e.honors)?`<div class="edu-honors">${fmtInline(e.honors)}</div>`:""}</div>`).join("")}</section>` : "";
-  const rExp = () => validExps.length ? `<section class="sec"><h2 class="sec-title">${isCampus?"实习经历":"工作经历"}</h2>${validExps.map(e=>`<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(e.company))}</span>${safeStr(e.role)?`<span class="role-sep">·</span><span class="item-role">${escHtml(safeStr(e.role))}</span>`:""}</div><div class="item-date">${escHtml(safeStr(e.period))}${safeStr(e.location)?` · ${escHtml(safeStr(e.location))}`:""}</div></div><ul class="bullets">${(e.bullets||[]).filter(b=>safeStr(b)).map(b=>`<li>${fmtInline(b)}</li>`).join("")}</ul></div>`).join("")}</section>` : "";
-  const rPrj = () => validPrjs.length ? `<section class="sec"><h2 class="sec-title">核心项目</h2>${validPrjs.map(p=>`<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(p.name))}</span>${safeStr(p.role)?`<span class="role-sep">·</span><span class="item-role">${escHtml(safeStr(p.role))}</span>`:""}${safeStr(p.tech_stack)?`<span class="stack-pill">${escHtml(safeStr(p.tech_stack))}</span>`:""}</div><div class="item-date">${escHtml(safeStr(p.period))}</div></div><ul class="bullets">${(p.bullets||[]).filter(b=>safeStr(b)).map(b=>`<li>${fmtInline(b)}</li>`).join("")}</ul></div>`).join("")}</section>` : "";
-  const rSk = () => validSkills.length ? `<section class="sec"><h2 class="sec-title">专业技能</h2><div class="skills-box">${validSkills.map(s=>`<div class="skill-row">${safeStr(s.category)?`<span class="skill-cat">${escHtml(safeStr(s.category))}：</span>`:""}<span class="skill-val">${fmtInline(safeStr(s.items,"、"))}</span></div>`).join("")}</div></section>` : "";
-  const rCs = () => validCustom.map(c=>{const b=renderCustomItems(c.items);return b?`<section class="sec"><h2 class="sec-title">${escHtml(safeStr(c.title)||"附加信息")}</h2>${b}</section>`:"";}).join("");
-  const ord = isCampus ? [rEdu,rSum,rExp,rPrj,rSk,rCs] : [rSum,rExp,rPrj,rSk,rEdu,rCs];
-  return `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8" /><style>@page{size:A4 portrait;margin:${isMulti?"14mm 15mm 15mm 15mm":"0"};}*{box-sizing:border-box;margin:0;padding:0;}:root{--primary:${t.primary};--accent:${t.accent};--muted:${t.muted};--rule:${t.rule};--tag-bg:${t.tag_bg};--tag-fg:${t.tag_fg};--base-fs:10.2pt;--line-h:1.52;--sec-gap:13px;--item-gap:9px;--pad-v:14mm;--pad-h:15mm;}html,body{width:${isMulti?"100%":"210mm"};background:#FFF;color:var(--primary);font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;font-size:var(--base-fs);line-height:var(--line-h);-webkit-print-color-adjust:exact;print-color-adjust:exact;}.page{width:${isMulti?"100%":"210mm"};padding:${isMulti?"14mm 15mm":"var(--pad-v) var(--pad-h)"};}@media print{.page{padding:${isMulti?"0":"var(--pad-v) var(--pad-h)"};outline:none !important;}}.header{border-bottom:2px solid var(--rule);padding-bottom:10px;margin-bottom:var(--sec-gap);display:flex;justify-content:space-between;align-items:center;gap:16px;}.header-main{flex:1;}.header-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;}.name{font-size:20pt;font-weight:800;}.target-role{font-size:11.2pt;font-weight:700;color:var(--accent);}.contact-line{margin-top:4.5px;font-size:9.1pt;color:var(--muted);}.contact-line.facts{color:#334155;font-weight:500;}.sep{margin:0 5px;color:#CBD5E1;}.avatar{width:24mm;height:32mm;object-fit:cover;border-radius:4px;border:1px solid #E2E8F0;}.sec{margin-bottom:var(--sec-gap);}.edu-sec{break-inside:avoid;}.sec-title{font-size:10.9pt;font-weight:800;color:var(--accent);border-bottom:1px solid #E2E8F0;padding-bottom:3px;margin-bottom:7px;break-after:avoid;}.summary{color:#1F2937;text-align:justify;}.item{margin-bottom:var(--item-gap);break-inside:avoid;}.item:last-child{margin-bottom:0;}.item-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:3.5px;}.item-left{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px;}.item-org{font-weight:700;font-size:10.3pt;}.role-sep{color:#94A3B8;}.item-role{font-weight:600;color:#334155;font-size:9.7pt;}.stack-pill{font-size:8.3pt;font-weight:600;background:var(--tag-bg);color:var(--tag-fg);padding:1px 6px;border-radius:3px;}.item-date{font-size:9.1pt;color:var(--muted);white-space:nowrap;}.bullets{padding-left:16px;}.bullets li{margin-bottom:3px;color:#1F2937;text-align:justify;}.skills-box{display:flex;flex-direction:column;gap:3.5px;}.skill-cat{font-weight:700;}.edu-honors{font-size:9.3pt;color:var(--muted);margin-top:2px;}</style></head><body><div class="page" id="resumePage"><header class="header"><div class="header-main"><div class="header-top"><div class="name">${escHtml(safeStr(basic.name))}</div>${safeStr(basic.target_role)?`<div class="target-role">求职意向：${escHtml(safeStr(basic.target_role))}</div>`:""}</div>${row1?`<div class="contact-line facts">${row1}</div>`:""}${row2?`<div class="contact-line">${row2}</div>`:""}</div>${photoUri?`<img class="avatar" src="${photoUri}" />`:""}</header>${ord.map(f=>f()).join("")}</div></body></html>`;
+  const tRole = safeStr(basic.target_role);
+
+  const rSum = () => safeStr(data.summary) ? `<section class="sec"><h2 class="sec-title">${lbl.summary}</h2><p class="summary">${fmtInline(data.summary)}</p></section>` : "";
+  const rEdu = (side = false) => validEdus.length ? `<section class="sec edu-sec"><h2 class="sec-title">${lbl.education}</h2>${validEdus.map(e => side ? `<div class="side-item"><div class="side-org">${escHtml(safeStr(e.school))}</div><div class="side-meta">${escHtml([safeStr(e.major), safeStr(e.degree)].filter(Boolean).join(" · "))}</div><div class="side-date">${escHtml(safeStr(e.period))}</div>${safeStr(e.honors) ? `<div class="edu-honors">${fmtInline(e.honors)}</div>` : ""}</div>` : `<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(e.school))}</span><span class="role-sep">·</span><span class="item-role">${escHtml([safeStr(e.major), safeStr(e.degree)].filter(Boolean).join(" · "))}</span></div><div class="item-date">${escHtml(safeStr(e.period))}</div></div>${safeStr(e.honors) ? `<div class="edu-honors">${fmtInline(e.honors)}</div>` : ""}</div>`).join("")}</section>` : "";
+  const rExp = () => validExps.length ? `<section class="sec"><h2 class="sec-title">${isCampus ? lbl.internship : lbl.experience}</h2>${validExps.map(e => `<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(e.company))}</span>${safeStr(e.role) ? `<span class="role-sep">·</span><span class="item-role">${escHtml(safeStr(e.role))}</span>` : ""}</div><div class="item-date">${escHtml(safeStr(e.period))}${safeStr(e.location) ? ` · ${escHtml(safeStr(e.location))}` : ""}</div></div><ul class="bullets">${(e.bullets || []).filter(b => safeStr(b)).map(b => `<li>${fmtInline(b)}</li>`).join("")}</ul></div>`).join("")}</section>` : "";
+  const rPrj = () => validPrjs.length ? `<section class="sec"><h2 class="sec-title">${lbl.projects}</h2>${validPrjs.map(p => `<div class="item"><div class="item-head"><div class="item-left"><span class="item-org">${escHtml(safeStr(p.name))}</span>${safeStr(p.role) ? `<span class="role-sep">·</span><span class="item-role">${escHtml(safeStr(p.role))}</span>` : ""}${safeStr(p.tech_stack) ? `<span class="stack-pill">${escHtml(safeStr(p.tech_stack))}</span>` : ""}</div><div class="item-date">${escHtml(safeStr(p.period))}</div></div><ul class="bullets">${(p.bullets || []).filter(b => safeStr(b)).map(b => `<li>${fmtInline(b)}</li>`).join("")}</ul></div>`).join("")}</section>` : "";
+  const rSk = (side = false) => validSkills.length ? `<section class="sec"><h2 class="sec-title">${lbl.skills}</h2><div class="skills-box">${validSkills.map(s => {
+    if (typeof s === "string") return `<div class="skill-row">${fmtInline(s)}</div>`;
+    const c = safeStr(s.category), v = safeStr(s.items, joiner);
+    return side ? `<div class="side-item">${c ? `<div class="side-sk-cat">${escHtml(c)}</div>` : ""}<div class="side-sk-val">${fmtInline(v)}</div></div>` : `<div class="skill-row">${c ? `<span class="skill-cat">${escHtml(c)}${sepCol}</span>` : ""}<span class="skill-val">${fmtInline(v)}</span></div>`;
+  }).join("")}</div></section>` : "";
+  const rCs = () => validCustom.map(c => { const b = renderCustomItems(c.items, tn === "academic"); return b ? `<section class="sec"><h2 class="sec-title">${escHtml(safeStr(c.title) || lbl.custom_default)}</h2>${b}</section>` : ""; }).join("");
+
+  let pageInner = "";
+  if (tn === "sidebar") {
+    const sContacts = row2Parts.map(x => `<div class="side-line">${x}</div>`).join("");
+    const sFacts = row1Parts.map(x => `<div class="side-line fact">${x}</div>`).join("");
+    pageInner = `<div class="sidebar-grid"><aside class="sidebar-col">${photoUri ? `<img class="side-avatar" src="${photoUri}" />` : ""}<div class="side-name">${escHtml(safeStr(basic.name))}</div>${tRole ? `<div class="side-role">${escHtml(tRole)}</div>` : ""}${sContacts ? `<section class="sec"><h2 class="sec-title">${lbl.contact}</h2>${sContacts}</section>` : ""}${sFacts ? `<section class="sec"><h2 class="sec-title">${lbl.profile}</h2>${sFacts}</section>` : ""}${rEdu(true)}${rSk(true)}</aside><main class="main-col">${rSum()}${rExp()}${rPrj()}${rCs()}</main></div>`;
+  } else {
+    const ord = tn === "academic" ? [rEdu, rSum, rExp, rPrj, rCs, rSk] : (isCampus ? [rEdu, rSum, rExp, rPrj, rSk, rCs] : [rSum, rExp, rPrj, rSk, rEdu, rCs]);
+    pageInner = `<header class="header${photoUri ? " has-photo" : ""}"><div class="header-main"><div class="header-top"><div class="name">${escHtml(safeStr(basic.name))}</div>${tRole ? `<div class="target-role">${lbl.target_prefix}${escHtml(tRole)}</div>` : ""}</div>${row1 ? `<div class="contact-line facts">${row1}</div>` : ""}${row2 ? `<div class="contact-line">${row2}</div>` : ""}</div>${photoUri ? `<img class="avatar" src="${photoUri}" />` : ""}</header><div class="body-wrap">${ord.map(f => f()).join("")}</div>`;
+  }
+
+  let extraCss = "";
+  if (tn === "classic") extraCss = `.header{border-bottom:2px solid var(--primary);padding-bottom:10px;justify-content:center;text-align:center;}.header.has-photo{text-align:left;justify-content:space-between;}.header-top{justify-content:center;flex-direction:column;align-items:center;gap:3px;}.header.has-photo .header-top{align-items:flex-start;}.name{font-size:21pt;letter-spacing:2px;font-family:"Songti SC","STSong","Noto Serif CJK SC",Georgia,serif;}.sec-title{border-top:1.4px solid var(--primary);border-bottom:1px solid #CBD5E1;padding:3px 0;letter-spacing:1.5px;color:var(--primary);font-size:10.6pt;}`;
+  else if (tn === "minimal") extraCss = `.header{border-bottom:none;background:var(--side-bg);padding:14px 16px;border-radius:8px;margin-bottom:calc(var(--sec-gap) + 2px);}.sec-title{border-bottom:none;border-left:3.5px solid var(--accent);padding:1px 0 1px 9px;margin-bottom:8px;}`;
+  else if (tn === "executive") extraCss = `.page{padding:0 !important;}.header{background:var(--banner-bg);color:#FFF;border-bottom:none;padding:12mm var(--pad-h) 9mm;margin-bottom:0;}.header .name{color:#FFF;font-size:21pt;}.header .target-role{color:#E2E8F0;background:rgba(255,255,255,0.15);padding:2px 10px;border-radius:999px;font-size:10pt;}.header .contact-line,.header .contact-line.facts{color:#CBD5E1;}.header .sep{color:rgba(255,255,255,0.35);}.body-wrap{padding:8mm var(--pad-h) var(--pad-v);}.sec-title{border-bottom:1.6px solid var(--accent);}`;
+  else if (tn === "academic") extraCss = `.header{border-bottom:1.8px solid var(--primary);padding-bottom:9px;}.name,.sec-title{font-family:"Songti SC","STSong","Noto Serif CJK SC",Georgia,serif;}.sec-title{border-bottom:1px solid #94A3B8;color:var(--primary);font-size:11.2pt;}.pub-list{list-style:none;padding-left:0;}.pub-list li{padding-left:16px;text-indent:-16px;margin-bottom:4px;}`;
+  else if (tn === "compact") extraCss = `:root{--base-fs:9.4pt;--line-h:1.38;--sec-gap:8px;--item-gap:5.5px;--pad-v:10mm;--pad-h:12mm;}.header{padding-bottom:6px;border-bottom:1.8px solid var(--accent);}.name{font-size:17.5pt;}.sec-title{font-size:10pt;background:var(--tag-bg);padding:2px 8px;border-bottom:none;border-left:3px solid var(--accent);margin-bottom:5px;}.bullets li{margin-bottom:1.8px;}`;
+  else if (tn === "sidebar") extraCss = `html,body{background:linear-gradient(to right,var(--side-bg) 30%,#FFFFFF 30%);}.page{padding:0 !important;}.sidebar-grid{display:flex;align-items:stretch;}.sidebar-col{width:30%;background:transparent;border-right:1px solid #E2E8F0;padding:var(--pad-v) 7mm calc(var(--pad-v) - 1mm) 9mm;flex-shrink:0;}.main-col{width:70%;padding:var(--pad-v) 11mm calc(var(--pad-v) - 1mm) 9mm;flex:1;min-width:0;}.side-avatar{width:26mm;height:34mm;object-fit:cover;border-radius:6px;border:1.5px solid #CBD5E1;display:block;margin-bottom:10px;}.side-name{font-size:18pt;font-weight:800;color:var(--primary);line-height:1.2;margin-bottom:4px;}.side-role{font-size:9.6pt;font-weight:700;color:var(--accent);margin-bottom:12px;}.side-line{font-size:8.6pt;color:var(--muted);margin-bottom:3px;overflow-wrap:anywhere;}.side-line.fact{color:#334155;font-weight:500;}.side-item{margin-bottom:7px;}.side-org{font-weight:700;font-size:9.1pt;}.side-meta{font-size:8.5pt;color:#334155;}.side-date{font-size:8.2pt;color:var(--muted);}.side-sk-cat{font-weight:700;font-size:8.8pt;color:var(--accent);margin-bottom:1px;}.side-sk-val{font-size:8.5pt;color:#334155;line-height:1.42;overflow-wrap:anywhere;}.sidebar-col .sec-title{font-size:9.4pt;margin-bottom:6px;}.main-col .sec-title{border-bottom:1.4px solid var(--accent);}`;
+
+  return `<!DOCTYPE html><html lang="${lang === "en" ? "en" : "zh-CN"}"><head><meta charset="UTF-8" /><style>@page{size:A4 portrait;margin:${isMulti && tn !== "executive" && tn !== "sidebar" ? "14mm 15mm 15mm 15mm" : (isMulti ? "10mm 0 12mm 0" : "0")};}*{box-sizing:border-box;margin:0;padding:0;}:root{--primary:${pal.primary};--accent:${pal.accent};--muted:${pal.muted};--rule:${pal.accent};--tag-bg:${pal.tag_bg};--tag-fg:${pal.tag_fg};--side-bg:${pal.side_bg};--banner-bg:${pal.banner_bg};--base-fs:10.2pt;--line-h:1.52;--sec-gap:13px;--item-gap:9px;--pad-v:14mm;--pad-h:15mm;}html,body{width:${isMulti ? "100%" : "210mm"};background:#FFF;color:var(--primary);font-family:${fontFam};font-size:var(--base-fs);line-height:var(--line-h);-webkit-print-color-adjust:exact;print-color-adjust:exact;}.page{width:${isMulti ? "100%" : "210mm"};padding:${isMulti ? "14mm 15mm" : "var(--pad-v) var(--pad-h)"};}@media print{.page{padding:${isMulti ? "0" : "var(--pad-v) var(--pad-h)"};outline:none !important;}}.header{border-bottom:2px solid var(--rule);padding-bottom:10px;margin-bottom:var(--sec-gap);display:flex;justify-content:space-between;align-items:center;gap:16px;}.header-main{flex:1;min-width:0;}.header-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;}.name{font-size:20pt;font-weight:800;}.target-role{font-size:11.2pt;font-weight:700;color:var(--accent);}.contact-line{margin-top:4.5px;font-size:9.1pt;color:var(--muted);}.contact-line.facts{color:#334155;font-weight:500;}.sep{margin:0 5px;color:#CBD5E1;}.avatar{width:24mm;height:32mm;object-fit:cover;border-radius:4px;border:1px solid #E2E8F0;flex-shrink:0;}.sec{margin-bottom:var(--sec-gap);}.edu-sec{break-inside:avoid;}.sec-title{font-size:10.9pt;font-weight:800;color:var(--accent);border-bottom:1px solid #E2E8F0;padding-bottom:3px;margin-bottom:7px;break-after:avoid;}.summary{color:#1F2937;text-align:justify;}.item{margin-bottom:var(--item-gap);break-inside:avoid;}.item:last-child{margin-bottom:0;}.item-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:3.5px;}.item-left{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px;}.item-org{font-weight:700;font-size:10.3pt;}.role-sep{color:#94A3B8;}.item-role{font-weight:600;color:#334155;font-size:9.7pt;}.stack-pill{font-size:8.3pt;font-weight:600;background:var(--tag-bg);color:var(--tag-fg);padding:1px 6px;border-radius:3px;}.item-date{font-size:9.1pt;color:var(--muted);white-space:nowrap;}.bullets{padding-left:16px;}.bullets li{margin-bottom:3px;color:#1F2937;text-align:justify;}.skills-box{display:flex;flex-direction:column;gap:3.5px;}.skill-cat{font-weight:700;color:var(--accent);}.edu-honors{font-size:9.3pt;color:var(--muted);margin-top:2px;}${extraCss}</style></head><body><div class="page" id="resumePage">${pageInner}</div></body></html>`;
 }
 
 function renderPdfPreview(forceAnon) {
@@ -963,11 +1156,32 @@ function renderPdfPreview(forceAnon) {
   if (eb) { eb.classList.remove("editing"); eb.textContent = "✏️ 点简历直接改字"; }
   const copy = JSON.parse(JSON.stringify(LAST_RESUME));
   copy.theme = document.getElementById("pdfTheme").value;
+  copy.lang = document.getElementById("pdfLang").value;
+  if (SELECTED_ACCENT) copy.accent = SELECTED_ACCENT; else delete copy.accent;
   const anon = typeof forceAnon === "boolean" ? forceAnon : (document.getElementById("pdfAnon").value === "1");
   const d = anon ? anonymizeData(copy) : copy;
   const iframe = document.getElementById("pdfFrame");
   iframe.onload = () => autoFitPdf(iframe, Number(d.max_pages || 1));
   iframe.srcdoc = buildResumeHtml(d, anon ? "" : PHOTO_URI);
+}
+
+function exportWordDoc() {
+  if (!LAST_RESUME) return;
+  const iframe = document.getElementById("pdfFrame");
+  const docEl = iframe && iframe.contentDocument;
+  const pageEl = docEl && docEl.getElementById("resumePage");
+  if (!pageEl) { toast("请先切到简历预览标签页"); return; }
+  const styleText = Array.from(docEl.querySelectorAll("style")).map(s => s.textContent).join("\n");
+  const nm = (LAST_RESUME.basic && LAST_RESUME.basic.name) || "resume";
+  const role = (LAST_RESUME.basic && LAST_RESUME.basic.target_role) || "简历";
+  const wordHtml = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8" /><title>${escHtml(nm)}</title><style>@page Section1{size:210mm 297mm;margin:13mm 14mm 13mm 14mm;}div.Section1{page:Section1;}${styleText}</style></head><body><div class="Section1">${pageEl.innerHTML}</div></body></html>`;
+  const blob = new Blob(["\ufeff", wordHtml], { type: "application/msword;charset=utf-8" });
+  const u = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = u;
+  a.download = `${nm}-${role}`.replace(/[\\/:*?"<>|]/g, "_") + ".doc";
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(u);
+  toast("✓ Word 文档 (.doc) 已下载（支持 Microsoft Word / WPS 直接编辑）");
 }
 
 function autoFitPdf(iframe, maxPages) {
@@ -1034,6 +1248,7 @@ function printPdf(anon) {
 window.addEventListener("resize", fitScale);
 document.getElementById("promoTitle").textContent = CREATOR_CONFIG.promoTitle;
 document.getElementById("promoDesc").textContent = CREATOR_CONFIG.promoDesc;
+renderPackSelector();
 renderHistoryBar();
 fetchQuota();
 </script>
