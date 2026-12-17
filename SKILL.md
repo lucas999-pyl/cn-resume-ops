@@ -54,7 +54,7 @@ python "<SKILL_DIR>/scripts/extract_resume.py" "<原始简历路径>" --out "<OU
    - `custom_sections`（可选，多行业扩展）: `[{title: "代表论文 / 专利与软著 / 资格证书 / 作品集", items: string[]}]`
 2. `<OUT_DIR>/report_data.json`：
    - `meta`: `{candidate_name, target_company, target_role, generated_at}`
-   - `overall_score` (`number`), `verdict`, `verdict_reason`, `dimensions`, `red_flags` (`[{level, ask_stage, quote, risk, verify_question}]`), `gaps_and_placeholders`, `diff_highlights`
+   - `overall_score` (`number`), `verdict`, `verdict_reason`, `dimensions`, `jd_keyword_map` (`{matched: string[], highlighted: string[], missing_unfabricated: string[]}`), `red_flags` (`[{level, ask_stage, quote, risk, verify_question}]`), `gaps_and_placeholders`, `diff_highlights`
    - `boss_messages`（可选，BOSS直聘 3 条开场白，**每条 ≤120 字**，严禁 `定制简历` 等穿帮词）
    - `outreach_messages`（可选，非互联网/多渠道话术：`[{channel: "BOSS直聘"|"邮件自荐"|"网申开放题"|"内推私信", style, message}]`）
    - `extra_scripts` (`[{scene, message}]`：已读不回捞人 + 防压薪应答)
@@ -73,3 +73,12 @@ python "<SKILL_DIR>/scripts/update_tracker.py" --report "<OUT_DIR>/report_data.j
 python "<SKILL_DIR>/scripts/verify_resume.py" --pdf "<OUT_DIR>/<姓名>-<目标岗位>-<公司名>.pdf" --json "<OUT_DIR>/tailored_resume.json" --raw "<OUT_DIR>/raw_resume.txt" --report "<OUT_DIR>/report_data.json" --jd "<OUT_DIR>/target_jd.txt" --preview "<OUT_DIR>/resume_preview.png"
 ```
 必须返回退出码 `0`（页数合规、ATS 可提取、无残留符号与占位符、零编造/防拔高、算分一致、JD 暗坑引文真出自原文、话术合规），并用图像查看工具确认渲染预览图视觉无瑕疵后再交付。
+
+---
+
+## 高频实战快捷规则（避免踩坑与重复劳动）
+
+1. **缺依赖自动引导**：若执行脚本报 `ModuleNotFoundError`（缺少 `pymupdf` / `python-docx` / `playwright`），直接提示用户运行：
+   `pip install pymupdf python-docx playwright -i https://pypi.tuna.tsinghua.edu.cn/simple` 并用 `python "<SKILL_DIR>/scripts/doctor.py" --smoke` 验机。
+2. **增量微调模式（用户补充真实经历或微调措辞）**：
+   - 若用户在初版交付后补充了新真实数据（如“我其实还做过灰度发布，日均 5 万请求”）或要求压缩某条 bullet：**先将该新事实追加进 `<OUT_DIR>/raw_resume.txt`（保证事实底本同步）**，再仅增量修改 `<OUT_DIR>/tailored_resume.json` 后重跑第 4、5 步，切勿推倒重来浪费时间。

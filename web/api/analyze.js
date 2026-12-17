@@ -73,6 +73,7 @@ ${pack.rules}
       {"name":"量化成果稀缺度","weight":"15%","score":4.0,"comment":""},
       {"name":"硬性门槛合规度","weight":"10%","score":4.0,"comment":""}
     ],
+    "jd_keyword_map": {"matched":["原简历已硬命中的JD核心词"],"highlighted":["原简历有基础、本次已帮你显性化前置的词"],"missing_unfabricated":["JD要求但原简历真没有、严守零编造未写入的词"]},
     "red_flags": [{"level":"high|medium|info","ask_stage":"业务/技术面|HR面/谈薪环节","quote":"逐字摘自JD原文","risk":"","verify_question":""}],
     "gaps_and_placeholders": [{"gap":"","action":""}],
     "diff_highlights": [{"section":"","before":"","after":"","why":""}],
@@ -106,7 +107,7 @@ async function callBailian({ apiKey, baseUrl, model, messages }) {
     body: JSON.stringify({
       model,
       temperature: 0.25,
-      max_tokens: 4096,
+      max_tokens: 6144,
       enable_thinking: false,
       response_format: { type: "json_object" },
       messages,

@@ -244,7 +244,10 @@ def build_formal_resume_html(data: dict, photo_uri: str = "") -> str:
         return sec_block("个人优势", f'<p class="summary">{fmt_inline(s)}</p>') if s else ""
 
     def render_education():
-        edus = [e for e in safe_list(data.get("education")) if isinstance(e, dict)]
+        edus = [
+            e for e in safe_list(data.get("education"))
+            if isinstance(e, dict) and (safe_str(e.get("school")) or safe_str(e.get("major")) or safe_str(e.get("degree")))
+        ]
         if not edus:
             return ""
         parts = []
@@ -261,7 +264,10 @@ def build_formal_resume_html(data: dict, photo_uri: str = "") -> str:
         return sec_block("教育背景", "".join(parts))
 
     def render_experience():
-        exps = [e for e in safe_list(data.get("experience")) if isinstance(e, dict)]
+        exps = [
+            e for e in safe_list(data.get("experience"))
+            if isinstance(e, dict) and (safe_str(e.get("company")) or safe_str(e.get("role")) or any(safe_str(b) for b in safe_list(e.get("bullets"))))
+        ]
         if not exps:
             return ""
         parts = []
@@ -278,7 +284,10 @@ def build_formal_resume_html(data: dict, photo_uri: str = "") -> str:
         return sec_block("实习经历" if is_campus else "工作经历", "".join(parts))
 
     def render_projects():
-        prjs = [p for p in safe_list(data.get("projects")) if isinstance(p, dict)]
+        prjs = [
+            p for p in safe_list(data.get("projects"))
+            if isinstance(p, dict) and (safe_str(p.get("name")) or any(safe_str(b) for b in safe_list(p.get("bullets"))))
+        ]
         if not prjs:
             return ""
         parts = []
@@ -311,6 +320,8 @@ def build_formal_resume_html(data: dict, photo_uri: str = "") -> str:
                     rows.append(f'<div class="skill-row">{fmt_inline(val)}</div>')
             elif safe_str(sk):
                 rows.append(f'<div class="skill-row">{fmt_inline(sk)}</div>')
+        if not rows:
+            return ""
         return sec_block("专业技能与资格证书", f'<div class="skills-box">{"".join(rows)}</div>')
 
     def render_custom_sections():
@@ -487,7 +498,10 @@ def build_resume_html(data: dict, photo_uri: str = "") -> str:
         </section>"""
 
     def render_education():
-        edus = [e for e in safe_list(data.get("education")) if isinstance(e, dict)]
+        edus = [
+            e for e in safe_list(data.get("education"))
+            if isinstance(e, dict) and (safe_str(e.get("school")) or safe_str(e.get("major")) or safe_str(e.get("degree")))
+        ]
         if not edus:
             return ""
         edu_html = []
@@ -514,7 +528,10 @@ def build_resume_html(data: dict, photo_uri: str = "") -> str:
         </section>"""
 
     def render_experience():
-        exps = [e for e in safe_list(data.get("experience")) if isinstance(e, dict)]
+        exps = [
+            e for e in safe_list(data.get("experience"))
+            if isinstance(e, dict) and (safe_str(e.get("company")) or safe_str(e.get("role")) or any(safe_str(b) for b in safe_list(e.get("bullets"))))
+        ]
         if not exps:
             return ""
         title = "实习经历" if is_campus else "工作经历"
@@ -543,7 +560,10 @@ def build_resume_html(data: dict, photo_uri: str = "") -> str:
         </section>"""
 
     def render_projects():
-        prjs = [p for p in safe_list(data.get("projects")) if isinstance(p, dict)]
+        prjs = [
+            p for p in safe_list(data.get("projects"))
+            if isinstance(p, dict) and (safe_str(p.get("name")) or any(safe_str(b) for b in safe_list(p.get("bullets"))))
+        ]
         if not prjs:
             return ""
         proj_html = []
@@ -591,6 +611,8 @@ def build_resume_html(data: dict, photo_uri: str = "") -> str:
                 val = safe_str(sk)
                 if val:
                     sk_rows.append(f'<div class="skill-row"><span class="skill-val">{fmt_inline(val)}</span></div>')
+        if not sk_rows:
+            return ""
         return f"""
         <section class="sec">
           <h2 class="sec-title">专业技能</h2>

@@ -7,18 +7,44 @@ import sys
 import unicodedata
 import fitz  # PyMuPDF
 
-# Chinese inflation phrases (checked with context exclusions)
+# Chinese inflation phrases: (word, exclusion_substr, equivalent_raw_evidence_regex)
 CN_INFLATION_WORDS = [
-    ("精通", None),
-    ("主导", None),
-    ("全栈", "安全栈"),
-    ("架构师", None),
-    ("技术专家", None),
-    ("从0到1搭建", None),
-    ("百万级", None),
-    ("千万级", None),
-    ("亿级", None),
+    ("精通", None, None),
+    ("主导", None, r"(?:主导|牵头|独立负责|全面负责|全权负责|项目负责人|技术负责人|核心负责人)"),
+    ("全栈", "安全栈", None),
+    ("架构师", None, None),
+    ("技术专家", None, None),
+    ("从0到1搭建", None, r"(?:从0到1|从零到一)"),
+    ("百万级", None, None),
+    ("千万级", None, None),
+    ("亿级", None, None),
 ]
+
+DEGREE_GROUPS = [
+    ("博士", ("博士", "phd", "ph.d")),
+    ("硕士", ("硕士", "研究生", "mba", "mpa", "master")),
+    ("本科", ("本科", "学士", "bachelor")),
+    ("大专", ("大专", "专科", "高职")),
+]
+
+
+def _degree_matches_raw(deg: str, raw_n: str) -> bool:
+    dn = norm(deg)
+    if not dn or dn in raw_n:
+        return True
+    for _, aliases in DEGREE_GROUPS:
+        if any(a in dn for a in aliases):
+            return any(a in raw_n for a in aliases)
+    return False
+
+
+def _company_matches_raw(comp: str, raw_n: str) -> bool:
+    cn = norm(comp)
+    if not cn or cn in raw_n:
+        return True
+    core = re.sub(r"[（(][^）)]+[）)]|科技有限公司|信息技术有限公司|股份有限公司|网络科技有限公司|有限公司|集团", "", comp).strip()
+    core_n = norm(core)
+    return len(core_n) >= 3 and core_n in raw_n
 # English boundary-checked inflation tokens (avoids HTTP500 -> P50 false positive!)
 EN_INFLATION_REGEX = [
     ("P50", r"(?<![a-z0-9])p50(?![a-z0-9])"),
@@ -165,31 +191,48 @@ def extract_dim_values(text: str) -> dict:
 
 
 def is_derived_quant(tok: str, raw_dim_vals: dict) -> bool:
-    """Allow arithmetic ratios/deltas strictly derived from TWO same-dimension raw numbers (e.g. 680万/500万 -> 136% or 36%)."""
-    m = re.match(r"^(\d+(?:\.\d+)?)(%|倍)$", tok)
+    """Allow arithmetic ratios & deltas strictly derived from TWO same-dimension raw numbers
+    (e.g., 680万/500万 -> 136% or 36% or 180万; 62%->81% -> 19%; 3.6s->1.8s -> 50% or 1.8s)."""
+    m = re.match(r"^(\d+(?:\.\d+)?)(%|倍|亿|万|w|千|k|小时|h|分钟|min|秒|s|毫秒|ms)$", tok)
     if not m:
         return False
     val = float(m.group(1))
     kind = m.group(2)
-    for dim, vals in raw_dim_vals.items():
-        if len(vals) < 2:
-            continue
-        uniq = sorted(set(vals))
-        for i in range(len(uniq)):
-            for j in range(len(uniq)):
-                if i == j:
-                    continue
-                a, b = uniq[i], uniq[j]
-                if a <= 0:
-                    continue
-                if kind == "%":
-                    cands = [b / a * 100.0, abs(b - a) / a * 100.0]
-                    tol = max(1.0, abs(val) * 0.015)
-                else:
-                    cands = [b / a]
-                    tol = max(0.08, abs(val) * 0.02)
-                for c in cands:
-                    if abs(c - val) <= tol:
+
+    # 1. Ratio / percentage / percentage-point diff
+    if kind in ("%", "倍"):
+        for dim, vals in raw_dim_vals.items():
+            uniq = sorted(set(vals))
+            if len(uniq) < 2:
+                continue
+            for i in range(len(uniq)):
+                for j in range(len(uniq)):
+                    if i == j or uniq[i] <= 0:
+                        continue
+                    a, b = uniq[i], uniq[j]
+                    if kind == "%":
+                        cands = [b / a * 100.0, abs(b - a) / a * 100.0]
+                        if dim == "pct":
+                            cands.append(abs(b - a))  # 62% -> 81% => 19% percentage points!
+                        tol = max(1.0, abs(val) * 0.015)
+                    else:
+                        cands = [b / a]
+                        tol = max(0.08, abs(val) * 0.02)
+                    for c in cands:
+                        if abs(c - val) <= tol:
+                            return True
+        return False
+
+    # 2. Same-dimension absolute delta (e.g., 500万 -> 680万 => 净增 180万; 7小时 -> 4小时 => 减少 3小时)
+    if kind in UNIT_DIM:
+        target_dim, mult = UNIT_DIM[kind]
+        target_val = val * mult
+        uniq = sorted(set(raw_dim_vals.get(target_dim, [])))
+        if len(uniq) >= 2:
+            tol = max(0.05 * mult, abs(target_val) * 0.015)
+            for i in range(len(uniq)):
+                for j in range(i + 1, len(uniq)):
+                    if abs((uniq[j] - uniq[i]) - target_val) <= tol:
                         return True
     return False
 
@@ -274,7 +317,7 @@ def verify(pdf_path: str, json_path: str, raw_path: str = None, report_path: str
         for exp in safe_list(data.get("experience")):
             exp = safe_dict(exp)
             comp = safe_str(exp.get("company"))
-            if comp and norm(comp) not in raw_n:
+            if comp and not _company_matches_raw(comp, raw_n):
                 errors.append(f"零编造拦截：公司名 '{comp}' 未出现在原始简历中！")
             for y in extract_years(safe_str(exp.get("period"))):
                 if y not in raw_years:
@@ -286,17 +329,18 @@ def verify(pdf_path: str, json_path: str, raw_path: str = None, report_path: str
             deg = safe_str(edu.get("degree"))
             if sch and norm(sch) not in raw_n:
                 errors.append(f"零编造拦截：学校名 '{sch}' 未出现在原始简历中！")
-            if deg and norm(deg) not in raw_n:
+            if deg and not _degree_matches_raw(deg, raw_n):
                 errors.append(f"零编造拦截：学历 '{deg}' 未出现在原始简历中！")
             for y in extract_years(safe_str(edu.get("period"))):
                 if y not in raw_years:
                     errors.append(f"零编造拦截：教育时间年份 '{y}' 未出现在原始简历中！")
 
-        # Chinese anti-inflation check (with safe exclusions like 安全栈)
-        for w, excl in CN_INFLATION_WORDS:
+        # Chinese anti-inflation check (with safe exclusions & genuine senior ownership evidence)
+        for w, excl, raw_ev in CN_INFLATION_WORDS:
             wn = norm(w)
             t_check = tailored_n.replace(norm(excl), "") if excl else tailored_n
-            if wn in t_check and wn not in raw_n:
+            has_raw_ev = (wn in raw_n) or (bool(raw_ev) and bool(re.search(raw_ev, raw_n)))
+            if wn in t_check and not has_raw_ev:
                 errors.append(f"防隐性拔高拦截：原简历未出现 '{w}'，定制简历擅自拔高使用了该词！")
 
         # English boundary-checked anti-inflation (HTTP500 will NOT trigger P50!)

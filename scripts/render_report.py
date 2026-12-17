@@ -134,6 +134,25 @@ def render_html(data: dict) -> str:
           <div class="dim-comment">{esc(d.get('comment'))}</div>
         </div>""")
 
+    # 1.5 Optional JD Keyword Coverage Map (3-second ATS alignment transparency)
+    kw_map = safe_dict(data.get("jd_keyword_map"))
+    kw_matched = [str(x).strip() for x in safe_list(kw_map.get("matched")) if str(x or "").strip()]
+    kw_high = [str(x).strip() for x in safe_list(kw_map.get("highlighted")) if str(x or "").strip()]
+    kw_miss = [str(x).strip() for x in safe_list(kw_map.get("missing_unfabricated")) if str(x or "").strip()]
+    kw_block = ""
+    if kw_matched or kw_high or kw_miss:
+        def _chips(items, cls):
+            return "".join(f'<span class="kw-chip {cls}">{esc(x)}</span>' for x in items) or '<span class="kw-none">无</span>'
+        kw_block = f"""
+  <div class="card">
+    <h2>JD 核心要求命中对照表（ATS 关键词与零编造边界）</h2>
+    <div class="kw-grid">
+      <div class="kw-row"><span class="kw-lbl kw-ok">✓ 原简历已硬命中</span><div class="kw-list">{_chips(kw_matched, 'kw-ok')}</div></div>
+      <div class="kw-row"><span class="kw-lbl kw-hi">↑ 已帮你显性化前置</span><div class="kw-list">{_chips(kw_high, 'kw-hi')}</div></div>
+      <div class="kw-row"><span class="kw-lbl kw-no">✕ 真实缺失（未编造）</span><div class="kw-list">{_chips(kw_miss, 'kw-no')}</div></div>
+    </div>
+  </div>"""
+
     # 2. Red flags (with ask_stage + checkable prep checkbox)
     flags = safe_list(data.get("red_flags"))
     if flags:
@@ -305,6 +324,15 @@ def render_html(data: dict) -> str:
   .bar-track {{ height: 8px; background: #E2E8F0; border-radius: 999px; overflow: hidden; }}
   .bar-fill {{ height: 100%; background: linear-gradient(90deg, #2563EB, #0EA5E9); border-radius: 999px; }}
   .dim-comment {{ font-size: 13px; color: #475569; margin-top: 4px; }}
+  .kw-grid {{ display: flex; flex-direction: column; gap: 10px; }}
+  .kw-row {{ display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; }}
+  .kw-lbl {{ font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 7px; white-space: nowrap; min-width: 146px; text-align: center; }}
+  .kw-list {{ display: flex; flex-wrap: wrap; gap: 6px; flex: 1; }}
+  .kw-chip {{ font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }}
+  .kw-ok {{ background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }}
+  .kw-hi {{ background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }}
+  .kw-no {{ background: #FEF2F2; color: #B91C1C; border: 1px solid #FECACA; }}
+  .kw-none {{ font-size: 12.5px; color: #94A3B8; padding: 3px 0; }}
   .flag-card {{ border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; border: 1px solid #E2E8F0; }}
   .flag-card:last-child {{ margin-bottom: 0; }}
   .flag-high {{ background: #FEF2F2; border-color: #FECACA; }}
@@ -386,7 +414,7 @@ def render_html(data: dict) -> str:
       <div>{''.join(dims_html)}</div>
     </div>
   </div>
-
+{kw_block}
   <div class="card">
     <h2>二、国内 JD 暗坑排雷雷达（附提问轮次）</h2>
     {flags_block}
@@ -489,6 +517,20 @@ def render_md(data: dict) -> str:
     for d in dims:
         d = safe_dict(d)
         lines.append(f"- **{d.get('name', '')}**（{d.get('weight', '')}）：`{safe_float(d.get('score')):.1f}/5.0` — {d.get('comment', '')}")
+
+    kw_map = safe_dict(data.get("jd_keyword_map"))
+    if kw_map:
+        km = [str(x).strip() for x in safe_list(kw_map.get("matched")) if str(x or "").strip()]
+        kh = [str(x).strip() for x in safe_list(kw_map.get("highlighted")) if str(x or "").strip()]
+        kn = [str(x).strip() for x in safe_list(kw_map.get("missing_unfabricated")) if str(x or "").strip()]
+        if km or kh or kn:
+            lines.append("\n### JD 核心要求命中对照")
+            if km:
+                lines.append(f"- **✓ 已硬命中**：{'、'.join(km)}")
+            if kh:
+                lines.append(f"- **↑ 已显性化前置**：{'、'.join(kh)}")
+            if kn:
+                lines.append(f"- **✕ 真实缺失（严守零编造未写入）**：{'、'.join(kn)}")
 
     lines.append("\n## 二、国内 JD 暗坑排雷（含建议提问轮次）")
     flags = safe_list(data.get("red_flags"))

@@ -13,6 +13,7 @@ PER_IP_DAILY_LIMIT = "5"
 GLOBAL_DAILY_LIMIT = "500"
 MONTHLY_GLOBAL_LIMIT = "5000"
 
+# 如 Fork 本项目自行部署到你自己的 Cloudflare 账号，请将下方 id 替换为你自己创建的 KV Namespace ID
 [[kv_namespaces]]
 binding = "QUOTA_KV"
 id = "4699c8c281d14f66acc48d45c8a37698"

@@ -4,16 +4,44 @@
  */
 
 const CN_INFLATION = [
-  ["精通", null],
-  ["主导", null],
-  ["全栈", "安全栈"],
-  ["架构师", null],
-  ["技术专家", null],
-  ["从0到1搭建", null],
-  ["百万级", null],
-  ["千万级", null],
-  ["亿级", null],
+  ["精通", null, null],
+  ["主导", null, /(?:主导|牵头|独立负责|全面负责|全权负责|项目负责人|技术负责人|核心负责人)/],
+  ["全栈", "安全栈", null],
+  ["架构师", null, null],
+  ["技术专家", null, null],
+  ["从0到1搭建", null, /(?:从0到1|从零到一)/],
+  ["百万级", null, null],
+  ["千万级", null, null],
+  ["亿级", null, null],
 ];
+
+const DEGREE_GROUPS = [
+  ["博士", "phd", "ph.d"],
+  ["硕士", "研究生", "mba", "mpa", "master"],
+  ["本科", "学士", "bachelor"],
+  ["大专", "专科", "高职"],
+];
+
+function degreeMatchesRaw(deg, rawN) {
+  const dn = normText(deg);
+  if (!dn || rawN.includes(dn)) return true;
+  for (const aliases of DEGREE_GROUPS) {
+    if (aliases.some((a) => dn.includes(a))) {
+      return aliases.some((a) => rawN.includes(a));
+    }
+  }
+  return false;
+}
+
+function companyMatchesRaw(comp, rawN) {
+  const cn = normText(comp);
+  if (!cn || rawN.includes(cn)) return true;
+  const core = comp
+    .replace(/[（(][^）)]+[）)]|科技有限公司|信息技术有限公司|股份有限公司|网络科技有限公司|有限公司|集团/g, "")
+    .trim();
+  const coreN = normText(core);
+  return coreN.length >= 3 && rawN.includes(coreN);
+}
 
 const EN_INFLATION = [
   ["P50", /(^|[^a-z0-9])p50([^a-z0-9]|$)/i],
@@ -115,21 +143,38 @@ function extractDimVals(s) {
 }
 
 function isDerivedQuant(tok, rawDimVals) {
-  const m = tok.match(/^(\d+(?:\.\d+)?)(%|倍)$/);
+  const m = tok.match(/^(\d+(?:\.\d+)?)(%|倍|亿|万|w|千|k|小时|h|分钟|min|秒|s|毫秒|ms)$/);
   if (!m) return false;
   const val = parseFloat(m[1]);
   const kind = m[2];
-  for (const vals of Object.values(rawDimVals)) {
-    const uniq = Array.from(new Set(vals));
-    if (uniq.length < 2) continue;
-    for (let i = 0; i < uniq.length; i++) {
-      for (let j = 0; j < uniq.length; j++) {
-        if (i === j || uniq[i] <= 0) continue;
-        const a = uniq[i];
-        const b = uniq[j];
-        const cands = kind === "%" ? [(b / a) * 100, (Math.abs(b - a) / a) * 100] : [b / a];
-        const tol = kind === "%" ? Math.max(1.0, Math.abs(val) * 0.015) : Math.max(0.08, Math.abs(val) * 0.02);
-        if (cands.some((c) => Math.abs(c - val) <= tol)) return true;
+  if (kind === "%" || kind === "倍") {
+    for (const [dim, vals] of Object.entries(rawDimVals)) {
+      const uniq = Array.from(new Set(vals));
+      if (uniq.length < 2) continue;
+      for (let i = 0; i < uniq.length; i++) {
+        for (let j = 0; j < uniq.length; j++) {
+          if (i === j || uniq[i] <= 0) continue;
+          const a = uniq[i];
+          const b = uniq[j];
+          const cands = kind === "%" ? [(b / a) * 100, (Math.abs(b - a) / a) * 100] : [b / a];
+          if (kind === "%" && dim === "pct") cands.push(Math.abs(b - a));
+          const tol = kind === "%" ? Math.max(1.0, Math.abs(val) * 0.015) : Math.max(0.08, Math.abs(val) * 0.02);
+          if (cands.some((c) => Math.abs(c - val) <= tol)) return true;
+        }
+      }
+    }
+    return false;
+  }
+  if (UNIT_DIM[kind]) {
+    const [targetDim, mult] = UNIT_DIM[kind];
+    const targetVal = val * mult;
+    const uniq = Array.from(new Set(rawDimVals[targetDim] || [])).sort((x, y) => x - y);
+    if (uniq.length >= 2) {
+      const tol = Math.max(0.05 * mult, Math.abs(targetVal) * 0.015);
+      for (let i = 0; i < uniq.length; i++) {
+        for (let j = i + 1; j < uniq.length; j++) {
+          if (Math.abs(uniq[j] - uniq[i] - targetVal) <= tol) return true;
+        }
       }
     }
   }
@@ -192,7 +237,7 @@ export function verifyBundle(resume, report, rawResume, targetJd) {
 
   for (const e of resume?.experience || []) {
     const comp = safeStr(e?.company);
-    if (comp && !rawN.includes(normText(comp))) {
+    if (comp && !companyMatchesRaw(comp, rawN)) {
       errors.push(`零编造拦截：公司名「${comp}」未出现在原始简历中。`);
     }
     for (const y of extractYears(e?.period)) {
@@ -206,7 +251,7 @@ export function verifyBundle(resume, report, rawResume, targetJd) {
     if (sch && !rawN.includes(normText(sch))) {
       errors.push(`零编造拦截：学校名「${sch}」未出现在原始简历中。`);
     }
-    if (deg && !rawN.includes(normText(deg))) {
+    if (deg && !degreeMatchesRaw(deg, rawN)) {
       errors.push(`零编造拦截：学历「${deg}」未出现在原始简历中。`);
     }
     for (const y of extractYears(e?.period)) {
@@ -214,10 +259,11 @@ export function verifyBundle(resume, report, rawResume, targetJd) {
     }
   }
 
-  for (const [w, excl] of CN_INFLATION) {
+  for (const [w, excl, rawEv] of CN_INFLATION) {
     const wn = normText(w);
     const checkT = excl ? tailN.split(normText(excl)).join("") : tailN;
-    if (checkT.includes(wn) && !rawN.includes(wn)) {
+    const hasRawEv = rawN.includes(wn) || (Boolean(rawEv) && rawEv.test(rawN));
+    if (checkT.includes(wn) && !hasRawEv) {
       errors.push(`防隐性拔高拦截：原简历未出现「${w}」，禁止擅自拔高。`);
     }
   }

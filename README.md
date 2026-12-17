@@ -50,14 +50,13 @@ npx skills add Lucas999-Pyl/cn-resume-ops -g -y
 ```
 *(或手动克隆/下载 ZIP 后复制到对应工具的 skills 目录：`~/.gemini/config/skills/`、`~/.claude/skills/`、`.cursor/skills/`、`~/.codex/skills/`)*
 
-### 第 2 步：安装 Python 依赖并 3 秒验机（清华源，国内秒下）
+### 第 2 步：安装 Python 依赖（清华源，任意目录可直接复制运行）
 > 前置要求：Python 3.9+（Windows 安装时请勾选 `Add Python to PATH`）。
 
 ```bash
-pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
-python scripts/doctor.py --smoke
+pip install pymupdf python-docx playwright -i https://pypi.tuna.tsinghua.edu.cn/simple
 ```
-*(脚本会自动检测本机已安装的 Chrome / Edge 浏览器，通常无需额外下载；若提示缺浏览器再运行 `playwright install chromium`。)*
+*(若你是克隆了本仓库在项目目录内，也可运行 `python scripts/doctor.py --smoke` 做 3 秒全自动验机；脚本会自动复用本机已安装的 Chrome / Edge，通常无需额外下载浏览器。)*
 
 ### 第 3 步：直接开始用
 对着你的 AI Agent（Antigravity / Claude Code / Cursor / Codex）说：
