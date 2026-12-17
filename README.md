@@ -6,7 +6,8 @@
 ![跨行业压测](https://img.shields.io/badge/跨行业回归-7%2F7通过·7%2F7反作弊拦截-0F766E)
 ![多Agent通用](https://img.shields.io/badge/兼容-Antigravity%20|%20Claude%20Code%20|%20Cursor%20|%20Codex-334155)
 
-> **👀 [点击查看 5 大行业全链路实测在线演示（旧简历 + 目标 JD ⟶ 排雷作战看板 + 定制 PDF + 脱敏版）](https://lucas999-pyl.github.io/cn-resume-ops/)**
+> **👀 [5 大行业全链路实测在线演示（旧简历 + 目标 JD ⟶ 排雷作战看板 + 定制 PDF + 脱敏版）](https://lucas999-pyl.github.io/cn-resume-ops/)**
+> **🌐 [不想装 Skill？在线公益体验版（直接传简历 + 贴 JD 体验，每人每天免费 5 次）](https://cn-resume-ops-web.cn-resume-ops.workers.dev/)**
 
 专为**中国国内全行业求职环境**打造的开源 **AI Agent Skill**：拿着你已有的旧简历（PDF / Word / Markdown / 手机截图 / Canva 扫描件）或全经历主档案 + 一条具体岗位 JD → **五维匹配诊断（值不值得投）→ 扒出国内 JD 暗坑并区分提问轮次 → 7 项代码级门禁盯死 AI 绝不编造数据或隐性拔高 → 输出 1–2 页 ATS 中文 PDF、多渠道沟通话术、5 道短板拷打题与求职台账 `tracker.csv`**。
 

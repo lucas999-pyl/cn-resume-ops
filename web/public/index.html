@@ -434,12 +434,15 @@ async function fetchQuota() {
 function updateQuotaBadge(q) {
   QUOTA_STATE = q;
   const el = document.getElementById("quotaBadge");
-  const exhausted = q.ip_remaining <= 0 || q.global_remaining <= 0;
+  const mRem = q.monthly_remaining != null ? q.monthly_remaining : 1;
+  const exhausted = q.ip_remaining <= 0 || q.global_remaining <= 0 || mRem <= 0;
   el.className = "quota-pill" + (exhausted ? " exhausted" : "");
-  if (q.global_remaining <= 0) {
+  if (mRem <= 0) {
+    el.textContent = `本月全站 ${q.monthly_limit} 次免费额度已领完（下月1号重置）`;
+  } else if (q.global_remaining <= 0) {
     el.textContent = `今日全站 ${q.global_limit} 次免费额度已领完（明日0点重置）`;
   } else {
-    el.textContent = `今日剩余免费：${q.ip_remaining} / ${q.ip_limit} 次 · 全站余 ${q.global_remaining}/${q.global_limit}`;
+    el.textContent = `今日剩余免费：${q.ip_remaining} / ${q.ip_limit} 次 · 今日全站余 ${q.global_remaining}/${q.global_limit}`;
   }
 }
 
@@ -637,7 +640,9 @@ function switchResTab(tab) {
 }
 
 function showQuotaModal(code, msg) {
-  document.getElementById("modalTitle").textContent = code === "GLOBAL_LIMIT" ? "今日全站免费公益额度已领完" : "你今天的 5 次免费额度已用完";
+  document.getElementById("modalTitle").textContent =
+    code === "MONTHLY_LIMIT" ? "本月全站免费公益额度已领完" :
+    (code === "GLOBAL_LIMIT" ? "今日全站免费公益额度已领完" : "你今天的 5 次免费额度已用完");
   document.getElementById("modalMsg").textContent = msg || "将在北京时间明日 00:00 自动重置。";
   document.getElementById("quotaModal").classList.add("active");
 }

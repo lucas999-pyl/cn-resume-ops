@@ -7,10 +7,11 @@ directory = "./public"
 binding = "ASSETS"
 
 [vars]
-BAILIAN_MODEL = "qwen-plus"
+BAILIAN_MODEL = "qwen3.8-flash"
 BAILIAN_BASE_URL = "https://dashscope.aliyuncs.com/compatible-mode/v1"
 PER_IP_DAILY_LIMIT = "5"
 GLOBAL_DAILY_LIMIT = "500"
+MONTHLY_GLOBAL_LIMIT = "5000"
 
 [[kv_namespaces]]
 binding = "QUOTA_KV"

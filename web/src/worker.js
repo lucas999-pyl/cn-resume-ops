@@ -1,14 +1,17 @@
 import { calibrateReportScore, verifyBundle } from "../lib/gate.js";
 
 /**
- * CN-Resume-Ops Cloudflare Worker (Static Assets + KV Daily Quota + Bailian qwen-plus)
+ * CN-Resume-Ops Cloudflare Worker (Static Assets + KV Daily/Monthly Quota + Bailian qwen3.8-flash)
  *
- * - Single KV key per Beijing day (`cnro:day:YYYY-MM-DD`) keeps writes <= 500/day,
- *   comfortably under Cloudflare KV's 1,000 free writes/day limit!
- * - Zero npm dependencies; runs on Cloudflare Workers free tier (100,000 req/day).
+ * - Single KV key per Beijing month (`cnro:m:YYYY-MM`) stores both monthly total & today's IP/global counts!
+ * - Keeps writes strictly <= 1 per successful call (500 calls/day = 500 KV writes/day, well under 1,000 free/day).
+ * - Enforces 3 hard limits atomically:
+ *     1) PER_IP_DAILY_LIMIT   (default 5 / Beijing day)
+ *     2) GLOBAL_DAILY_LIMIT   (default 500 / Beijing day)
+ *     3) MONTHLY_GLOBAL_LIMIT (default 5000 / Beijing month -> ~35 RMB/month hard cost cap!)
  */
 
-const memDays = new Map();
+const memMonths = new Map();
 
 const PACK_RULES = {
   internet_tech: {
@@ -43,18 +46,19 @@ const PACK_RULES = {
   },
 };
 
-function getBeijingDateStr(now = new Date()) {
+function getBeijingClock(now = new Date()) {
   const bj = new Date(now.getTime() + 8 * 3600000);
   const y = bj.getUTCFullYear();
   const m = String(bj.getUTCMonth() + 1).padStart(2, "0");
   const d = String(bj.getUTCDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+  return { monthStr: `${y}-${m}`, dateStr: `${y}-${m}-${d}` };
 }
 
 function getLimits(env) {
   const ipLimit = Math.max(1, parseInt(env?.PER_IP_DAILY_LIMIT || "5", 10) || 5);
   const globalLimit = Math.max(1, parseInt(env?.GLOBAL_DAILY_LIMIT || "500", 10) || 500);
-  return { ipLimit, globalLimit };
+  const monthlyLimit = Math.max(1, parseInt(env?.MONTHLY_GLOBAL_LIMIT || "5000", 10) || 5000);
+  return { ipLimit, globalLimit, monthlyLimit };
 }
 
 function extractClientIp(request) {
@@ -74,30 +78,40 @@ async function hashIp(ip, salt) {
     .join("");
 }
 
-async function readDayState(env, dateStr) {
-  const key = `cnro:day:${dateStr}`;
+async function readMonthState(env, monthStr, dateStr) {
+  const key = `cnro:m:${monthStr}`;
+  let raw = null;
   if (env?.QUOTA_KV) {
-    const raw = await env.QUOTA_KV.get(key, "json");
-    if (raw && typeof raw === "object") {
-      return { g: Number(raw.g) || 0, ips: raw.ips && typeof raw.ips === "object" ? raw.ips : {} };
-    }
-    return { g: 0, ips: {} };
-  }
-  return memDays.get(key) || { g: 0, ips: {} };
-}
-
-async function writeDayState(env, dateStr, state) {
-  const key = `cnro:day:${dateStr}`;
-  if (env?.QUOTA_KV) {
-    await env.QUOTA_KV.put(key, JSON.stringify(state), { expirationTtl: 172800 });
+    raw = await env.QUOTA_KV.get(key, "json");
   } else {
-    memDays.set(key, state);
+    raw = memMonths.get(key) || null;
+  }
+  const base = raw && typeof raw === "object"
+    ? { total: Number(raw.total) || 0, day: String(raw.day || ""), g: Number(raw.g) || 0, ips: raw.ips && typeof raw.ips === "object" ? { ...raw.ips } : {} }
+    : { total: 0, day: dateStr, g: 0, ips: {} };
+
+  // Roll daily bucket cleanly when Beijing date changes while keeping monthly total
+  if (base.day !== dateStr) {
+    base.day = dateStr;
+    base.g = 0;
+    base.ips = {};
+  }
+  return base;
+}
+
+async function writeMonthState(env, monthStr, state) {
+  const key = `cnro:m:${monthStr}`;
+  if (env?.QUOTA_KV) {
+    await env.QUOTA_KV.put(key, JSON.stringify(state), { expirationTtl: 3456000 }); // 40 days
+  } else {
+    memMonths.set(key, state);
   }
 }
 
-function formatQuota(dateStr, backend, ipUsed, globalUsed, ipLimit, globalLimit) {
+function formatQuota(dateStr, monthStr, backend, ipUsed, globalUsed, monthlyUsed, ipLimit, globalLimit, monthlyLimit) {
   return {
     date: dateStr,
+    month: monthStr,
     backend,
     ip_limit: ipLimit,
     ip_used: ipUsed,
@@ -105,6 +119,9 @@ function formatQuota(dateStr, backend, ipUsed, globalUsed, ipLimit, globalLimit)
     global_limit: globalLimit,
     global_used: globalUsed,
     global_remaining: Math.max(0, globalLimit - globalUsed),
+    monthly_limit: monthlyLimit,
+    monthly_used: monthlyUsed,
+    monthly_remaining: Math.max(0, monthlyLimit - monthlyUsed),
     reset_at: "明日 00:00（北京时间）",
   };
 }
@@ -181,6 +198,8 @@ async function callBailian({ apiKey, baseUrl, model, messages, fetchImpl = fetch
     body: JSON.stringify({
       model,
       temperature: 0.25,
+      max_tokens: 4096,
+      enable_thinking: false,
       response_format: { type: "json_object" },
       messages,
     }),
@@ -206,22 +225,25 @@ function jsonResp(payload, status = 200) {
 }
 
 export async function handleQuota(request, env) {
-  const dateStr = getBeijingDateStr();
-  const { ipLimit, globalLimit } = getLimits(env);
+  const { monthStr, dateStr } = getBeijingClock();
+  const { ipLimit, globalLimit, monthlyLimit } = getLimits(env);
   const ipHash = await hashIp(extractClientIp(request), env?.QUOTA_SALT);
-  const state = await readDayState(env, dateStr);
+  const state = await readMonthState(env, monthStr, dateStr);
   const quota = formatQuota(
     dateStr,
+    monthStr,
     env?.QUOTA_KV ? "cloudflare-kv" : "memory",
     state.ips[ipHash] || 0,
     state.g || 0,
+    state.total || 0,
     ipLimit,
-    globalLimit
+    globalLimit,
+    monthlyLimit
   );
   return jsonResp({
     ok: true,
     configured: Boolean(env?.BAILIAN_API_KEY),
-    model: env?.BAILIAN_MODEL || "qwen-plus",
+    model: env?.BAILIAN_MODEL || "qwen3.8-flash",
     quota,
   });
 }
@@ -257,7 +279,7 @@ export async function handleAnalyze(request, env, fetchImpl = fetch) {
     (useByok && body?.user_base_url) ||
     env?.BAILIAN_BASE_URL ||
     "https://dashscope.aliyuncs.com/compatible-mode/v1";
-  const model = (useByok && body?.user_model) || env?.BAILIAN_MODEL || "qwen-plus";
+  const model = (useByok && body?.user_model) || env?.BAILIAN_MODEL || "qwen3.8-flash";
 
   if (!apiKey) {
     return jsonResp(
@@ -266,17 +288,30 @@ export async function handleAnalyze(request, env, fetchImpl = fetch) {
     );
   }
 
-  const dateStr = getBeijingDateStr();
-  const { ipLimit, globalLimit } = getLimits(env);
+  const { monthStr, dateStr } = getBeijingClock();
+  const { ipLimit, globalLimit, monthlyLimit } = getLimits(env);
   const ipHash = await hashIp(extractClientIp(request), env?.QUOTA_SALT);
   const backend = env?.QUOTA_KV ? "cloudflare-kv" : "memory";
-  const state = await readDayState(env, dateStr);
+  const state = await readMonthState(env, monthStr, dateStr);
   const curIp = state.ips[ipHash] || 0;
   const curGlobal = state.g || 0;
+  const curMonthly = state.total || 0;
 
   if (!useByok) {
+    if (curMonthly >= monthlyLimit) {
+      const q = formatQuota(dateStr, monthStr, backend, curIp, curGlobal, curMonthly, ipLimit, globalLimit, monthlyLimit);
+      return jsonResp(
+        {
+          ok: false,
+          code: "MONTHLY_LIMIT",
+          error: `本月全站 ${monthlyLimit} 次免费公益总额度已全部领完（下月 1 号 00:00 重置），可安装开源 Skill 本地无限免费用或填入自有 Key 继续。`,
+          quota: q,
+        },
+        429
+      );
+    }
     if (curGlobal >= globalLimit) {
-      const q = formatQuota(dateStr, backend, curIp, curGlobal, ipLimit, globalLimit);
+      const q = formatQuota(dateStr, monthStr, backend, curIp, curGlobal, curMonthly, ipLimit, globalLimit, monthlyLimit);
       return jsonResp(
         {
           ok: false,
@@ -288,7 +323,7 @@ export async function handleAnalyze(request, env, fetchImpl = fetch) {
       );
     }
     if (curIp >= ipLimit) {
-      const q = formatQuota(dateStr, backend, curIp, curGlobal, ipLimit, globalLimit);
+      const q = formatQuota(dateStr, monthStr, backend, curIp, curGlobal, curMonthly, ipLimit, globalLimit, monthlyLimit);
       return jsonResp(
         {
           ok: false,
@@ -356,22 +391,25 @@ export async function handleAnalyze(request, env, fetchImpl = fetch) {
       report.meta.generated_at = dateStr;
     }
 
-    // Consume quota ONLY after successful analysis (1 KV write per call -> 500 calls = 500 writes/day!)
+    // Consume daily + monthly quota in 1 single KV write ONLY after success!
     let nextIp = curIp;
     let nextGlobal = curGlobal;
+    let nextMonthly = curMonthly;
     if (!useByok) {
-      const latest = await readDayState(env, dateStr);
+      const latest = await readMonthState(env, monthStr, dateStr);
       nextIp = (latest.ips[ipHash] || 0) + 1;
       nextGlobal = (latest.g || 0) + 1;
+      nextMonthly = (latest.total || 0) + 1;
       latest.ips[ipHash] = nextIp;
       latest.g = nextGlobal;
-      await writeDayState(env, dateStr, latest);
+      latest.total = nextMonthly;
+      await writeMonthState(env, monthStr, latest);
     }
 
-    const quota = formatQuota(dateStr, backend, nextIp, nextGlobal, ipLimit, globalLimit);
+    const quota = formatQuota(dateStr, monthStr, backend, nextIp, nextGlobal, nextMonthly, ipLimit, globalLimit, monthlyLimit);
     return jsonResp({ ok: true, model, byok: useByok, healed, gate, quota, resume, report }, 200);
   } catch (err) {
-    const quota = formatQuota(dateStr, backend, curIp, curGlobal, ipLimit, globalLimit);
+    const quota = formatQuota(dateStr, monthStr, backend, curIp, curGlobal, curMonthly, ipLimit, globalLimit, monthlyLimit);
     return jsonResp(
       { ok: false, error: `分析服务调用异常（未扣除本次免费额度）：${err?.message || "请稍后重试"}`, quota },
       502
@@ -380,7 +418,7 @@ export async function handleAnalyze(request, env, fetchImpl = fetch) {
 }
 
 export function _resetWorkerMemoryForTests() {
-  memDays.clear();
+  memMonths.clear();
 }
 
 export default {

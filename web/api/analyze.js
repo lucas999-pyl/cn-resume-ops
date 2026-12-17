@@ -106,6 +106,8 @@ async function callBailian({ apiKey, baseUrl, model, messages }) {
     body: JSON.stringify({
       model,
       temperature: 0.25,
+      max_tokens: 4096,
+      enable_thinking: false,
       response_format: { type: "json_object" },
       messages,
     }),
@@ -142,7 +144,7 @@ export async function runAnalyzeCore({ body, ip, callLlm = callBailian }) {
   const useByok = Boolean(userKey);
   const apiKey = useByok ? userKey : process.env.BAILIAN_API_KEY || "";
   const baseUrl = (useByok && body?.user_base_url) || process.env.BAILIAN_BASE_URL || "https://dashscope.aliyuncs.com/compatible-mode/v1";
-  const model = (useByok && body?.user_model) || process.env.BAILIAN_MODEL || "qwen-plus";
+  const model = (useByok && body?.user_model) || process.env.BAILIAN_MODEL || "qwen3.8-flash";
 
   if (!apiKey) {
     return {
