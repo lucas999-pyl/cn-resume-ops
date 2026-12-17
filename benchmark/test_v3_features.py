@@ -31,11 +31,12 @@ def check_py311_ast():
     for path in glob.glob(os.path.join(ROOT, "scripts", "*.py")) + glob.glob(os.path.join(ROOT, "benchmark", "*.py")):
         src = open(path, encoding="utf-8").read()
         tree = ast.parse(src, path)
-        for node in ast.walk(tree):
-            if isinstance(node, ast.FormattedValue):
-                seg = ast.get_source_segment(src, node) or ""
-                if "\\" in seg:
-                    bad.append((os.path.basename(path), node.lineno))
+        if sys.version_info >= (3, 12):
+            for node in ast.walk(tree):
+                if isinstance(node, ast.FormattedValue):
+                    seg = ast.get_source_segment(src, node.value) or ""
+                    if "\\" in seg:
+                        bad.append((os.path.basename(path), node.lineno))
     assert not bad, f"Python 3.11 incompatible backslashes in f-string: {bad}"
     print("[PASS] Python 3.11 AST compatibility check")
 
