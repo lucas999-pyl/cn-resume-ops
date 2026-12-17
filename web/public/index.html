@@ -193,7 +193,7 @@
   <header class="topbar">
     <div class="brand">
       <span>CN-Resume-Ops</span>
-      <span class="badge-free">免费公益体验版</span>
+      <span class="badge-free">作者自费免费体验</span>
     </div>
     <div class="top-right">
       <span class="quota-pill" id="quotaBadge">正在获取今日免费额度...</span>
@@ -206,7 +206,7 @@
     <section class="hero-strip">
       <div>
         <h1>传旧简历 + 贴目标 JD ⟶ 15 秒出排雷诊断、靶向 PDF 与面试拷打题</h1>
-        <p>由开源项目 <strong>CN-Resume-Ops</strong> 驱动（阿里云百炼公益额度支持，<strong>每人每天免费 5 次 · 全站每日 500 次</strong>）。严守 7 项代码级零编造门禁，绝不瞎编数字、不吹牛、不脑补假 JD 暗坑。</p>
+        <p>由开源项目 <strong>CN-Resume-Ops</strong> 驱动（<strong>作者自费提供免费体验额度，每人每天免费 5 次 · 全站每日 500 次</strong>）。严守 7 项代码级零编造门禁，绝不瞎编数字、不吹牛、不脑补假 JD 暗坑。</p>
       </div>
       <div class="hero-cta">
         <button class="btn green" onclick="fillQuickSample()">填一份样例试试看</button>
@@ -347,7 +347,7 @@
     <section class="promo-card">
       <div>
         <h3 id="promoTitle">觉得好用？点个 Star 支持开源项目，本地安装可无限次免费跑！</h3>
-        <p id="promoDesc">本公益页由作者自费阿里云百炼额度提供（每人每天 5 次 / 全站每日 500 次，北京时间 0 点重置）。如果你常用 Claude Code / Cursor / Antigravity / Codex，一条命令即可在本地无限次使用，还支持扫描件 PDF 与自动记求职台账。</p>
+        <p id="promoDesc">本在线版由作者自费承担大模型调用费用供大家免费体验（每人每天 5 次 / 全站每日 500 次，北京时间 0 点重置）。如果你常用 Claude Code / Cursor / Antigravity / Codex，一条命令即可在本地无限次离线使用，还支持扫描件 PDF 与自动记求职台账。</p>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end;">
         <div class="cmd-chip">
@@ -363,7 +363,7 @@
   <div class="modal-bg" id="quotaModal">
     <div class="modal">
       <h3 id="modalTitle">今日免费体验额度已用完</h3>
-      <p id="modalMsg">你今天的 5 次免费公益额度已使用完毕，将在北京时间明日 00:00 自动重置。</p>
+      <p id="modalMsg">你今天的 5 次免费体验额度已使用完毕，将在北京时间明日 00:00 自动重置。</p>
       <div class="modal-box">
         <strong>方式 1（推荐 · 永久免费无限用）：</strong>安装开源 AI Agent Skill 到你的本地工具（Claude Code / Cursor / Antigravity），支持扫描件与本地求职台账：
         <div style="margin-top:6px;font-family:Consolas,monospace;font-size:12px;background:#0F172A;color:#38BDF8;padding:7px 10px;border-radius:7px;">npx skills add Lucas999-Pyl/cn-resume-ops -g -y</div>
@@ -385,7 +385,7 @@
 // ==================== Creator Promo Config (1-place customization) ====================
 const CREATOR_CONFIG = {
   promoTitle: "觉得好用？点个 Star 支持开源，或关注作者获取更多硬核 AI 求职工具！",
-  promoDesc: "本免费体验页由作者个人阿里云百炼额度赞助（每人每天免费 5 次、全站每日 500 次，北京时间 0 点重置）。如果你常用 Claude Code / Cursor / Antigravity / Codex，本地安装开源 Skill 即可无限次离线运行。"
+  promoDesc: "本在线体验版由作者自费承担 API 费用供大家免费试用（每人每天免费 5 次、全站每日 500 次，北京时间 0 点重置）。如果你常用 Claude Code / Cursor / Antigravity / Codex，本地安装开源 Skill 即可无限次离线运行。"
 };
 
 let SELECTED_PACK = "internet_tech";
@@ -641,8 +641,8 @@ function switchResTab(tab) {
 
 function showQuotaModal(code, msg) {
   document.getElementById("modalTitle").textContent =
-    code === "MONTHLY_LIMIT" ? "本月全站免费公益额度已领完" :
-    (code === "GLOBAL_LIMIT" ? "今日全站免费公益额度已领完" : "你今天的 5 次免费额度已用完");
+    code === "MONTHLY_LIMIT" ? "本月全站免费体验额度已领完" :
+    (code === "GLOBAL_LIMIT" ? "今日全站免费体验额度已领完" : "你今天的 5 次免费额度已用完");
   document.getElementById("modalMsg").textContent = msg || "将在北京时间明日 00:00 自动重置。";
   document.getElementById("quotaModal").classList.add("active");
 }

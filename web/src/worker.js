@@ -304,7 +304,7 @@ export async function handleAnalyze(request, env, fetchImpl = fetch) {
         {
           ok: false,
           code: "MONTHLY_LIMIT",
-          error: `本月全站 ${monthlyLimit} 次免费公益总额度已全部领完（下月 1 号 00:00 重置），可安装开源 Skill 本地无限免费用或填入自有 Key 继续。`,
+          error: `本月全站 ${monthlyLimit} 次作者自费免费额度已全部领完（下月 1 号 00:00 重置），可安装开源 Skill 本地无限免费用或填入自有 Key 继续。`,
           quota: q,
         },
         429
@@ -316,7 +316,7 @@ export async function handleAnalyze(request, env, fetchImpl = fetch) {
         {
           ok: false,
           code: "GLOBAL_LIMIT",
-          error: `今日全站 ${globalLimit} 次免费公益额度已全部领完（${q.reset_at}重置）。`,
+          error: `今日全站 ${globalLimit} 次作者自费免费额度已全部领完（${q.reset_at}重置）。`,
           quota: q,
         },
         429
