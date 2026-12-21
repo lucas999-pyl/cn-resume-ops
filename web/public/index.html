@@ -100,6 +100,15 @@
     margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
     font-size: 12.5px; color: #1E40AF; font-weight: 700;
   }
+  .xray-box {
+    display: none; border-radius: 10px; padding: 10px 13px; margin-bottom: 10px; font-size: 12.2px; line-height: 1.5;
+  }
+  .xray-box.active { display: block; }
+  .xray-box.good { background: #ECFDF5; border: 1px solid #86EFAC; color: #065F46; }
+  .xray-box.warn { background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E; }
+  .xray-box.bad  { background: #FEF2F2; border: 1px solid #FCA5A5; color: #991B1B; }
+  .xray-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-weight: 800; }
+  .xray-list { margin: 5px 0 0 16px; }
   textarea {
     width: 100%; min-height: 230px; border: 1px solid #CBD5E1; border-radius: 10px; padding: 11px 12px;
     font-size: 13.2px; line-height: 1.6; font-family: inherit; color: #0F172A; resize: vertical;
@@ -277,12 +286,13 @@
             <span class="char-hint" id="resumeCount">0 字</span>
           </h2>
           <div class="dropzone" id="resumeDropzone" ondragover="event.preventDefault();this.style.borderColor='#2563EB';" ondragleave="this.style.borderColor='#93C5FD';" ondrop="handleResumeDrop(event)">
-            <span id="fileStatus">支持直接拖入或选择 .pdf / .docx / .txt / .md（本地解析不留存文件）</span>
+            <span id="fileStatus">支持直接拖入或选择 .pdf / .docx / .txt / .md（本地解析 + 即时 ATS X 光体检）</span>
             <label class="btn" style="padding:5px 11px;font-size:12px;cursor:pointer;">
               选择简历文件
               <input type="file" id="resumeFile" accept=".pdf,.docx,.txt,.md,.markdown" style="display:none;" onchange="handleResumeFile(this)" />
             </label>
           </div>
+          <div class="xray-box" id="atsXrayBox"></div>
           <textarea id="rawResume" placeholder="也可以直接从 Word / PDF 复制你的简历全文粘贴到这里..." oninput="updateCounts()"></textarea>
         </div>
 
@@ -628,10 +638,48 @@ async function handleResumeDrop(ev) {
   if (f) await handleResumeFile({ files: [f], value: "" });
 }
 
+function renderAtsXrayBanner({ fileName, pageCount, totalChars, colJumps, fileKb, txt }) {
+  const box = document.getElementById("atsXrayBox");
+  if (!box) return;
+  let score = 100;
+  const issues = [];
+  if (totalChars < 60) {
+    score -= 75;
+    issues.push("致命：疑似纯图片/Canva扫描件 PDF，北森/Moka ATS 机器读出几乎为空白！");
+  } else if (totalChars < 220) {
+    score -= 35;
+    issues.push(`提取字符偏少（仅 ${totalChars} 字），部分模块可能转曲或图片化无法检索。`);
+  }
+  if (colJumps >= 4) {
+    score -= 20;
+    issues.push("检测到左右多栏文本坐标频繁跳行，传统 ATS 容易把左右栏拼成乱序。");
+  }
+  if (pageCount >= 3) {
+    score -= 15;
+    issues.push(`共 ${pageCount} 页偏长，HR 6秒初筛容易漏掉核心业绩。`);
+  }
+  if (totalChars >= 60 && !/1[3-9]\d[-\s]?\d{4}[-\s]?\d{4}/.test(txt)) {
+    score -= 10;
+    issues.push("ATS 未解析出手机号（可能嵌在图片或页眉中）。");
+  }
+  if (fileKb > 3072) {
+    score -= 8;
+    issues.push(`体积 ${fileKb} KB 偏大，部分国企/银行网申限制 ≤ 2MB。`);
+  }
+  score = Math.max(0, Math.min(100, score));
+  const cls = score >= 88 ? "good" : (score >= 60 ? "warn" : "bad");
+  const tag = score >= 88 ? "ATS 优秀" : (score >= 60 ? "ATS 存在隐患" : "ATS 高危（易被系统误杀）");
+  box.className = `xray-box active ${cls}`;
+  box.innerHTML = `<div class="xray-head"><span>🩻 原 PDF 机器视角 ATS X 光体检：${score} / 100（${tag}）</span><span>${pageCount} 页 · ${totalChars} 字 · ${fileKb} KB</span></div>` +
+    (issues.length ? `<ul class="xray-list">${issues.map(x => `<li>${escHtml(x)}</li>`).join("")}</ul>` : `<div style="margin-top:4px;">✓ 文本层线性完整，重构后可直接输出 1 页高转化 ATS PDF。</div>`);
+}
+
 async function handleResumeFile(input) {
   const f = input.files && input.files[0];
   if (!f) return;
   const st = document.getElementById("fileStatus");
+  const xray = document.getElementById("atsXrayBox");
+  if (xray) xray.className = "xray-box";
   const ext = f.name.split(".").pop().toLowerCase();
   st.textContent = `正在本机解析 ${f.name}...`;
   try {
@@ -663,12 +711,23 @@ async function handleResumeFile(input) {
       const buf = await f.arrayBuffer();
       const pdf = await window.pdfjsLib.getDocument({ data: buf }).promise;
       const pages = [];
+      let colJumps = 0;
       for (let i = 1; i <= Math.min(pdf.numPages, 6); i++) {
         const pg = await pdf.getPage(i);
+        const vp = pg.getViewport({ scale: 1 });
         const tc = await pg.getTextContent();
+        let prevSide = "";
+        for (const it of tc.items) {
+          if (!String(it.str || "").trim()) continue;
+          const x = it.transform ? it.transform[4] : 0;
+          const side = x < vp.width * 0.42 ? "L" : (x > vp.width * 0.52 ? "R" : "M");
+          if (side !== "M" && prevSide && side !== prevSide) colJumps++;
+          if (side !== "M") prevSide = side;
+        }
         pages.push(tc.items.map(it => it.str).join(" "));
       }
       const txt = pages.join("\n\n").trim();
+      renderAtsXrayBanner({ fileName: f.name, pageCount: pdf.numPages, totalChars: txt.length, colJumps, fileKb: Math.round(f.size / 102.4) / 10, txt });
       if (txt.length < 30) {
         st.textContent = "⚠ 检测到该 PDF 可能是纯图片扫描件，请先复制文字粘贴（或使用本地开源 Skill 自动视觉识别）";
         toast("该 PDF 无可选中文字（疑似扫描件），请直接粘贴简历文字");

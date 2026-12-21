@@ -35,6 +35,8 @@ flowchart LR
 | :--- | :--- | :--- |
 | **隐私安全** | 需上传简历到第三方云端服务器 | **100% 本地运行**，简历绝不离开你的电脑 |
 | **防胡编与防吹牛** | 经常瞎编数据、把“熟悉”吹成“精通” | **7 项代码级反作弊门禁**：拦截假公司/假年份/假指标/隐性拔高/假 JD 引文，智能放行同量纲合法换算（如 `62%→81%` 推导 `+19%`） |
+| **ATS 机器 X 光透视** | 只改文字，不管原 PDF 是纯图还是双栏乱序 | **`ats_xray.py` + 网页端即时体检**：直接还原北森/Moka 机器解析你原 PDF 的真实分数与碎行/空白症状，前后量化对比一目了然 |
+| **多岗批量横向 PK** | 投 10 家公司开 10 个聊天窗，彻底没法比 | **`render_batch_hub.py` 一键生成《多岗位横向 PK 决策总览室》**：自动分三榜（优先死磕/谨慎摸底/止损劝退），附外部公司背调与 `tracker.csv` 台账 |
 | **多行业深度适配** | 只会写互联网 STAR 套话，跨行全翻车 | **6 大类 22 个深度细分行业规则包 (`packs/`)** 按需单包加载（不污染上下文），覆盖 95%+ 国内求职岗位，内置内行 6 秒审阅信号、正反改写范例与行业专属 JD 暗坑 |
 | **真实输入兼容** | 遇到扫描件 PDF / 手机截图直接报错 | **自动识别纯图片 PDF 转 PNG + 直读简历截图**，配合全经历主档案模板 (`examples/master_profile_template.md`) 按岗裁剪 |
 | **专业排版交付** | 撑成 1.3 页或千篇一律换皮模板 | **8 套真正不同骨架的专业版式 × 6 套主色板 × 中英双语 (`zh`/`en`) × 1–2 页自适应 × PDF + Word (`.docx`) 双格式交付**，100% ATS 可选中 |
@@ -108,6 +110,14 @@ pip install pymupdf python-docx playwright -i https://pypi.tuna.tsinghua.edu.cn/
   ```bash
   python scripts/render_pdf.py tailored_resume.json --out out.pdf --pages 2 --photo "证件照.jpg"
   python scripts/render_pdf.py tailored_resume.json --out anon.pdf --anonymize
+  ```
+- **原 PDF 机器视角 ATS X 光体检对比**：
+  ```bash
+  python scripts/ats_xray.py "原简历.pdf" --after "定制简历.pdf" --html ats_xray_compare.html
+  ```
+- **一键汇总多岗位横向 PK 决策总览室**：
+  ```bash
+  python scripts/render_batch_hub.py output --out output/batch_pk_dashboard.html
   ```
 - **全量回归与反作弊自测**：
   ```bash

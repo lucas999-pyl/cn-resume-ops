@@ -36,16 +36,19 @@ description: 中国本土化全行业求职靶向简历与 JD 排雷技能（v3.
 
 ## 标准执行流程（5 步闭环）
 
-### 第 1 步：解析原始简历（兼容 PDF / DOCX / 图片 / 扫描件）
+### 第 1 步：解析原始简历 + ATS 机器 X 光透视体检（兼容 PDF / DOCX / 图片 / 扫描件）
 ```bash
 python "<SKILL_DIR>/scripts/extract_resume.py" "<原始简历路径>" --out "<OUT_DIR>/raw_resume.txt" --images-dir "<OUT_DIR>/resume_pages"
 ```
+- 若原始简历是 `.pdf`，顺手运行 ATS 机器 X 光体检（改造完后加 `--after` 输出前后对比）：
+  `python "<SKILL_DIR>/scripts/ats_xray.py" "<原始简历.pdf>" --after "<OUT_DIR>/<姓名>-<目标岗位>-<公司名>.pdf" --html "<OUT_DIR>/ats_xray_compare.html"`
 - **若输出 `[IMAGE_ONLY_PDF]` 或 `[IMAGE_RESUME]`**：说明原简历是纯图片/扫描件/Canva 导出图，脚本已自动转为高清 PNG 落盘；请直接用视觉读取工具查看这些图片，将其中的完整真实信息转写并保存到 `<OUT_DIR>/raw_resume.txt` 后继续流程。
 - 若用户直接粘贴文本或上传 JD 截图，同样先落盘到 `<OUT_DIR>/raw_resume.txt` 与 `<OUT_DIR>/target_jd.txt`。
 
-### 第 2 步：五维匹配体检与国内 JD 暗坑排雷
+### 第 2 步：五维匹配体检、国内 JD 暗坑排雷与外部公司背调
 - **五维加权评分（1.0–5.0）**：核心技能/资质命中率(30%)、业务与项目契合度(25%)、职级/年限匹配(20%)、量化成果稀缺度(15%)、硬性门槛合规度(10%)。综合 `< 3.5` 时必须建议谨慎投递或跳过。
 - **国内 JD 暗坑雷达**：仅引用 JD 原文明确线索，标明 **`ask_stage`**（`业务/技术面` 或 `HR面/谈薪环节`，严禁建议在业务一面问薪资/加班），并给出高情商反问话术。
+- **可选：目标公司外部公开背调（仅本地具备联网能力的 Agent）**：当目标公司为非头部/陌生公司且明确给出了公司全称时，执行 1 次联网检索核查公开裁员、欠薪、外包壳或融资/业务口碑，将**真实查到的线索**写入 `report_data.json` 的 `company_intel` 字段（`{summary, signals:[{source, type:"positive|warning|risk", detail, url}], verify_checklist}`）；查无公开负面时诚实写「未查到明显公开负面舆情」，严禁编造谣言。
 
 ### 第 3 步：生成结构化 JSON
 1. `<OUT_DIR>/tailored_resume.json`：
@@ -93,7 +96,12 @@ python "<SKILL_DIR>/scripts/verify_resume.py" --pdf "<OUT_DIR>/<姓名>-<目标�
 
 ## 高频实战快捷规则（避免踩坑与重复劳动）
 
-1. **缺依赖自动引导**：若执行脚本报 `ModuleNotFoundError`（缺少 `pymupdf` / `python-docx` / `playwright`），直接提示用户运行：
+1. **多岗位批量漏斗 PK 模式（1 份主档案 × N 条收藏 JD）**：
+   - 当用户一次丢入多条 JD（如 3–10 个岗位）希望横向比选时：逐岗按上述流程独立归档到 `output/<公司>_<岗位>_<日期>/` 后，最后运行 1 条命令自动生成交互式横向 PK 决策总览页（按匹配分与高危暗坑自动分为「优先死磕 / 摸底面聊 / 止损劝退」三榜并直达各岗 PDF/Word/看板）：
+     ```bash
+     python "<SKILL_DIR>/scripts/render_batch_hub.py" "output" --out "output/batch_pk_dashboard.html"
+     ```
+2. **缺依赖自动引导**：若执行脚本报 `ModuleNotFoundError`（缺少 `pymupdf` / `python-docx` / `playwright`），直接提示用户运行：
    `pip install pymupdf python-docx playwright -i https://pypi.tuna.tsinghua.edu.cn/simple` 并用 `python "<SKILL_DIR>/scripts/doctor.py" --smoke` 验机。
-2. **增量微调模式（用户补充真实经历或微调措辞）**：
+3. **增量微调模式（用户补充真实经历或微调措辞）**：
    - 若用户在初版交付后补充了新真实数据（如“我其实还做过灰度发布，日均 5 万请求”）或要求压缩某条 bullet：**先将该新事实追加进 `<OUT_DIR>/raw_resume.txt`（保证事实底本同步）**，再仅增量修改 `<OUT_DIR>/tailored_resume.json` 后重跑第 4、5 步，切勿推倒重来浪费时间。

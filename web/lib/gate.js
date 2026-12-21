@@ -129,7 +129,7 @@ function extractQuantTokens(s) {
     .replace(/1[3-9]\d[-\s]?\d{4}[-\s]?\d{4}/g, "")
     .replace(/(?:19|20)\d{2}(?:[.\-/年]\d{1,2})?/g, "");
   const out = new Set();
-  const suf = c.match(/\d+(?:\.\d+)?\s*(?:%|倍|万|亿|千|百|小时|分钟|毫秒|秒|ms|min|s|h|天|个|次|条|题|份|套|家|人|k|K|w|W)/g) || [];
+  const suf = c.match(/(?<![A-Za-z0-9])\d+(?:\.\d+)?\s*(?:%|倍|万|亿|千|百|小时|分钟|毫秒|秒|ms|min|s|h|天|个|次|条|题|份|套|家|人|k|K|w|W)(?![A-Za-z])/g) || [];
   for (const m of suf) out.add(normUnitTok(m));
   const pre = c.match(/(?:qps|tps|dau|mau|rt|sla|并发)\s*[:：]?\s*\d+(?:\.\d+)?%?/gi) || [];
   for (const m of pre) out.add(m.replace(/\s+/g, "").toLowerCase());

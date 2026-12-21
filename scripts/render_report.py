@@ -179,6 +179,42 @@ def render_html(data: dict) -> str:
     else:
         flags_block = '<div class="empty-ok">✓ 未在 JD 原文中发现明显的 996、外包壳或薪资陷阱隐语。</div>'
 
+    # 2.5 External Company Intel (optional, populated by local Agent web search)
+    intel = safe_dict(data.get("company_intel"))
+    intel_block = ""
+    if intel and (intel.get("summary") or safe_list(intel.get("signals"))):
+        sig_rows = []
+        for s in safe_list(intel.get("signals")):
+            s = safe_dict(s)
+            st = str(s.get("type") or "warning").lower()
+            if st not in ("positive", "warning", "risk"):
+                st = "warning"
+            st_lbl = {"positive": "正面信号", "warning": "需核实", "risk": "外部风险"}[st]
+            src_txt = esc(s.get("source") or "公开信息")
+            det_txt = esc(s.get("detail") or "")
+            url_raw = str(s.get("url") or "").strip()
+            url_html = (
+                f' <a href="{esc(url_raw)}" target="_blank" rel="noopener" style="color:#1D4ED8;font-size:12px;">[来源]</a>'
+                if url_raw.startswith(("http://", "https://"))
+                else ""
+            )
+            sig_rows.append(
+                f'<div class="flag-card flag-{"high" if st == "risk" else ("info" if st == "positive" else "medium")}">'
+                f'<div class="flag-top"><span class="flag-badge">{st_lbl}</span><span class="stage-badge">{src_txt}</span></div>'
+                f'<div class="flag-risk">{det_txt}{url_html}</div></div>'
+            )
+        chk_items = "".join(f"<li>{esc(x)}</li>" for x in safe_list(intel.get("verify_checklist")) if str(x or "").strip())
+        chk_html = f'<ul class="gap-list" style="margin-top:8px;">{chk_items}</ul>' if chk_items else ""
+        sum_txt = esc(intel.get("summary") or "")
+        sum_html = f'<div class="verdict-reason" style="margin:0 0 10px;">{sum_txt}</div>' if sum_txt else ""
+        intel_block = f"""
+  <div class="card">
+    <h2>🏢 目标公司外部公开背调与舆情雷达</h2>
+    {sum_html}
+    {"".join(sig_rows)}
+    {chk_html}
+  </div>"""
+
     # 3. Gaps
     gaps = safe_list(data.get("gaps_and_placeholders"))
     if gaps:
@@ -419,6 +455,7 @@ def render_html(data: dict) -> str:
     <h2>二、国内 JD 暗坑排雷雷达（附提问轮次）</h2>
     {flags_block}
   </div>
+  {intel_block}
 
   <div class="card">
     <h2>三、简历核心短板与待补强数据（严守零编造）</h2>
@@ -517,6 +554,14 @@ def render_md(data: dict) -> str:
     for d in dims:
         d = safe_dict(d)
         lines.append(f"- **{d.get('name', '')}**（{d.get('weight', '')}）：`{safe_float(d.get('score')):.1f}/5.0` — {d.get('comment', '')}")
+    intel = safe_dict(data.get("company_intel"))
+    if intel and (intel.get("summary") or safe_list(intel.get("signals"))):
+        lines.append("\n## 目标公司外部背调与舆情雷达")
+        if intel.get("summary"):
+            lines.append(f"- **综合结论**：{intel.get('summary')}")
+        for s in safe_list(intel.get("signals")):
+            s = safe_dict(s)
+            lines.append(f"- [{s.get('type', 'info')}]（{s.get('source', '公开信息')}）{s.get('detail', '')}")
 
     kw_map = safe_dict(data.get("jd_keyword_map"))
     if kw_map:

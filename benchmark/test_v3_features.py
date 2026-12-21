@@ -21,8 +21,11 @@ import fitz
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
+import ats_xray as ax  # noqa: E402
+import render_batch_hub as bh  # noqa: E402
 import render_docx as rd  # noqa: E402
 import render_pdf as rp  # noqa: E402
+import render_report as rr  # noqa: E402
 import verify_resume as vr  # noqa: E402
 
 
@@ -175,6 +178,47 @@ def check_layouts_docx_and_crosslang():
             if anon:
                 assert "陈远航" not in ext, "Anonymized DOCX leaked candidate name!"
         print("[PASS] Word (.docx) exporter verified (tech/formal/anonymized)")
+
+        # Verify ATS X-Ray catches scanned image-only PDF (<40 score) vs tailored PDF (>=90 score)
+        scan_pdf = os.path.join(tmpd, "scanned_canva.pdf")
+        with fitz.open(os.path.join(tmpd, "tech.pdf")) as src_doc:
+            pix = src_doc[0].get_pixmap(dpi=100)
+            img_bytes = pix.tobytes("png")
+        with fitz.open() as img_doc:
+            pg = img_doc.new_page(width=595, height=842)
+            pg.insert_image(pg.rect, stream=img_bytes)
+            img_doc.save(scan_pdf)
+        xb = ax.analyze_pdf_ats(scan_pdf)
+        xa = ax.analyze_pdf_ats(os.path.join(tmpd, "tech.pdf"))
+        assert xb["ats_score"] <= 35, f"Scanned PDF should score <=35, got {xb['ats_score']}"
+        assert xa["ats_score"] >= 90, f"Tailored PDF should score >=90, got {xa['ats_score']}"
+        xh = ax.render_xray_html(xb, xa)
+        assert "IMAGE_ONLY_PDF" in json.dumps(xb) and "ATS" in xh
+        print(f"[PASS] ATS X-Ray verified (scanned={xb['ats_score']}/100 -> tailored={xa['ats_score']}/100)")
+
+        # Verify Batch PK Hub + company_intel report rendering
+        batch_dir = os.path.join(tmpd, "batch_out")
+        for idx, (comp, sc, flg) in enumerate([("甲公司", 4.4, []), ("乙公司", 3.7, [{"level": "high", "ask_stage": "HR面/谈薪环节", "quote": "q", "risk": "高绩效", "verify_question": "v"}]), ("丙公司", 2.2, [{"level": "high", "ask_stage": "业务/技术面", "quote": "q", "risk": "清库存", "verify_question": "v"}])]):
+            jdir = os.path.join(batch_dir, f"job_{idx}")
+            os.makedirs(jdir, exist_ok=True)
+            rep_obj = {
+                "meta": {"candidate_name": "测试人", "target_company": comp, "target_role": "测试岗", "generated_at": "2026-12-21"},
+                "overall_score": sc,
+                "verdict": "强推" if sc >= 4 else ("谨慎" if sc >= 3.5 else "跳过"),
+                "verdict_reason": f"{comp} 结论",
+                "dimensions": [{"name": "技能", "weight": "100%", "score": sc, "comment": "ok"}],
+                "red_flags": flg,
+                "company_intel": {"summary": f"{comp} 公开背调摘要", "signals": [{"source": "公开报道", "type": "positive" if sc >= 4 else "risk", "detail": "测试舆情"}]},
+            }
+            with open(os.path.join(jdir, "report_data.json"), "w", encoding="utf-8") as f:
+                json.dump(rep_obj, f, ensure_ascii=False)
+            rep_html_str = rr.render_html(rep_obj)
+            assert "目标公司外部公开背调与舆情雷达" in rep_html_str
+        jobs = bh.collect_jobs(batch_dir)
+        assert len(jobs) == 3 and jobs[0]["company"] == "甲公司" and jobs[0]["tier"] == "priority" and jobs[2]["tier"] == "skip"
+        hub_html = bh.render_batch_hub_html(jobs)
+        assert "甲公司" in hub_html and "丙公司" in hub_html
+        print("[PASS] Batch PK Hub & company_intel report module verified")
 
 
 if __name__ == "__main__":

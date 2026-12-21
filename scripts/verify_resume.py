@@ -127,9 +127,9 @@ def extract_quant_numbers(text: str) -> set:
     cleaned = re.sub(r"\[待补充[:：][^\]]+\]", "", cleaned)
     cleaned = re.sub(r"1[3-9]\d[\-\s]?\d{4}[\-\s]?\d{4}", "", cleaned)
     cleaned = re.sub(r"(?<!\d)(?:19|20)\d{2}(?:[\.\-/年]\d{1,2})?", "", cleaned)
-    # Suffix-unit numbers (e.g., 62%, 1.8秒, 1.8s, 300条, 1.5小时)
+    # Suffix-unit numbers (e.g., 62%, 1.8秒, 1.8s, 300条; negative lookbehind avoids K8s -> 8s!)
     suffix = re.findall(
-        r"\d+(?:\.\d+)?\s*(?:%|倍|万|亿|千|百|小时|分钟|毫秒|秒|ms|min|s|h|天|个|次|条|题|份|套|家|人|k|K|w|W)",
+        r"(?<![A-Za-z0-9])\d+(?:\.\d+)?\s*(?:%|倍|万|亿|千|百|小时|分钟|毫秒|秒|ms|min|s|h|天|个|次|条|题|份|套|家|人|k|K|w|W)(?![A-Za-z])",
         cleaned,
     )
     # Prefix-label metrics (e.g., QPS 5000, SLA 99.95%, 并发 2000)
