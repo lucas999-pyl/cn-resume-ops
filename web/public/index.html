@@ -255,7 +255,7 @@
     <section class="hero-strip">
       <div>
         <h1>传旧简历 + 贴目标 JD ⟶ 15 秒出排雷诊断、靶向 PDF / Word 与面试拷打题</h1>
-        <p>由开源项目 <strong>CN-Resume-Ops v3.0</strong> 驱动（<strong>作者自费提供免费体验额度，每人每天免费 5 次 · 全站每日 500 次</strong>）。内置 <strong>22 个国内细分行业规则包 + 8 套差异化 ATS 骨架 × 6 配色 + 中英双语 + 7 项代码级零编造门禁</strong>，绝不瞎编数字、不吹牛、不脑补假 JD 暗坑。</p>
+        <p>由开源项目 <strong>CN-Resume-Ops v4.0</strong> 驱动（<strong>作者自费提供免费体验额度，每人每天免费 5 次 · 全站每日 500 次</strong>）。内置 <strong>22 个国内细分行业规则包 + 8 套差异化骨架 × 6 配色 + 中英双语 + 真实底薪穿透 + 7 项代码级零编造门禁</strong>，绝不瞎编数字、不吹牛、不脑补假 JD 暗坑。</p>
       </div>
       <div class="hero-cta">
         <button class="btn green" onclick="fillQuickSample()">填一份样例试试看</button>
@@ -295,7 +295,7 @@
             <span class="char-hint" id="resumeCount">0 字</span>
           </h2>
           <div class="dropzone" id="resumeDropzone" ondragover="event.preventDefault();this.style.borderColor='#2563EB';" ondragleave="this.style.borderColor='#93C5FD';" ondrop="handleResumeDrop(event)">
-            <span id="fileStatus">支持直接拖入或选择 .pdf / .docx / .txt / .md（本地解析 + 即时 ATS X 光体检）</span>
+            <span id="fileStatus">支持直接拖入或选择 .pdf / .docx / .txt / .md（本机解析 + 永久免费网申防乱码体检，不占额度）</span>
             <label class="btn" style="padding:5px 11px;font-size:12px;cursor:pointer;">
               选择简历文件
               <input type="file" id="resumeFile" accept=".pdf,.docx,.txt,.md,.markdown" style="display:none;" onchange="handleResumeFile(this)" />
@@ -358,7 +358,7 @@
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn dark" id="btnPrintRep" onclick="printReport()">打印 / 导出背题看板</button>
-          <button class="btn primary" id="btnPrintPdf" style="display:none;padding:8px 16px;font-size:13px;" onclick="printPdf(false)">导出高清 ATS PDF</button>
+          <button class="btn primary" id="btnPrintPdf" style="display:none;padding:8px 16px;font-size:13px;" onclick="printPdf(false)">导出高清 PDF（防网申乱码）</button>
           <button class="btn" id="btnExportWord" style="display:none;" onclick="exportWordDoc()">导出 Word (.doc)</button>
           <button class="btn green" id="btnPrintAnon" style="display:none;" onclick="printPdf(true)">导出脱敏分享 PDF</button>
         </div>
@@ -683,10 +683,10 @@ function renderAtsXrayBanner({ fileName, pageCount, totalChars, colJumps, fileKb
   }
   score = Math.max(0, Math.min(100, score));
   const cls = score >= 88 ? "good" : (score >= 60 ? "warn" : "bad");
-  const tag = score >= 88 ? "ATS 优秀" : (score >= 60 ? "ATS 存在隐患" : "ATS 高危（易被系统误杀）");
+  const tag = score >= 88 ? "网申解析优秀" : (score >= 60 ? "存在解析隐患" : "高危（易被网申系统误判空简历）");
   box.className = `xray-box active ${cls}`;
-  box.innerHTML = `<div class="xray-head"><span>🩻 原 PDF 机器视角 ATS X 光体检：${score} / 100（${tag}）</span><span>${pageCount} 页 · ${totalChars} 字 · ${fileKb} KB</span></div>` +
-    (issues.length ? `<ul class="xray-list">${issues.map(x => `<li>${escHtml(x)}</li>`).join("")}</ul>` : `<div style="margin-top:4px;">✓ 文本层线性完整，重构后可直接输出 1 页高转化 ATS PDF。</div>`);
+  box.innerHTML = `<div class="xray-head"><span>🩻 原 PDF 网申系统解析体检（北森/Moka 机器视角）：${score} / 100（${tag}）</span><span>${pageCount} 页 · ${totalChars} 字 · ${fileKb} KB</span></div>` +
+    (issues.length ? `<ul class="xray-list">${issues.map(x => `<li>${escHtml(x)}</li>`).join("")}</ul>` : `<div style="margin-top:4px;">✓ 文字层完整有序，网申系统可精准识别，重构后可直接输出 1 页高清 PDF。</div>`);
 }
 
 async function handleResumeFile(input) {
