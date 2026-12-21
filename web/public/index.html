@@ -165,6 +165,15 @@
   }
   .trust-bar.pass { background: #ECFDF5; border: 1px solid #86EFAC; color: #065F46; }
   .trust-bar.warn { background: #FFFBEB; border: 1px solid #FDE68A; color: #92400E; }
+  .supp-bar {
+    background: #FFFFFF; border: 1px solid #BFDBFE; border-radius: 12px; padding: 10px 14px;
+    margin-bottom: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .supp-bar input {
+    flex: 1; min-width: 240px; border: 1px solid #CBD5E1; border-radius: 8px; padding: 7px 11px;
+    font-size: 13px; font-family: inherit; color: #0F172A;
+  }
+  .supp-bar input:focus { outline: none; border-color: #2563EB; box-shadow: 0 0 0 2px rgba(37,99,235,0.14); }
 
   .res-tabs { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
   .tab-group { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -334,6 +343,12 @@
       <div class="trust-bar pass" id="trustBar">
         <span id="trustText">✓ 已通过 7 项代码级零编造与 JD 原文核验门禁</span>
         <button class="btn" onclick="backToInput()">← 修改简历 / 换一个岗位再测</button>
+      </div>
+
+      <div class="supp-bar" id="supplementBar">
+        <span style="font-size:12.5px;font-weight:800;color:#1E40AF;white-space:nowrap;">💬 想起漏写的真实干货？</span>
+        <input type="text" id="supplementInput" placeholder="例如：我当时还做了 SSE 流式输出和 Redis 缓存，或：语气偏技术管理一点..." />
+        <button class="btn dark" style="padding:7px 14px;font-size:12.5px;" onclick="runIncrementalRefine()">⚡ 补入真实事实增量重构</button>
       </div>
 
       <div class="res-tabs">
@@ -772,7 +787,7 @@ function fillQuickSample() {
 }
 
 /* ==================== Call /api/analyze ==================== */
-async function startAnalysis(useByok) {
+async function startAnalysis(useByok, userSupplement = "") {
   const raw_resume = document.getElementById("rawResume").value.trim();
   const target_jd = document.getElementById("targetJd").value.trim();
   if (raw_resume.length < 30) { toast("请先上传或粘贴至少 30 字的原始简历"); return; }
@@ -785,6 +800,9 @@ async function startAnalysis(useByok) {
     candidate_type: document.getElementById("optCtype").value,
     max_pages: Number(document.getElementById("optPages").value) >= 2 ? 2 : 1,
   };
+  if (userSupplement) {
+    payload.user_supplement = userSupplement;
+  }
   if (useByok) {
     const k = document.getElementById("byokKey").value.trim();
     if (!k) { toast("请先填入你的 API Key"); return; }
@@ -890,6 +908,18 @@ function showQuotaModal(code, msg) {
 }
 function closeModal() { document.getElementById("quotaModal").classList.remove("active"); }
 function runWithByok() { startAnalysis(true); }
+function runIncrementalRefine() {
+  const inp = document.getElementById("supplementInput");
+  const txt = (inp && inp.value || "").trim();
+  if (txt.length < 4) { toast("请先输入你想补充的真实经历数据或微调要求"); return; }
+  const ta = document.getElementById("rawResume");
+  if (ta && !ta.value.includes(txt)) {
+    ta.value = ta.value.trim() + "\n\n【补充真实经历】" + txt;
+    updateCounts();
+  }
+  inp.value = "";
+  startAnalysis(false, txt);
+}
 
 function copyCmd() {
   const txt = "npx skills add Lucas999-Pyl/cn-resume-ops -g -y";
@@ -1023,6 +1053,29 @@ function buildReportHtml(data) {
     const lbl = {high:"高风险", medium:"需核实", info:"提示"}[lv];
     return `<div class="flag-card flag-${lv}"><div class="flag-top"><span class="flag-badge">${lbl}</span><span class="stage-badge">建议提问轮次：${escHtml(f.ask_stage || "HR面/谈薪环节")}</span><span class="flag-quote">原文：「${escHtml(f.quote)}」</span></div><div class="flag-risk"><strong>潜台词 / 风险：</strong>${escHtml(f.risk)}</div><div class="flag-q"><strong>高情商反问话术：</strong>${escHtml(f.verify_question)}</div></div>`;
   }).join("") : '<div class="empty-ok">✓ 未在 JD 原文中发现明显的 996、外包壳或薪资陷阱隐语。</div>';
+  const sal = data.salary_and_offer_audit || {};
+  const salRows = [
+    ["JD 标称薪资", sal.claimed_range, ""],
+    ["真实固定底薪穿透测算", sal.estimated_fixed_base, "sal-hi"],
+    ["隐性缩水与社保/年终风险", sal.hidden_deductions, ""],
+    ["劳动法 / 试用期合规提醒", sal.labor_law_alert, "sal-warn"],
+    ["接 Offer 决策底线", sal.offer_bottom_line, "sal-ok"]
+  ].filter(r => safeStr(r[1])).map(([k, v, c]) => `<div class="sal-row ${c}"><span class="sal-k">${k}</span><span class="sal-v">${escHtml(v)}</span></div>`).join("");
+  const salBlock = salRows ? `<div class="card"><h2>💰 真实薪资穿透测算与接 Offer 底线</h2><div class="sal-grid">${salRows}</div></div>` : "";
+  const sanList = (data.sanity_checks || []).filter(x => x && safeStr(x.issue));
+  const sanBlock = sanList.length ? `<div class="card"><h2>🩺 原简历硬伤与逻辑常识自检（防背调/一面翻车）</h2>${sanList.map(it => {
+    const lv = ["high","medium","info"].includes(String(it.level).toLowerCase()) ? String(it.level).toLowerCase() : "medium";
+    const lbl = {high:"硬伤/必改", medium:"建议核实", info:"提示"}[lv];
+    return `<div class="flag-card flag-${lv}"><div class="flag-top"><span class="flag-badge">${lbl}</span><span class="stage-badge">${escHtml(it.category || "常识体检")}</span></div><div class="flag-risk"><strong>发现问题：</strong>${escHtml(it.issue)}</div><div class="flag-q"><strong>修正建议：</strong>${escHtml(it.fix)}</div></div>`;
+  }).join("")}</div>` : "";
+  const pivList = (data.career_pivots || []).filter(x => x && safeStr(x.direction));
+  const pivBlock = pivList.length ? `<div class="card"><h2>🧭 高胜率替代赛道与求职检索导航</h2>${pivList.map(pv => {
+    const ts = (pv.target_titles || []).filter(Boolean).map(x => `<span class="kw-chip kw-ok">${escHtml(x)}</span>`).join("");
+    const ks = (pv.search_keywords || []).filter(Boolean).map(x => `<span class="kw-chip kw-hi">${escHtml(x)}</span>`).join("");
+    return `<div class="diff-card"><div class="diff-sec">🧭 ${escHtml(pv.direction)}</div><div style="font-size:13px;color:#334155;margin-bottom:6px;">${escHtml(pv.why_fit)}</div>${ts ? `<div class="kw-list" style="margin-bottom:5px;"><strong style="font-size:12px;color:#475569;">推荐岗位：</strong>${ts}</div>` : ""}${ks ? `<div class="kw-list"><strong style="font-size:12px;color:#475569;">BOSS/官网搜索词：</strong>${ks}</div>` : ""}</div>`;
+  }).join("")}</div>` : "";
+  const evList = (data.evidence_prompts || []).filter(x => x && safeStr(x.recall_question));
+  const evBlock = evList.length ? `<div class="card"><h2>🔍 真实经历干货深挖追问（想起真实数据可在上方输入框一键补入重算）</h2>${evList.map(ev => `<div class="flag-card flag-info"><div class="flag-top"><span class="flag-badge">深挖真实干货</span><span class="stage-badge">对应原经历：${escHtml(ev.target_bullet)}</span></div><div class="flag-risk"><strong>回忆追问：</strong>${escHtml(ev.recall_question)}</div><div class="flag-q"><strong>补齐后的提分价值：</strong>${escHtml(ev.impact_if_true)}</div></div>`).join("")}</div>` : "";
   const gaps = data.gaps_and_placeholders || [];
   const gapsHtml = gaps.length ? `<ul class="gap-list">${gaps.map(g => `<li><strong>${escHtml(g.gap)}</strong>：${escHtml(g.action)}</li>`).join("")}</ul>` : '<div class="empty-ok">✓ 当前经历与目标 JD 无明显硬性短板。</div>';
   const diffsHtml = (data.diff_highlights || []).map(df => `<div class="diff-card"><div class="diff-sec">${escHtml(df.section)}</div><div class="diff-grid"><div class="diff-before"><div class="dl">改前（原简历）</div><p>${escHtml(df.before)}</p></div><div class="diff-after"><div class="dl">改后（靶向重构 · 零编造）</div><p>${escHtml(df.after)}</p></div></div><div class="diff-why">改动逻辑：${escHtml(df.why)}</div></div>`).join("");
@@ -1062,6 +1115,9 @@ function buildReportHtml(data) {
     .stage-badge { font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:6px; background:#FFF; border:1px solid #CBD5E1; color:#334155; }
     .flag-quote { font-size:12.5px; font-weight:700; } .flag-risk, .flag-q { font-size:13px; color:#334155; margin-top:3px; }
     .empty-ok { padding:11px 14px; background:#ECFDF5; color:#047857; border-radius:9px; font-weight:600; font-size:13.5px; }
+    .sal-grid { display:flex; flex-direction:column; gap:7px; } .sal-row { display:flex; gap:10px; align-items:baseline; padding:7px 11px; border-radius:8px; background:#F8FAFC; border:1px solid #E2E8F0; font-size:13px; }
+    .sal-k { min-width:148px; font-weight:800; color:#475569; flex-shrink:0; } .sal-v { color:#0F172A; font-weight:600; }
+    .sal-row.sal-hi { background:#EFF6FF; border-color:#BFDBFE; } .sal-row.sal-warn { background:#FEF2F2; border-color:#FECACA; } .sal-row.sal-ok { background:#ECFDF5; border-color:#A7F3D0; }
     .gap-list { padding-left:20px; display:flex; flex-direction:column; gap:7px; font-size:13.5px; color:#334155; }
     .diff-card { border:1px solid #E2E8F0; border-radius:10px; padding:12px 14px; margin-bottom:10px; }
     .diff-sec { font-size:12.5px; font-weight:800; color:#1D4ED8; margin-bottom:7px; }
@@ -1087,7 +1143,11 @@ function buildReportHtml(data) {
     <div class="card"><h2>一、五维匹配度雷达拆解</h2><div class="dim-layout"><div style="text-align:center;">${buildRadarSvg(dims)}</div><div>${dimsHtml}</div></div></div>
     ${kwBlock}
     <div class="card"><h2>二、国内 JD 暗坑排雷雷达（附建议提问轮次）</h2>${flagsHtml}</div>
+    ${salBlock}
+    ${sanBlock}
+    ${pivBlock}
     <div class="card"><h2>三、简历核心短板与待补强项（严守零编造）</h2>${gapsHtml}</div>
+    ${evBlock}
     <div class="card"><h2>四、靶向改写前后对比（Diff）</h2>${diffsHtml}</div>
     <div class="card"><h2>五、多渠道求职与沟通话术包（一键复制）</h2>${msgCards.join("")}</div>
     <div class="card"><h2>六、针对短板的 5 道面试拷打题（含追问与防穿帮红线）</h2>${qaHtml}</div>

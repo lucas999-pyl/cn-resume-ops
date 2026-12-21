@@ -215,6 +215,96 @@ def render_html(data: dict) -> str:
     {chk_html}
   </div>"""
 
+    # 2.6 Salary & Offer Reality Audit (v4.0 — concrete base math + labor law + bottom line)
+    sal = safe_dict(data.get("salary_and_offer_audit"))
+    salary_block = ""
+    if sal and any(sal.get(k) for k in ("claimed_range", "estimated_fixed_base", "offer_bottom_line", "labor_law_alert")):
+        sal_rows = []
+        for k_lbl, k_key, accent_cls in (
+            ("JD 标称薪资", "claimed_range", ""),
+            ("真实固定底薪穿透测算", "estimated_fixed_base", "sal-hi"),
+            ("隐性缩水与社保/年终风险", "hidden_deductions", ""),
+            ("劳动法 / 试用期合规提醒", "labor_law_alert", "sal-warn"),
+            ("接 Offer 决策底线", "offer_bottom_line", "sal-ok"),
+        ):
+            val = str(sal.get(k_key) or "").strip()
+            if val:
+                sal_rows.append(
+                    f'<div class="sal-row {accent_cls}"><span class="sal-k">{k_lbl}</span><span class="sal-v">{esc(val)}</span></div>'
+                )
+        salary_block = f"""
+  <div class="card">
+    <h2>💰 真实薪资穿透测算与接 Offer 底线</h2>
+    <div class="sal-grid">{"".join(sal_rows)}</div>
+  </div>"""
+
+    # 2.7 Raw Resume Sanity & Plausibility Checks (v4.0)
+    san_list = safe_list(data.get("sanity_checks"))
+    sanity_block = ""
+    if san_list:
+        san_rows = []
+        for it in san_list:
+            it = safe_dict(it)
+            lv = str(it.get("level") or "medium").lower()
+            if lv not in ("high", "medium", "info"):
+                lv = "medium"
+            lv_lbl = {"high": "硬伤/必改", "medium": "建议核实", "info": "提示"}[lv]
+            san_rows.append(
+                f'<div class="flag-card flag-{lv}">'
+                f'<div class="flag-top"><span class="flag-badge">{lv_lbl}</span><span class="stage-badge">{esc(it.get("category") or "常识体检")}</span></div>'
+                f'<div class="flag-risk"><strong>发现问题：</strong>{esc(it.get("issue"))}</div>'
+                f'<div class="flag-q"><strong>修正建议：</strong>{esc(it.get("fix"))}</div></div>'
+            )
+        sanity_block = f"""
+  <div class="card">
+    <h2>🩺 原简历硬伤与逻辑常识自检（防背调/一面翻车）</h2>
+    {"".join(san_rows)}
+  </div>"""
+
+    # 2.8 High-Win-Rate Career Pivots (v4.0 — concrete alternative tracks + search keywords)
+    piv_list = safe_list(data.get("career_pivots"))
+    pivots_block = ""
+    if piv_list:
+        piv_cards = []
+        for pv in piv_list:
+            pv = safe_dict(pv)
+            titles = [str(x).strip() for x in safe_list(pv.get("target_titles")) if str(x or "").strip()]
+            kws = [str(x).strip() for x in safe_list(pv.get("search_keywords")) if str(x or "").strip()]
+            t_chips = "".join(f'<span class="kw-chip kw-ok">{esc(x)}</span>' for x in titles)
+            k_chips = "".join(f'<span class="kw-chip kw-hi">{esc(x)}</span>' for x in kws)
+            t_line = f'<div class="kw-list" style="margin-bottom:5px;"><strong style="font-size:12px;color:#475569;">推荐岗位：</strong>{t_chips}</div>' if t_chips else ""
+            k_line = f'<div class="kw-list"><strong style="font-size:12px;color:#475569;">BOSS/官网搜索词：</strong>{k_chips}</div>' if k_chips else ""
+            piv_cards.append(
+                f'<div class="diff-card">'
+                f'<div class="diff-sec">🧭 {esc(pv.get("direction"))}</div>'
+                f'<div style="font-size:13px;color:#334155;margin-bottom:7px;">{esc(pv.get("why_fit"))}</div>'
+                f'{t_line}{k_line}</div>'
+            )
+        pivots_block = f"""
+  <div class="card">
+    <h2>🧭 高胜率替代赛道与求职检索导航</h2>
+    {"".join(piv_cards)}
+  </div>"""
+
+    # 3.5 Evidence Recall Prompts (v4.0 — mine real forgotten facts without fabrication)
+    ev_list = safe_list(data.get("evidence_prompts"))
+    evidence_block = ""
+    if ev_list:
+        ev_rows = []
+        for ev in ev_list:
+            ev = safe_dict(ev)
+            ev_rows.append(
+                f'<div class="flag-card flag-info">'
+                f'<div class="flag-top"><span class="flag-badge">深挖真实干货</span><span class="stage-badge">对应原经历：{esc(ev.get("target_bullet"))}</span></div>'
+                f'<div class="flag-risk"><strong>回忆追问：</strong>{esc(ev.get("recall_question"))}</div>'
+                f'<div class="flag-q"><strong>补齐后的提分价值：</strong>{esc(ev.get("impact_if_true"))}</div></div>'
+            )
+        evidence_block = f"""
+  <div class="card">
+    <h2>🔍 真实经历干货深挖追问（回忆起真实数据即可增量写入，零编造提分）</h2>
+    {"".join(ev_rows)}
+  </div>"""
+
     # 3. Gaps
     gaps = safe_list(data.get("gaps_and_placeholders"))
     if gaps:
@@ -383,6 +473,13 @@ def render_html(data: dict) -> str:
   .flag-risk, .flag-q {{ font-size: 13.5px; color: #334155; margin-top: 4px; }}
   .prep-chk {{ display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: #475569; cursor: pointer; background: #FFF; padding: 2px 8px; border-radius: 6px; border: 1px solid #CBD5E1; }}
   .empty-ok {{ padding: 12px 16px; background: #ECFDF5; color: #047857; border-radius: 10px; font-weight: 600; }}
+  .sal-grid {{ display: flex; flex-direction: column; gap: 7px; }}
+  .sal-row {{ display: flex; gap: 12px; align-items: baseline; padding: 8px 12px; border-radius: 9px; background: #F8FAFC; border: 1px solid #E2E8F0; font-size: 13.2px; }}
+  .sal-k {{ min-width: 155px; font-weight: 800; color: #475569; flex-shrink: 0; }}
+  .sal-v {{ color: #0F172A; font-weight: 600; }}
+  .sal-row.sal-hi {{ background: #EFF6FF; border-color: #BFDBFE; }}
+  .sal-row.sal-warn {{ background: #FEF2F2; border-color: #FECACA; }}
+  .sal-row.sal-ok {{ background: #ECFDF5; border-color: #A7F3D0; }}
   .gap-list {{ padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: #334155; }}
   .diff-card {{ border: 1px solid #E2E8F0; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }}
   .diff-sec {{ font-size: 13px; font-weight: 800; color: #1D4ED8; margin-bottom: 8px; }}
@@ -455,12 +552,16 @@ def render_html(data: dict) -> str:
     <h2>二、国内 JD 暗坑排雷雷达（附提问轮次）</h2>
     {flags_block}
   </div>
+  {salary_block}
   {intel_block}
+  {sanity_block}
+  {pivots_block}
 
   <div class="card">
     <h2>三、简历核心短板与待补强数据（严守零编造）</h2>
     {gaps_block}
   </div>
+  {evidence_block}
 
   <div class="card">
     <h2>四、简历改写前后对比（Diff）</h2>

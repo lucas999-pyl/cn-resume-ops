@@ -137,7 +137,11 @@ ${pack.rules}
     ],
     "jd_keyword_map": {"matched":["原简历已硬命中的JD核心词"],"highlighted":["原简历有基础、本次已帮你显性化前置的词"],"missing_unfabricated":["JD要求但原简历真没有、严守零编造未写入的词"]},
     "red_flags": [{"level":"high|medium|info","ask_stage":"业务/技术面|HR面/谈薪环节","quote":"逐字摘自JD原文","risk":"","verify_question":""}],
+    "salary_and_offer_audit": {"claimed_range":"JD标称薪资","estimated_fixed_base":"扣除高绩效/提成画饼后的真实固定底薪算术区间","hidden_deductions":"社保基数/年终奖/提成倒扣风险","labor_law_alert":"试用期超限/劳务派遣等劳动法合规提示（无则留空）","offer_bottom_line":"一句具体可执行的接/拒Offer底线"},
+    "sanity_checks": [{"level":"high|medium|info","category":"机构全称/时间线/工程常识/缺核心素材","issue":"指出原简历自身硬伤或JD违背行业常识之处","fix":"如何修正"}],
+    "career_pivots": [{"direction":"当匹配分<4.0或坑多时推荐的高胜率替代赛道","why_fit":"为什么你原简历优势在这个方向更吃香","target_titles":["具体可投岗位名"],"search_keywords":["BOSS/官网检索词"]}],
     "gaps_and_placeholders": [{"gap":"","action":""}],
+    "evidence_prompts": [{"target_bullet":"原简历中可深挖的具体经历","recall_question":"具体回忆追问（帮用户挖出真实但漏写的指标/动作）","impact_if_true":"补齐后的面试提分价值"}],
     "diff_highlights": [{"section":"","before":"","after":"","why":""}],
     "boss_messages": [{"style":"发给 HR（≤80字）","message":""},{"style":"发给业务/技术 Leader（≤100字）","message":""},{"style":"极简破冰（≤60字）","message":""}],
     "outreach_messages": [{"channel":"邮件自荐 / 网申开放题","style":"","message":""}],
@@ -169,7 +173,7 @@ async function callBailian({ apiKey, baseUrl, model, messages, fetchImpl = fetch
     body: JSON.stringify({
       model,
       temperature: 0.25,
-      max_tokens: 6144,
+      max_tokens: 7168,
       enable_thinking: false,
       response_format: { type: "json_object" },
       messages,
@@ -307,8 +311,10 @@ export async function handleAnalyze(request, env, fetchImpl = fetch) {
     }
   }
 
+  const extraFact = String(body?.user_supplement || "").trim();
+  const effectiveRaw = extraFact ? `${rawResume}\n\n【候选人最新补充的真实事实与定向要求】\n${extraFact}` : rawResume;
   const sysPrompt = buildSystemPrompt(pack, candidateType, maxPages);
-  const userPrompt = `=== 原始简历 ===\n${rawResume}\n\n=== 目标岗位 JD ===\n${targetJd}`;
+  const userPrompt = `=== 原始简历 ===\n${effectiveRaw}\n\n=== 目标岗位 JD ===\n${targetJd}`;
 
   try {
     const firstRaw = await callBailian({
@@ -325,7 +331,7 @@ export async function handleAnalyze(request, env, fetchImpl = fetch) {
     let resume = parsed.resume || {};
     let report = parsed.report || {};
     calibrateReportScore(report);
-    let gate = verifyBundle(resume, report, rawResume, targetJd);
+    let gate = verifyBundle(resume, report, effectiveRaw, targetJd);
     let healed = false;
 
     // 1-shot automatic self-healing if any anti-hallucination gate failed
@@ -348,7 +354,7 @@ export async function handleAnalyze(request, env, fetchImpl = fetch) {
         const resume2 = parsed2.resume || resume;
         const report2 = parsed2.report || report;
         calibrateReportScore(report2);
-        const gate2 = verifyBundle(resume2, report2, rawResume, targetJd);
+        const gate2 = verifyBundle(resume2, report2, effectiveRaw, targetJd);
         if (gate2.errors.length <= gate.errors.length) {
           resume = resume2;
           report = report2;

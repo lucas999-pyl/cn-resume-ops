@@ -1,4 +1,4 @@
-# CN-Resume-Ops v3.0：中文全行业靶向简历与 JD 排雷 AI Skill
+# CN-Resume-Ops v4.0：中文全行业靶向简历与 JD 排雷 AI Skill
 
 [![CI Regression & Gates](https://github.com/Lucas999-Pyl/cn-resume-ops/actions/workflows/ci.yml/badge.svg)](https://github.com/Lucas999-Pyl/cn-resume-ops/actions/workflows/ci.yml)
 ![22 细分行业规则包](https://img.shields.io/badge/深度行业覆盖-22%20个细分规则包-1D4ED8)
@@ -40,7 +40,7 @@ flowchart LR
 | **多行业深度适配** | 只会写互联网 STAR 套话，跨行全翻车 | **6 大类 22 个深度细分行业规则包 (`packs/`)** 按需单包加载（不污染上下文），覆盖 95%+ 国内求职岗位，内置内行 6 秒审阅信号、正反改写范例与行业专属 JD 暗坑 |
 | **真实输入兼容** | 遇到扫描件 PDF / 手机截图直接报错 | **自动识别纯图片 PDF 转 PNG + 直读简历截图**，配合全经历主档案模板 (`examples/master_profile_template.md`) 按岗裁剪 |
 | **专业排版交付** | 撑成 1.3 页或千篇一律换皮模板 | **8 套真正不同骨架的专业版式 × 6 套主色板 × 中英双语 (`zh`/`en`) × 1–2 页自适应 × PDF + Word (`.docx`) 双格式交付**，100% ATS 可选中 |
-| **全链路求职辅助** | 照搬欧美 Cover Letter | **国内 JD 暗坑排雷（区分业务面/HR谈薪面）+ 多渠道话术（BOSS/邮件/网申/猎头）+ 备战打卡看板 + 一键脱敏求助版** |
+| **全链路求职辅助** | 照搬欧美 Cover Letter 或只说“建议跳过” | **国内 JD 暗坑排雷 + 真实薪资穿透与劳动法红线 + 原简历常识自检 + 高胜率替代赛道导航 + 真实干货深挖追问（支持增量补录重算）+ 多渠道话术 + 一键脱敏版** |
 
 ---
 

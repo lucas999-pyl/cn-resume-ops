@@ -26,6 +26,7 @@ import render_batch_hub as bh  # noqa: E402
 import render_docx as rd  # noqa: E402
 import render_pdf as rp  # noqa: E402
 import render_report as rr  # noqa: E402
+import resume_sanity as rs  # noqa: E402
 import verify_resume as vr  # noqa: E402
 
 
@@ -219,6 +220,35 @@ def check_layouts_docx_and_crosslang():
         hub_html = bh.render_batch_hub_html(jobs)
         assert "甲公司" in hub_html and "丙公司" in hub_html
         print("[PASS] Batch PK Hub & company_intel report module verified")
+
+        # Verify v4.0 Resume Sanity Auditor + 4 new dashboard intelligence modules
+        messy_resume = {
+            "candidate_type": "experienced",
+            "basic": {"name": "测试人", "phone": "", "email": "a@b.com"},
+            "experience": [
+                {"company": "江苏省某国有商业银行总行", "role": "开发", "period": "2020.01 - 2021.01", "bullets": ["负责日常维护工作"]},
+                {"company": "星云科技", "role": "开发", "period": "2022.01 - 2024.01", "bullets": ["负责系统开发"]},
+            ],
+            "education": [{"school": "某大学", "degree": "本科", "period": "2020.06 - 2016.09"}],
+        }
+        san = rs.audit_resume_sanity(messy_resume)
+        cats = {x["category"] for x in san}
+        assert "联系信息缺失" in cats and "机构名称不规范" in cats and "空窗期预警" in cats and "缺少量化支撑" in cats and "学历时间倒挂" in cats, f"Missing sanity categories: {cats}"
+        v4_rep = {
+            "meta": {"candidate_name": "测试人", "target_company": "测试司", "target_role": "研发", "generated_at": "2026-12-21"},
+            "overall_score": 3.4,
+            "verdict": "建议跳过",
+            "verdict_reason": "测试",
+            "dimensions": [{"name": "技能", "weight": "100%", "score": 3.4, "comment": "ok"}],
+            "salary_and_offer_audit": {"claimed_range": "22-35K", "estimated_fixed_base": "13.2-21K", "labor_law_alert": "试用期最长6个月", "offer_bottom_line": "只看60%固定底薪"},
+            "sanity_checks": san,
+            "career_pivots": [{"direction": "方向A", "why_fit": "高契合", "target_titles": ["RAG后端"], "search_keywords": ["FastAPI RAG"]}],
+            "evidence_prompts": [{"target_bullet": "耗时优化", "recall_question": "是否用过SSE流式输出？", "impact_if_true": "命中延迟考点"}],
+        }
+        v4_html = rr.render_html(v4_rep)
+        for marker in ("真实薪资穿透测算与接 Offer 底线", "原简历硬伤与逻辑常识自检", "高胜率替代赛道与求职检索导航", "真实经历干货深挖追问"):
+            assert marker in v4_html, f"Missing v4 HTML module: {marker}"
+        print("[PASS] v4.0 Sanity Auditor + 4 new intelligence cards verified")
 
 
 if __name__ == "__main__":

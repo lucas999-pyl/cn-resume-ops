@@ -45,9 +45,11 @@ python "<SKILL_DIR>/scripts/extract_resume.py" "<原始简历路径>" --out "<OU
 - **若输出 `[IMAGE_ONLY_PDF]` 或 `[IMAGE_RESUME]`**：说明原简历是纯图片/扫描件/Canva 导出图，脚本已自动转为高清 PNG 落盘；请直接用视觉读取工具查看这些图片，将其中的完整真实信息转写并保存到 `<OUT_DIR>/raw_resume.txt` 后继续流程。
 - 若用户直接粘贴文本或上传 JD 截图，同样先落盘到 `<OUT_DIR>/raw_resume.txt` 与 `<OUT_DIR>/target_jd.txt`。
 
-### 第 2 步：五维匹配体检、国内 JD 暗坑排雷与外部公司背调
+### 第 2 步：五维匹配体检、国内 JD 暗坑排雷、薪资穿透与常识自检
 - **五维加权评分（1.0–5.0）**：核心技能/资质命中率(30%)、业务与项目契合度(25%)、职级/年限匹配(20%)、量化成果稀缺度(15%)、硬性门槛合规度(10%)。综合 `< 3.5` 时必须建议谨慎投递或跳过。
-- **国内 JD 暗坑雷达**：仅引用 JD 原文明确线索，标明 **`ask_stage`**（`业务/技术面` 或 `HR面/谈薪环节`，严禁建议在业务一面问薪资/加班），并给出高情商反问话术。
+- **国内 JD 暗坑雷达 + 薪资穿透与劳动法红线**：仅引用 JD 原文明确线索，标明 **`ask_stage`**（`业务/技术面` 或 `HR面/谈薪环节`）。同时在 `salary_and_offer_audit` 中做**实发固定底薪穿透测算**（如绩效占 40% 则直接算出 60% 固定底薪真实区间）、**劳动法/试用期合规红线核查**（如 3 年以上合同试用期法定上限 6 个月、试用期薪资不低于转正 80%），并给出明确的 **Offer 接/拒底线**。
+- **原简历硬伤与逻辑常识自检（`sanity_checks`）**：可先运行 `python "<SKILL_DIR>/scripts/resume_sanity.py" "<OUT_DIR>/tailored_resume.json"` 检查空窗期/时间倒挂/模糊机构名（如“某银行/某公司”），同时结合行业常识核查机构地理/职级/指标合理性（如“国有大行总行不在某省”“多 Agent 端到端要求 P99 < 2s 违背工程常识”）。
+- **高胜率替代赛道导航（`career_pivots`）+ 真实干货深挖追问（`evidence_prompts`）**：当匹配分 `< 4.0` 或存在高危暗坑时，必须给出 2–3 条高胜率替代赛道、具体目标岗位名与 BOSS/官网检索关键词；同时针对候选人**已有经历**提出 2–3 个具体回忆追问，引导用户补出真实但遗漏的数据或技术动作（绝不替用户编造）。
 - **可选：目标公司外部公开背调（仅本地具备联网能力的 Agent）**：当目标公司为非头部/陌生公司且明确给出了公司全称时，执行 1 次联网检索核查公开裁员、欠薪、外包壳或融资/业务口碑，将**真实查到的线索**写入 `report_data.json` 的 `company_intel` 字段（`{summary, signals:[{source, type:"positive|warning|risk", detail, url}], verify_checklist}`）；查无公开负面时诚实写「未查到明显公开负面舆情」，严禁编造谣言。
 
 ### 第 3 步：生成结构化 JSON
@@ -70,7 +72,7 @@ python "<SKILL_DIR>/scripts/extract_resume.py" "<原始简历路径>" --out "<OU
    - `custom_sections`（可选，多行业扩展）: `[{title: "代表论文 / 专利与软著 / 资格证书 / 作品集", items: string[]}]`
 2. `<OUT_DIR>/report_data.json`：
    - `meta`: `{candidate_name, target_company, target_role, generated_at}`
-   - `overall_score` (`number`), `verdict`, `verdict_reason`, `dimensions`, `jd_keyword_map` (`{matched: string[], highlighted: string[], missing_unfabricated: string[]}`), `red_flags` (`[{level, ask_stage, quote, risk, verify_question}]`), `gaps_and_placeholders`, `diff_highlights`
+   - `overall_score` (`number`), `verdict`, `verdict_reason`, `dimensions`, `jd_keyword_map` (`{matched: string[], highlighted: string[], missing_unfabricated: string[]}`), `red_flags` (`[{level, ask_stage, quote, risk, verify_question}]`), `salary_and_offer_audit` (`{claimed_range, estimated_fixed_base, hidden_deductions, labor_law_alert, offer_bottom_line}`), `sanity_checks` (`[{level, category, issue, fix}]`), `career_pivots` (`[{direction, why_fit, target_titles: string[], search_keywords: string[]}]`), `gaps_and_placeholders`, `evidence_prompts` (`[{target_bullet, recall_question, impact_if_true}]`), `diff_highlights`
    - `boss_messages`（可选，BOSS直聘 3 条开场白，**每条 ≤120 字**，严禁 `定制简历` 等穿帮词）
    - `outreach_messages`（可选，多渠道话术：`[{channel: "BOSS直聘"|"邮件自荐"|"网申开放题"|"内推私信"|"猎头沟通", style, message}]`）
    - `extra_scripts` (`[{scene, message}]`：已读不回捞人 + 防压薪应答)
